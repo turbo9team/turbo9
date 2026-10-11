@@ -325,6 +325,12 @@ for t in "${TESTS[@]}"; do
   (
     cd "${t}"
 
+    # syncrom.v's ROM load is unconditional (no NO_MEM_INIT guard -- ROM load
+    # is mandatory by design), so soc_top_s needs this hex sitting in the
+    # sim CWD every run, not just when a hex_file=/s19_file= plusarg asks
+    # for it.
+    cp "$(cd "${INVOKED_FROM}" && realpath -m "../rtl/turbo9_boot_16bit.hex")" .
+
     RUN_PLUSARGS=("test_case=${t}")
     for pa in "${PLUSARGS[@]}"; do
       case "${pa}" in

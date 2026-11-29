@@ -285,16 +285,49 @@ module tb_dv_top;
   // DUT
   /////////////////////////////////////////////////////////////////////////////
 
+`ifdef TURBO9_TB_DUT_TURBO9_S
+  //
+  // Turbo9S needs its own maps: it splits the address space into a RAM width
+  // plus a boot-ROM width, and splits reset into hard and soft. The other
+  // four variants share one uniform interface, in the `else below.
+  //
+  // Both resets tie to tb_rst_sync here. HARD_RST_I resets only the ROM-enable
+  // register, and a DV test has no reason to reset the core without also
+  // returning the ROM overlay to its power-on state.
+  //
+  soc_top_s
+  #(
+    .TURBO9_SOC_RAM_ADDR_WIDTH  (`TURBO9_TB_MEM_ADDR_WIDTH),       // SoC RAM Address Width: 16=64KB
+    .TURBO9_SOC_ROM_ADDR_WIDTH  (`TURBO9_TB_ROM_ADDR_WIDTH),       // SoC ROM Address Width:  9=512B
+    .TURBO9_SOC_WB_PIPELINE_REG (`TURBO9_TB_SOC_WB_PIPELINE_REG),  // SoC WB Pipeline Registers: True=1, False=0
+    .TURBO9_CPU_WB_PIPELINE_REG (`TURBO9_TB_CPU_WB_PIPELINE_REG),  // CPU WB Pipeline Registers: True=1, False=0
+    .TURBO9_CPU_QUEUE_SIZE      (`TURBO9_TB_CPU_QUEUE_SIZE)        // CPU Fetch Queue Size: 6=Default, 4=Min, 7=Max
+  )
+  I_soc_top_s
+  (
+    // Inputs: Clock & Reset
+    .HARD_RST_I    (tb_rst_sync), // Hard Reset. Active high and synchronized to CLK_I
+    .SOFT_RST_I    (tb_rst_sync), // Soft Reset. Active high and synchronized to CLK_I
+    .CLK_I         (sysclk), // Clock
+    //
+    // Inputs
+    .RXD_PIN_I     (dut_uart_txd_pin),
+    .GPI_PORT_I    (8'h00),
+
+    // Outputs
+    .TXD_PIN_O     (dut_uart_rxd_pin),
+    .GPO_PORT_O    (dut_output_port)
+  );
+
+`else
 `ifdef TURBO9_TB_DUT_TURBO9_GTR
   soc_top_gtr
 `elsif TURBO9_TB_DUT_TURBO9_GTS
   soc_top_gts
 `elsif TURBO9_TB_DUT_TURBO9_R
   soc_top_r
-`elsif TURBO9_TB_DUT_TURBO9
+`else // TURBO9_TB_DUT_TURBO9
   soc_top
-`else
-  soc_top_s
 `endif
   #(
     .TURBO9_SOC_MEM_ADDR_WIDTH  (`TURBO9_TB_MEM_ADDR_WIDTH),       // SoC Memory Address Width: 16=64KB
@@ -308,10 +341,8 @@ module tb_dv_top;
   I_soc_top_gts
 `elsif TURBO9_TB_DUT_TURBO9_R
   I_soc_top_r
-`elsif TURBO9_TB_DUT_TURBO9
+`else // TURBO9_TB_DUT_TURBO9
   I_soc_top
-`else
-  I_soc_top_s
 `endif
   (
     // Inputs: Clock & Reset
@@ -326,6 +357,7 @@ module tb_dv_top;
     .TXD_PIN_O     (dut_uart_rxd_pin),
     .GPO_PORT_O    (dut_output_port)
   );
+`endif // TURBO9_TB_DUT_TURBO9_S
 
   tb_dv_uart_agent I_tb_dv_uart_agent_dut
   (

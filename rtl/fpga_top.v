@@ -156,15 +156,12 @@ end
 //                                LOGIC
 /////////////////////////////////////////////////////////////////////////////
 
-//soc_top
-soc_top_gts
-//soc_top
+soc_top_s
 #(
-  .TURBO9_SOC_RAM_ADDR_WIDTH (16) // SoC RAM Address Width: 16=64KB
+  .TURBO9_SOC_RAM_ADDR_WIDTH (16), // SoC RAM Address Width: 16=64KB
+  .TURBO9_SOC_ROM_ADDR_WIDTH ( 9)  // SoC ROM Address Width:   9=512B
 )
-//I_soc_top
-I_soc_top_gts
-//I_soc_top
+I_soc_top_s
 (
   // Inputs: Clock & Reset
   .HARD_RST_I (hard_rst_sync), // Hard Reset. Active high and synchronized to CLK_I

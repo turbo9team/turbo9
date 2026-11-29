@@ -67,12 +67,27 @@
 
 u08 log_level;
 
+// --==============================================-- Usage
+//
+// Single source of truth for the usage text. There used to be two copies that
+// disagreed, and the longer one advertised a -o option that was never in the
+// optstring.
+static void print_usage(const char *prog)
+{
+  printf("usage: %s -c <macro file name> -a <assembly file name> [-d <log level>] [-l]\n", prog);
+  printf("  -c <file>  uRTL macro file           (required)\n");
+  printf("  -a <file>  uRTL assembly file        (required)\n");
+  printf("  -d <0-2>   log level, clamped to 2\n");
+  printf("  -l         append to the log rather than truncating it\n");
+  printf("  -h         this message\n");
+}
+
 // --==============================================-- Main
 s08 main(int argc, char *argv[])
 {
   s08 retval = 0;
-  char * macro_file_name;
-  char * asm_file_name;
+  char * macro_file_name = NULL;
+  char * asm_file_name   = NULL;
   char base_filename[256] = {0};
   u08 *s_rec_mem = NULL;
   u08 append_log = 0;
@@ -81,14 +96,13 @@ s08 main(int argc, char *argv[])
   decode_table_ctx_t *jt_ctx = NULL;
   int c;
 
-  if ( argc != 2 ) /* argc should be 2 for correct execution */
   while ((c = getopt(argc, argv, "hld:c:a:")) != -1)
   {
     switch (c)
     {
     case 'h':
-      printf("usage: %s -c <macro file name> -a <assembly file name> -d <log level>\n", argv[0]);
-      break;
+      print_usage(argv[0]);
+      exit(0);
     case 'a':
       asm_file_name = optarg;
       break;
@@ -128,15 +142,22 @@ s08 main(int argc, char *argv[])
     }
   }
 
-  // If no options were given, exit.
-  if((optind == 1 && argc >= 1 ))
+  // Both file names are required. Without this check a missing -a or -c
+  // reaches the strcpy below holding an uninitialized pointer.
+  if ((asm_file_name == NULL) || (macro_file_name == NULL))
   {
-    printf("usage: %s -c <macro file name> -a <assembly file name> -o <output verilog file name> [-d <log level>] (to append log, use -l)\n", argv[0]);
+    if (asm_file_name == NULL)
+    {
+      fprintf(stderr, "Missing required option: -a <assembly file name>\n");
+    }
+    if (macro_file_name == NULL)
+    {
+      fprintf(stderr, "Missing required option: -c <macro file name>\n");
+    }
+    print_usage(argv[0]);
     exit(1);
   }
 
-
-  // TODO: Needs more checking.
   strcpy(base_filename, asm_file_name);
 
   if((retval = chop_string(base_filename, '.')) != ERR_OK)

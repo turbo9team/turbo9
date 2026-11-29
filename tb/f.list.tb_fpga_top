@@ -3,17 +3,16 @@
 
 +libext+.v
 
-../../tb/tb_stim_top.v
+../../tb/tb_fpga_top.v
+../../tb/tb_dv_uart_agent.v
 
 ../../rtl/fpga_top.v
 ../../rtl/fpga_leds.v
 ../../rtl/clk_div.v
 
-../../rtl/soc_top_gtr.v
-../../rtl/soc_top_r.v
-../../rtl/soc_top.v
-../../rtl/syncram_dp_8bit.v
-../../rtl/syncram_8bit.v
+../../rtl/soc_top_s.v
+../../rtl/syncram.v
+../../rtl/syncrom.v
 ../../rtl/gpo_port.v
 ../../rtl/gpi_port.v
 
@@ -23,19 +22,13 @@
 
 ../../rtl/clk_counter.v
 
-../../rtl/turbo9_gtr.v
-../../rtl/turbo9_r.v
-../../rtl/turbo9.v
+../../rtl/turbo9_s.v
 
-../../rtl/turbo9_wishbone_2x8bit.v
-../../rtl/turbo9_wishbone_8bit.v
-
+../../rtl/turbo9_wishbone_16bit.v
 ../../rtl/turbo9_pipeline.v
 
 ../../rtl/turbo9_fetch_stage.v
 ../../rtl/turbo9_fetch_queue.v
-../../rtl/turbo9_fifo_8x4.v
-../../rtl/turbo9_fifo_8x8.v
 
 ../../rtl/turbo9_decode_stage.v
 ../../rtl/turbo9_instr_format_decode.v
@@ -66,5 +59,4 @@
 ../../rtl/turbo9_seq_arithmetic_unit.v
 ../../rtl/turbo9_ccr.v
 ../../rtl/turbo9_data_mem_ctrl.v
-
 

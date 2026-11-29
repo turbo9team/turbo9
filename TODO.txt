@@ -1,24 +1,256 @@
 
+Focus / Order of Work:
+
+  Primary supported variants are turbo9 and turbo9_s. Everything else is
+  secondary until further notice.
+
+    1. Bring turbo9_r, turbo9_gts, turbo9_gtr and their soc_top_* wrappers up
+       to the same working level as turbo9 and turbo9_s, then PARK them:
+       frozen at parity, not actively maintained, not in the default
+       regression. Carrying five variants in parallel costs more than it
+       returns right now, and the Harvard GT variants raise ISA questions
+       that are not settled yet.
+    2. Focus turbo9 + turbo9_s. Flush out DV and the FPGA flow.
+    3. Bring the parked variants up to spec.
+    4. Interrupts.
+
+  Cleanup implied by parking, to do when it happens:
+    soc_top, soc_top_r, soc_top_gts and soc_top_gtr still default
+      MEM_INIT_FILE to default.hex / default_even.hex / default_odd.hex, all
+      of which 53cf3fa deleted. Harmless today only because run_iv_dv.sh
+      defines TURBO9_RTL_SIM_NO_MEM_INIT by default.
+    State the parked status in README.md so the variant list stops reading
+      as five equally supported configurations.
+
 
 Fix:
-  Testcases: Run S19, Run Hex, Stimbench
-  sim/run_iv.sh test_list is stale: missing EXG/TFR 8b/16b and indirect-indexed
-    testcases (ind_m2, ind_p2, ind_pc8, ind_pc16), and has a typo
-    "tc_dv_16b_instr" that should be "tc_dv_ind_16b_instr" (silently skipped)
-  urtl_asm_src/urtl_asm.c: unbraced if/while around argc check lets the
-    getopt() loop run inside the "if (argc != 2)" body, defeating the
-    intended arg-count check
-  turbo9_soc_config.vh: TURBO9_SOC_MIN_RESET and TURBO9_SOC_USE_X are defined
-    but never referenced by any ifdef in rtl/ (dead macros) - their CPU-tier
-    equivalents (TURBO9_CPU_MIN_RESET, TURBO9_CPU_USE_X) are wired up in
-    10 and 3 files respectively, so the SoC config header appears to have
-    been scaffolded to mirror the CPU one but never finished for these two
+
+  uRTL generator is out of sync with its own checked-in output. The
+    generator still emits `include "turbo9_cpu_config.vh" and
+    `ifdef TURBO9_CPU_SIM_DEBUG, but turbo9_cpu_config.vh no longer exists
+    (merged into turbo9_rtl_config.vh) and the 16 committed
+    rtl/turbo9_urtl_*.v files were hand-edited to the new names. So running
+    rtl/urtl/make_turbo9_urtl.sh silently reverts all 16 files to reference
+    a deleted header and breaks the build. Fix the generator (verilog.c),
+    not the output. Until then, regenerating uRTL is destructive.
+
+  soc_top_s DV path is blocked on the boot ROM overlay. It now compiles and
+    runs (see below) but every tc_dv_*_instr test fails, because
+    rom_enable_rst = 1'b1 in soc_top_s.v:152 and the read mux at :158 sends
+    every read to ROM until software clears FF09. The DV tests back-door a
+    program into RAM and expect to execute it, so the DUT runs the
+    bootloader instead. Needs a decision, options:
+      a. Tie HARD_RST_I inactive in tb_dv_top and back-door rom_enable_reg
+         to 0 at time zero. HARD_RST_I resets only that register, so this
+         matches the design's own intent (hard reset = power-on with ROM,
+         soft reset = restart without re-enabling it). Macro for the
+         back-door already exists: `dut_rom_enable.
+      b. Make rom_enable_rst build-time configurable so DV resets it to 0.
+      c. Have each testcase clear FF09 during bring-up.
+
+  turbo9_r / turbo9_gts / turbo9_gtr DV is deliberately unwired. The memory
+    back-door in tb_dv_lib.v now keys off TURBO9_16BIT alone, meaning "one
+    wide word", which is soc_top_s. Those three still use two 8-bit lane
+    arrays and still define dut_mem_even / dut_mem_odd, which nothing reads
+    any more, so selecting one fails at compile on an undefined dut_mem_word.
+    That is intentional while they are parked. To re-enable: move them onto
+    the generic syncram/syncrom with a definable width, drop the dut_mem_even
+    / dut_mem_odd defines, and TURBO9_16BIT covers them the same way it
+    covers soc_top_s. Their blocks in turbo9_tb_config.vh carry a PARKED note.
+
+    Forward shape: TURBO9_16BIT is a boolean and only works while exactly one
+    wide width exists. If turbo9_r becomes a 32-bit bus there will be two, so
+    it should become a bytes-per-word count instead, with the back-door
+    computed as word = addr >> log2(BPW), lane = addr[log2(BPW)-1:0], byte
+    select (BPW-1-lane)*8 +: 8. Big-endian, and degenerates correctly to the
+    flat 8-bit case at BPW=1, which would also retire the separate dut_mem
+    path.
+
+  The DEFAULT DV variant is the broken one. turbo9_tb_config.vh:57-67 falls
+    back to TURBO9_TB_DUT_TURBO9_S when no TURBO9_TB_DUT_* is defined, and
+    that is the variant blocked above. So `run_iv_dv.sh --test=<x>` with no
+    -d= fails today. Either fix the soc_top_s path or switch the default to
+    TURBO9_TB_DUT_TURBO9 until it is fixed, so the no-argument case works.
+
+  urtl_asm.c has two more bugs, deliberately left this round:
+    case '?' (line 139) does `goto done`, and done: calls
+      free_ctrl_vec_ctx(&ctrl_vec_ctx) and free_macro_ctx(&macro_ctx) on
+      stack structs that are not initialized until lines 174-175. So any
+      unknown option frees uninitialized memory.
+    main is declared `s08 main(...)` and returns errno rather than retval.
+      main should return int, and errno truncated into a signed char is not
+      a meaningful exit status.
+
+  urtl_asm_src/Makefile:87 installs with `cp urtl_asm ../urtl`, but there is
+    no ../urtl directory, so every `make all` drops a stray ~147KB binary
+    named `urtl` at the repo root. Nothing consumes it either:
+    rtl/urtl/make_turbo9_urtl.sh runs the binary straight out of
+    urtl_asm_src/. Either point the install at rtl/urtl/ or delete the step.
+
+  tb_stim_flags.v and tb_stim_mul_div.v are orphaned. tb_stim_top.v was
+    their only host and it is gone (replaced by tb_fpga_top.v). tb_stim_flags
+    is a DUT-free arithmetic flag-model printer; tb_stim_mul_div instantiates
+    turbo9_seq_arithmetic_unit directly and was already commented out. Give
+    them a small bench of their own or retire them. tb_stim_flags.v also uses
+    SystemVerilog ++ operators, which Icarus tolerates under -g2001 but which
+    are not Verilog-2001 conformant.
+
+  tb_dv_top.v:260-262 sets tb_done then $finish on the next sysclk. The
+    console thread in tb_dv_uart_agent.v samples TB_DONE_I once per two UART
+    clocks, so it never reaches its $fclose and DV console captures survive
+    only because Icarus flushes at exit. tb_fpga_top.v waits 16 cycles instead.
+
+  upload_done only means the agent reached EOF on the host S19 file, not that
+    the bootloader accepted it. The console prints "Checksum PASS" and nothing
+    checks it. Left alone deliberately: checking it couples the bench to boot
+    ROM output strings. The GPO $01 handshake already catches a rejected image,
+    since the bootloader never calls the program.
+
+  The GPO $01/$02 handshake is a boot-ROM contract. turbo9_boot.asm's
+    call_prog_start / boot_return write them specifically for the testbench,
+    and both tb_fpga_top.v and tc_dv_run_s19.v depend on it. Anything that
+    reworks that path has to keep the writes or update both benches.
+
+  run_iv_fpga.sh has no --name= so its work directory is always
+    sim/tb_fpga_top. Two concurrent runs clobber each other. run_iv_dv.sh
+    solved this with --name=; port it if parallel FPGA runs are ever wanted.
+
+  tb_dv_top.v has no watchdog or timeout. A hung test runs until the
+    simulator or the operator gives up. tb_fpga_top.v now has one; port the
+    idea across.
+
+  VCD dumps include the entire RAM array. Both tb_dv_top.v and tb_fpga_top.v
+    use $dumpvars(0, <top>), which for a short FPGA run is already ~142MB.
+    Consider scoping the dump, or an option to exclude the memories.
+
+  tb_dv_uart_agent.v limitations worth knowing before leaning on it harder:
+    Its two initial blocks each run once per simulation, so the agent is
+      single-shot: one console file, one upload, and it does not re-arm
+      across a second reset.
+    RX_IDLE_O counts every clock in which the agent is not receiving, which
+      includes the whole time it is transmitting. It can therefore already be
+      asserted the moment an upload completes, so it is NOT a reliable "the
+      peer has finished talking" signal. tb_fpga_top.v watches the DUT TX
+      line instead. tc_dv_run_s19.v's wait_rx_idle call gates on the GPO bits
+      first so it is probably unaffected, but confirm that.
+    The CTS_PIN_I comment at tb_dv_top.v reads "active-high CTS: 0 = clear to
+      send", which is backwards relative to how the agent actually uses it
+      (it sends when CTS_PIN_I is high). The signal is really "DUT receiver
+      has room". Fix the comment.
+
+  Confirm extended-indirect addressing is actually covered. The old
+    tb/README.md listed a tc_dv_ext_ind_instr.v as "(Not completed)" and no
+    such file exists. Either the tc_dv_ind_* set covers it or it is a real
+    coverage gap.
+
+  urtl_asm_src/urtl_asm, the compiled binary, is tracked in git, so it shows
+    as modified on every rebuild. Intentional, or should it be ignored?
+
+  rtl/fpga_top.xdc targets the Arty A7-35 (header line 1) while
+    fpga/bit_files/ holds A7-100 bitstreams, and its create_clock -period
+    4.00 constrains CLK100MHZ to 250 MHz, with the 10.00 ns alternative
+    commented out at line 8.
+
+  rtl/fpga_top.v is the only RTL file that does not include
+    turbo9_rtl_config.vh, so the reset-style and sim macros never reach it.
+
+  rtl/syncrom_dp.v is not instantiated anywhere.
+
+  Factor tb_dv_lib.v's waits into a single-DUT primitive plus a DV comparison
+    wrapper so tb_fpga_top can share them. Today tb_fpga_top reimplements
+    ~10 lines of spin-with-timeout logic because tb_dv_lib.v is included into
+    tb_dv_top's module scope and reaches out for sysclk, seed,
+    model_output_port, `model_error, `tb_mem and `model_mem, none of which
+    exist in an fpga_top bench. Also blocked on the clock name: a task cannot
+    take a clock as an argument in Verilog-2001, so both benches would have to
+    agree on one name (sysclk vs clk100).
+
+  tb_fpga_top.v's TX_DRAIN_CYCLES is the one remaining magic number in that
+    bench. It covers the character still in the t6551 shifter when the boot
+    ROM sets GPO $02, because putchar_b (asm/turbo9_io.asm:120) returns on the
+    store rather than on shift-out. Waiting on t6551_tx's tx_state_reg instead
+    does not work: boot_start queues the banner reprint within a few cycles of
+    $02, so the transmitter never returns to TX_IDLE until the whole banner is
+    out, which is the ~4.5K cycles of cosmetics the fixed drain exists to skip.
+    A real fix needs a "shifter empty and nothing queued since time T" signal,
+    or a TX byte counter in the agent.
+
+
+Done:
+
+  sim/run_iv.sh deleted. It had no callers, its DV path silently ran
+    tc_dv_dir_instr regardless of the requested test (bare +name plusarg vs
+    tb_dv_top.v's test_case=%s), its PASS/FAIL report was meaningless
+    (backgrounded the sim with & then tested $status), and it could not pass
+    -D so it only ever built the default DUT variant. run_iv_dv.sh covers DV;
+    run_iv_fpga.sh covers the stim side.
+
+  Stimbench reworked. tb_stim_top.v + tb_stim_fpga.v replaced by a single
+    tb/tb_fpga_top.v: non-checking, instantiates tb_dv_uart_agent instead of
+    the old bare-wire UART loopback, connects sw/btn (btn[0] feeds the soft
+    reset synchronizer, so leaving it floating left soft_rst_sync at x), and
+    has a watchdog. Launcher is sim/run_iv_fpga.sh.
+
+  rtl/fpga_top.v now instantiates soc_top_s. 53cf3fa had already moved its
+    parameter and port connections to soc_top_s's interface
+    (TURBO9_SOC_RAM_ADDR_WIDTH, HARD_RST_I/SOFT_RST_I) but left the module
+    name as soc_top_gts, which has neither, so fpga_top did not elaborate.
+
+  tb_dv_top.v soc_top_s instantiation fixed. The shared five-variant
+    parameter/port map passed TURBO9_SOC_MEM_ADDR_WIDTH and RST_I, which
+    soc_top_s does not have, so the default DV build did not elaborate.
+    Turbo9S now has its own map.
+
+  f.list.tb_dv_top was missing syncram.v and syncrom.v, added by 53cf3fa but
+    never listed, so soc_top_s could not elaborate.
+
+  Memory back-door handles soc_top_s. It has one RAM_BYTE_WIDTH=2 syncram
+    rather than two 8-bit lane arrays, so read_dut_mem8/write_dut_mem8 in
+    tb_dv_lib.v now slice a word. Even addresses are the high byte.
+
+  tb_fpga_top.v exits on the boot ROM's GPO handshake. It had been waiting on
+    a UART heuristic: first the agent's RX_IDLE_O (stale after an upload, since
+    the agent's idle counter saturates while transmitting, which truncated the
+    output), then a TX line-quiet detector. turbo9_boot.asm:226-235 already
+    writes GPO $01 before calling the loaded program and $02 after it returns,
+    specifically to tell the testbench. The bench now latches both bits (they
+    are transient, boot_start clears the port ~14 cycles later) and waits on
+    the latches, so entering a wait late is harmless. --boot-only was deleted:
+    it was the only thing that needed the heuristic. The bench also reports
+    Bench PASS!/FAIL! and run_iv_fpga.sh exits non-zero on FAIL, where before
+    a watchdog timeout or rejected image still printed DONE and exited 0.
+    Timeouts are split by what they bound: UART_TIMEOUT for upload and idle,
+    PROG_TIMEOUT (300M, matching tc_dv_run_s19.v) for the program's own
+    runtime, watchdog above both. byte_sieve needs 5.1M cycles to return, which
+    a single shared timeout had been cutting off.
+
+  DV memory macro collapsed to TURBO9_16BIT. Repairing the soc_top_s
+    back-door had briefly needed a second macro (TURBO9_MEM_WORD_WIDE) only
+    to keep the parked variants' lane-split memories working. With the focus
+    on turbo9 + turbo9_s there are just two topologies, so one bit is enough
+    and the extra macro is gone. regress/run_regress.sh trimmed to the two
+    supported variants in the same change so the nightly does not go red on
+    legs nobody is maintaining.
+
+  urtl_asm.c argument handling. The unbraced `if (argc != 2)` swallowed the
+    whole getopt loop, so any single-flag invocation skipped option parsing
+    entirely: -h printed the wrong usage and exited 1, and -l and -d alone
+    were dead. argc == 2 is never valid for a tool taking three flag pairs,
+    so the condition is gone. Also added the missing required-option check
+    (a missing -a or -c reached strcpy on an uninitialized pointer), made -h
+    exit 0, and collapsed the two disagreeing usage strings into one that no
+    longer advertises a -o option that was never in the optstring.
+    Verified: generator output is byte-identical before and after.
+
 
 Finish:
   Interrupts
 
 
 Reset Audit:
+(note: the macro is TURBO9_RTL_SYNC_RESET now, not TURBO9_SOC_SYNC_RESET as
+ the per-file list below still says. There is exactly one reset macro for all
+ RTL tiers.)
 
 On Reset:
   0 -> DPR

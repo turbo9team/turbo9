@@ -101,9 +101,9 @@
   begin
 `ifdef TURBO9_16BIT
     if (addr[0] == 1'b0) begin
-      read_dut_mem8 = `dut_mem_even[addr[(`TURBO9_TB_MEM_ADDR_WIDTH-1):1]];
+      read_dut_mem8 = `dut_mem_word[addr[(`TURBO9_TB_MEM_ADDR_WIDTH-1):1]][15:8];
     end else begin
-      read_dut_mem8 = `dut_mem_odd[addr[(`TURBO9_TB_MEM_ADDR_WIDTH-1):1]];
+      read_dut_mem8 = `dut_mem_word[addr[(`TURBO9_TB_MEM_ADDR_WIDTH-1):1]][ 7:0];
     end
 `else
     read_dut_mem8 = `dut_mem[addr];
@@ -118,9 +118,9 @@
   begin
 `ifdef TURBO9_16BIT
     if (addr[0] == 1'b0) begin
-      `dut_mem_even[addr[(`TURBO9_TB_MEM_ADDR_WIDTH-1):1]]  = data;
+      `dut_mem_word[addr[(`TURBO9_TB_MEM_ADDR_WIDTH-1):1]][15:8] = data;
     end else begin
-      `dut_mem_odd[addr[(`TURBO9_TB_MEM_ADDR_WIDTH-1):1]]   = data;
+      `dut_mem_word[addr[(`TURBO9_TB_MEM_ADDR_WIDTH-1):1]][ 7:0] = data;
     end
 `else
     `dut_mem[addr] = data;

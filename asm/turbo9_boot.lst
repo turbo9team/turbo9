@@ -402,7 +402,7 @@ FD54 39               (    turbo9_io.asm):00060           rts
                       (    turbo9_io.asm):00061         
                       (    turbo9_io.asm):00062         
                       (    turbo9_io.asm):00063         ; ////////////////////// Get Hex 16bit
-                      (    turbo9_io.asm):00064         ; 
+                      (    turbo9_io.asm):00064         ;
                       (    turbo9_io.asm):00065         ; Get 4 hex digit and convert
                       (    turbo9_io.asm):00066         ; to binary word. Return in D
                       (    turbo9_io.asm):00067         ;
@@ -414,7 +414,7 @@ FD59 8D01             (    turbo9_io.asm):00072           bsr   gethex_byte
 FD5B 39               (    turbo9_io.asm):00073           rts
                       (    turbo9_io.asm):00074         
                       (    turbo9_io.asm):00075         ; ////////////////////// Get Hex Byte
-                      (    turbo9_io.asm):00076         ; 
+                      (    turbo9_io.asm):00076         ;
                       (    turbo9_io.asm):00077         ; Get 2 hex digit and convert
                       (    turbo9_io.asm):00078         ; to binary byte. Return in B
                       (    turbo9_io.asm):00079         ;

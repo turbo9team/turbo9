@@ -61,7 +61,7 @@ getchar_b_io_lib
 
 
 ; ////////////////////// Get Hex 16bit
-; 
+;
 ; Get 4 hex digit and convert
 ; to binary word. Return in D
 ;
@@ -73,7 +73,7 @@ gethex_16bit_io_lib
   rts
 
 ; ////////////////////// Get Hex Byte
-; 
+;
 ; Get 2 hex digit and convert
 ; to binary byte. Return in B
 ;

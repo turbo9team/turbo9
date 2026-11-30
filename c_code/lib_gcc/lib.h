@@ -85,7 +85,7 @@ union WORD
 // FF01          GPI PORT          (read)
 // FF00          GPO PORT          (read)  /  GPO_PORT    (write)
 //
-// Initialized RAM: FEFF - 0000
+// Initialized RAM: FEFF - 0000
 
 
 #define  CLK_CNT_CTRL   (*(volatile u08 *)0xFF08)

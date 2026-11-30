@@ -67,7 +67,7 @@
   // FF00          GPO PORT          (read)  /  GPO_PORT    (write)
   //
   //
-  // Initialized RAM: FEFF - 0000
+  // Initialized RAM: FEFF - 0000
   //
   //
 

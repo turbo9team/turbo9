@@ -25,6 +25,17 @@ Focus / Order of Work:
 
 Fix:
 
+  Audit TURBO9_RTL_SIM_NO_MEM_INIT: what it actually does and what it is for.
+    It currently guards the initial $readmemh in the RAM models
+    (rtl/syncram.v, syncram_dp.v, syncram_8bit.v, syncram_dp_8bit.v) but is
+    deliberately absent from the ROM models (rtl/syncrom.v, syncrom_dp.v), on
+    the reasoning that ROM content is mandatory because there is no other load
+    path, while RAM is runtime-writable. Confirm that reasoning still holds,
+    that the macro is wired up consistently, and that the asymmetry is the
+    behavior we want. Commit 0fc8e67 introduced it to silence sim readmemh
+    noise. Decide and then document it in the RTL rather than leaving it as
+    tribal knowledge.
+
   uRTL generator is out of sync with its own checked-in output. The
     generator still emits `include "turbo9_cpu_config.vh" and
     `ifdef TURBO9_CPU_SIM_DEBUG, but turbo9_cpu_config.vh no longer exists

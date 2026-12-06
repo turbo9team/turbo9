@@ -33,45 +33,50 @@
 // [TURBO9_LICENSE_END]
 //////////////////////////////////////////////////////////////////////////////
 // Engineer: Kevin Phillipson
-// Description: Target independent SoC top level for the Turbo9 (8-bit bus)
-//
+// Description: SoC top level for the 6809 behavioral model. Mirrors
+// rtl/soc_top.v with tb_dv_6809_model in place of turbo9; keep in sync.
 //
 
   ////////////// Memory Map
   //
   //
-  // Initialized RAM (Vector Table): FFFF - FFF0
+  // Boot ROM (Vector Table): FFFF - FFF0
   //
-  // FFFE : FFFF   RESET_VECTOR
-  // FFFC : FFFD   NMI_VECTOR
-  // FFFA : FFFB   SWI_VECTOR
-  // FFF8 : FFF9   IRQ_VECTOR
-  // FFF6 : FFF7   FIRQ_VECTOR
-  // FFF4 : FFF5   SWI2_VECTOR
-  // FFF2 : FFF3   SWI3_VECTOR
-  // FFF0 : FFF1   RESERVED_VECTOR
-  //
-  //
-  // I/O Space: FFEF - FF00
-  //
-  // FF08          CLK_CNT_CTRL[1:0] (read)  /  CLK_CNT_CTRL (write)
-  // FF04 : FF07   CLK_CNT[31:0]     (read)
-  // FF03          ACIA_STATUS       (read)
-  // FF02          ACIA_RX_DATA      (read)  /  ACIA_TX_DATA (write)
-  // FF01          GPI PORT          (read)
-  // FF00          GPO PORT          (read)  /  GPO_PORT    (write)
+  // FFFE : FFFF  RESET_VECTOR
+  // FFFC : FFFD  NMI_VECTOR
+  // FFFA : FFFB  SWI_VECTOR
+  // FFF8 : FFF9  IRQ_VECTOR
+  // FFF6 : FFF7  FIRQ_VECTOR
+  // FFF4 : FFF5  SWI2_VECTOR
+  // FFF2 : FFF3  SWI3_VECTOR
+  // FFF0 : FFF1  RESERVED_VECTOR
   //
   //
-  // Initialized RAM: FEFF - 0000
+  // I/O Space: FF09 - FF00
+  //
+  // FF09         ROM_ENABLE        (read)  /  ROM_ENABLE   (write)
+  // FF08         CLK_CNT_CTRL[1:0] (read)  /  CLK_CNT_CTRL (write)
+  // FF04 : FF07  CLK_CNT[31:0]     (read)
+  // FF03         ACIA_STATUS       (read)
+  // FF02         ACIA_RX_DATA      (read)  /  ACIA_TX_DATA (write)
+  // FF01         GPI PORT          (read)
+  // FF00         GPO PORT          (read)  /  GPO_PORT    (write)
+  //
+  //
+  // Boot ROM (RAM overlay when enabled): FFEF - FC00
+  //
+  //
+  // General RAM: FBFF - 0000
   //
   //
 
-//
-//
+
 //////////////////////////////////////////////////////////////////////////////
 // History:
 // 07.14.2023 - Kevin Phillipson
 //   File header added
+// 12.06.2026 - Kevin Phillipson
+//   Recopied from rtl/soc_top.v: boot ROM overlay and hard/soft reset split
 //
 //////////////////////////////////////////////////////////////////////////////
 // [TURBO9_HEADER_END]
@@ -83,17 +88,19 @@
 
 module tb_dv_soc_top_model
 #(
-  parameter TURBO9_SOC_MEM_ADDR_WIDTH = 16, // SoC Model Memory Address Width: 16=64KB
+  parameter TURBO9_SOC_RAM_ADDR_WIDTH = 16, // SoC Model RAM Address Width: 16=64K
+  parameter TURBO9_SOC_ROM_ADDR_WIDTH =  9, // SoC Model ROM Address Width:  9=512
   parameter TURBO9_SOC_WB_PIPELINE_REG = 0 // SoC Model WB Pipeline Registers: True=1, False=0
 )
 (
   // Inputs: Clock & Reset
-  input          RST_I, // Reset. Active high and synchronized to CLK_I
+  input          HARD_RST_I, // Hard Reset. Active high and synchronized to CLK_I
+  input          SOFT_RST_I, // Soft Reset. Active high and synchronized to CLK_I
   input          CLK_I, // Clock
 
   // Inputs
   input          RXD_PIN_I,
-  input    [7:0] GPI_PORT_I,
+  input   [7:0]  GPI_PORT_I,
 
   // Outputs
   output         TXD_PIN_O,
@@ -130,8 +137,15 @@ reg         acia_data_rd_en;
 reg         clk_cnt_ctrl_wr_en;
 wire  [7:0] clk_cnt_ctrl_dat;
 
+reg         rom_enable_we;
+reg         rom_enable_reg;
+localparam  rom_enable_rst = 1'b1;
+
+wire        mem_clk;
 reg         ram_we;
 wire  [7:0] ram_rd_dat;
+wire  [7:0] rom_rd_dat;
+wire  [7:0] mem_rd_dat = (rom_enable_reg) ? rom_rd_dat : ram_rd_dat;
 
 reg         gpo_port_we;
 wire  [7:0] gpo_port_rd_dat;
@@ -139,7 +153,6 @@ wire  [7:0] gpi_port_rd_dat;
 
 wire [31:0] clk_cnt_rd_dat;
 
-wire        ram_clk;
 
 /////////////////////////////////////////////////////////////////////////////
 
@@ -151,7 +164,7 @@ wire        ram_clk;
   tb_dv_6809_model I_tb_dv_6809_model
   (
     // Inputs: Clock & Reset
-    .RST_I  (RST_I),
+    .RST_I  (SOFT_RST_I),
     .CLK_I  (CLK_I),
 
     // Inputs
@@ -172,11 +185,15 @@ wire        ram_clk;
 generate
   if (TURBO9_SOC_WB_PIPELINE_REG) begin: gen_soc_pipeline_reg
   //
-  assign ram_clk = CLK_I;
+  assign mem_clk = CLK_I;
   //
   // Wishbone Pipeline Registers
-  always @(posedge CLK_I, posedge RST_I) begin
-    if (RST_I) begin
+`ifdef TURBO9_RTL_SYNC_RESET
+  always @(posedge CLK_I) begin
+`else
+  always @(posedge CLK_I, posedge SOFT_RST_I) begin
+`endif
+    if (SOFT_RST_I) begin
       turbo9_adr_reg <= turbo9_adr_rst;
       turbo9_ack     <= 1'b0;
       turbo9_tgd_reg <= turbo9_tgd_rst;
@@ -191,7 +208,7 @@ generate
   //
   end else begin: gen_soc_no_pipeline_reg
   //
-  assign ram_clk = ~CLK_I;
+  assign mem_clk = ~CLK_I;
   //
   always @* begin
     turbo9_adr_reg = turbo9_adr;
@@ -208,46 +225,84 @@ endgenerate
   always @* begin
     // Defaults
     ram_we = 1'b0;
+    rom_enable_we = 1'b0;
     gpo_port_we = 1'b0;
     acia_data_wr_en = 1'b0;
     clk_cnt_ctrl_wr_en = 1'b0;
     //
-    // Memory Bus Read Data Mux
-    if (turbo9_adr[15:8] == 8'hFF) begin
-      if (turbo9_adr[7:4] == 4'hF) begin  /////////// FFFF - FFF0 : Vector Table
-        ram_we = turbo9_we;
-      end else begin
-        case (turbo9_adr[3:0])            /////////// FFEF - FF00 : I/O Space
-          4'h8: clk_cnt_ctrl_wr_en = turbo9_we;
-          4'h2: acia_data_wr_en    = turbo9_we;
-          4'h0: gpo_port_we        = turbo9_we;
+    case (turbo9_adr[15:8])
+      //
+      8'hFF: begin
+        case (turbo9_adr[7:0])
+          /////////// FFFF - FF0A : RAM
+          default: ram_we             = turbo9_we;
+          /////////// FF09 - FF00 : I/O Space
+          8'h09:   rom_enable_we      = turbo9_we;
+          8'h08:   clk_cnt_ctrl_wr_en = turbo9_we;
+          8'h02:   acia_data_wr_en    = turbo9_we;
+          8'h00:   gpo_port_we        = turbo9_we;
         endcase
       end
-    end else begin                        /////////// FEFF - 0000 : RAM
-      ram_we = turbo9_we;
-    end
+      //
+      default: begin
+        /////////// FEFF - 0000 : RAM
+        ram_we = turbo9_we;
+      end
+      //
+    endcase
   end
 
+
   // RAM
-  syncram_8bit
+  syncram
   #(
-    .MEM_ADDR_WIDTH (TURBO9_SOC_MEM_ADDR_WIDTH), // RAM Address Width: 16=64KB
-    .MEM_INIT_FILE  ("default.hex")              // RAM Init File: default.hex
+    .RAM_BYTE_WIDTH (1),
+    .RAM_ADDR_WIDTH (TURBO9_SOC_RAM_ADDR_WIDTH) // RAM Address Width: 16=64K
   )
-  I_syncram_8bit
+  I_syncram
   (
-    .CLK_I  (ram_clk),
+    .CLK_I  (mem_clk),
     .WE_I   (ram_we),
-    .ADR_I  (turbo9_adr[TURBO9_SOC_MEM_ADDR_WIDTH-1:0]),
+    .ADR_I  (turbo9_adr[TURBO9_SOC_RAM_ADDR_WIDTH-1:0]),
     .DAT_I  (turbo9_wr_dat),
     .DAT_O  (ram_rd_dat)
   );
+
+
+  // ROM
+  syncrom
+  #(
+    .ROM_BYTE_WIDTH (1),
+    .ROM_ADDR_WIDTH (TURBO9_SOC_ROM_ADDR_WIDTH), // ROM Address Width: 9=512
+    .ROM_INIT_FILE  ("turbo9_boot.hex")          // ROM Init File: Turbo9 Bootloader
+  )
+  I_syncrom
+  (
+    .CLK_I  (mem_clk),
+    .ADR_I  (turbo9_adr[TURBO9_SOC_ROM_ADDR_WIDTH-1:0]),
+    .DAT_O  (rom_rd_dat)
+  );
+
+
+  //ROM Enable Register
+`ifdef TURBO9_RTL_SYNC_RESET
+  always @(posedge CLK_I) begin
+`else
+  always @(posedge CLK_I, posedge HARD_RST_I) begin
+`endif
+    if (HARD_RST_I) begin
+      rom_enable_reg <= rom_enable_rst;
+    end else if (rom_enable_we) begin
+      rom_enable_reg <= turbo9_wr_dat[0];
+    end
+  end
+
 
   // Output Port
   gpo_port I_gpo_port
   (
     .CLK_I      (CLK_I),
-    .RST_I      (RST_I),
+    .RST_I      (SOFT_RST_I),
     .WE_I       (gpo_port_we),
     .DAT_I      (turbo9_wr_dat),
     .DAT_O      (gpo_port_rd_dat),
@@ -266,7 +321,7 @@ endgenerate
   t6551 I_t6551
   (
     // Inputs: Clock & Reset
-    .RST_I            (RST_I              ),
+    .RST_I            (SOFT_RST_I         ),
     .CLK_I            (CLK_I              ),
 
     // Inputs
@@ -285,7 +340,7 @@ endgenerate
   clk_counter I_clk_counter
   (
     // Inputs: Clock & Reset
-    .RST_I                (RST_I          ),
+    .RST_I                (SOFT_RST_I     ),
     .CLK_I                (CLK_I          ),
 
     // Inputs
@@ -304,31 +359,44 @@ endgenerate
     turbo9_rd_dat = 8'h00;
     acia_data_rd_en = 1'b0;
     //
-    if (turbo9_adr_reg[15:8] == 8'hFF) begin
-      if (turbo9_adr_reg[7:4] == 4'hF) begin  /////////// FFFF - FFF0 : Vector Table
-        turbo9_rd_dat = ram_rd_dat;
-      end else begin
-        case (turbo9_adr_reg[3:0])            /////////// FFEF - FF00 : I/O Space
-          //
-          4'h8:    turbo9_rd_dat = clk_cnt_ctrl_dat;
-          4'h7:    turbo9_rd_dat = clk_cnt_rd_dat[ 7: 0];
-          4'h6:    turbo9_rd_dat = clk_cnt_rd_dat[15: 8];
-          4'h5:    turbo9_rd_dat = clk_cnt_rd_dat[23:16];
-          4'h4:    turbo9_rd_dat = clk_cnt_rd_dat[31:24];
-          4'h3:    turbo9_rd_dat = acia_status_rd_dat;
-          4'h2: begin
+    case (turbo9_adr_reg[15:8])
+      //
+      8'hFF: begin
+        case (turbo9_adr_reg[7:0])
+          /////////// FFFF - FF0A : ROM / RAM
+          default: turbo9_rd_dat = mem_rd_dat;
+          /////////// FF09 - FF00 : I/O Space
+          8'h09:   turbo9_rd_dat = {7'd0, rom_enable_reg};
+          8'h08:   turbo9_rd_dat = clk_cnt_ctrl_dat;
+          8'h07:   turbo9_rd_dat = clk_cnt_rd_dat[ 7: 0];
+          8'h06:   turbo9_rd_dat = clk_cnt_rd_dat[15: 8];
+          8'h05:   turbo9_rd_dat = clk_cnt_rd_dat[23:16];
+          8'h04:   turbo9_rd_dat = clk_cnt_rd_dat[31:24];
+          8'h03:   turbo9_rd_dat = acia_status_rd_dat;
+          8'h02: begin
             turbo9_rd_dat   = acia_data_rd_dat;
             acia_data_rd_en = ~turbo9_we_reg;
           end
-          4'h1:    turbo9_rd_dat = gpi_port_rd_dat;
-          4'h0:    turbo9_rd_dat = gpo_port_rd_dat;
-          default: turbo9_rd_dat = 8'h00;
+          8'h01:   turbo9_rd_dat = gpi_port_rd_dat;
+          8'h00:   turbo9_rd_dat = gpo_port_rd_dat;
         endcase
       end
-    end else begin                            /////////// FEFF - 0000 : RAM
-      turbo9_rd_dat = ram_rd_dat;
-    end
+      //
+      8'hFE,
+      8'hFD,
+      8'hFC: begin
+        /////////// FEFF - FC00 : ROM / RAM
+        turbo9_rd_dat = mem_rd_dat;
+      end
+      //
+      default: begin
+        /////////// FBFF - 0000 : RAM
+        turbo9_rd_dat = ram_rd_dat;
+      end
+      //
+    endcase
   end
+
 
 /////////////////////////////////////////////////////////////////////////////
 

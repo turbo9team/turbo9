@@ -93,6 +93,13 @@
     
     ///////////////// Reset DUT and Model
     //
+    ///////////////// Boot from the real ROM, not the RAM image
+    // tb_dv_top forces the ROM overlay off for every other test. Once
+    // released, HARD_RST_I returns it to its power-on state of enabled.
+    //
+    release `dut_rom_enable;
+    release `model_rom_enable;
+
     $display("[TB: tc_dv_run_s19] Resetting DUT and Model");
     reset = 1'b1;
     wait_clk_cycles(4);

@@ -106,6 +106,7 @@ print_plusarg_table() {
   rand_itr=N      Random iterations per test (default: testbench picks 1)
   hex_file=PATH   HEX image to load (default: asm/tb_dv_asm.hex; asm/turbo9_boot.hex for tc_dv_run_s19)
   s19_file=PATH   S19 image to load (default: asm/hello_world.s19 for tc_dv_run_s19; no default otherwise)
+  watchdog=N      Per-iteration hang limit in sysclk cycles (default: 400000000)
   dump            Boolean: dump <test_case>.vcd
 EOF
 }
@@ -325,11 +326,10 @@ for t in "${TESTS[@]}"; do
   (
     cd "${t}"
 
-    # syncrom.v's ROM load is unconditional (no NO_MEM_INIT guard -- ROM load
-    # is mandatory by design), so soc_top_s needs this hex sitting in the
-    # sim CWD every run, not just when a hex_file=/s19_file= plusarg asks
-    # for it.
+    # syncrom.v always loads its hex (no NO_MEM_INIT guard), so every run dir
+    # needs both: 16-bit for soc_top_s, 8-bit for soc_top and the model SoC.
     cp "$(cd "${INVOKED_FROM}" && realpath -m "../rtl/turbo9_boot_16bit.hex")" .
+    cp "$(cd "${INVOKED_FROM}" && realpath -m "../rtl/turbo9_boot.hex")" .
 
     RUN_PLUSARGS=("test_case=${t}")
     for pa in "${PLUSARGS[@]}"; do

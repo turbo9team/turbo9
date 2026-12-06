@@ -108,7 +108,8 @@
 // These aliases keep the included DV library code independent from the DUT
 // variant selected below. They are intentionally TB-only hierarchical paths.
 
-`define model_mem           I_tb_dv_soc_top_model.I_syncram_8bit.ram
+`define model_mem           I_tb_dv_soc_top_model.I_syncram.ram
+`define model_rom_enable    I_tb_dv_soc_top_model.rom_enable_reg
 `define model_cycle_cnt     I_tb_dv_soc_top_model.clk_cnt_rd_dat
 `define model_clk_cnt_ctrl  I_tb_dv_soc_top_model.clk_cnt_ctrl_dat
 `define model_error         I_tb_dv_soc_top_model.I_tb_dv_6809_model.model_error
@@ -159,7 +160,8 @@
   `define dut_uart_rst      I_soc_top_r.I_t6551.RST_I
   `define dut_uart_rx_full  I_soc_top_r.I_t6551.rx_data_reg_full
 `elsif TURBO9_TB_DUT_TURBO9
-  `define dut_mem           I_soc_top.I_syncram_8bit.ram
+  `define dut_mem           I_soc_top.I_syncram.ram
+  `define dut_rom_enable    I_soc_top.rom_enable_reg
   `define dut_cycle_cnt     I_soc_top.clk_cnt_rd_dat
   `define dut_clk_cnt_ctrl  I_soc_top.clk_cnt_ctrl_dat
   `define dut_uart_clk      I_soc_top.I_t6551.CLK_I

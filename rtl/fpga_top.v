@@ -143,11 +143,11 @@ end
 
 // Soft Reset Synchro
 always @(posedge clk, posedge hard_rst_sync) begin
-  if (hard_rst_sync || btn[0]) begin
+  if (hard_rst_sync) begin
     soft_rst_meta <= 1'b1;
     soft_rst_sync <= 1'b1;
   end else begin
-    soft_rst_meta <= 1'b0;
+    soft_rst_meta <= btn[0]; // Soft reset only works with clock on!
     soft_rst_sync <= soft_rst_meta;
   end
 end

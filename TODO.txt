@@ -11,8 +11,7 @@ Everything else is secondary until further notice.
 ///////////////////////////////////////////////////////////////////////////////
 
   Phase 1. Unblock the default flows.
-    The no-argument DV run fails today and regenerating uRTL silently
-    breaks the build. Nothing else is worth stacking on top of that.
+    Regenerating uRTL silently breaks the build. Nothing else is worth stacking on top of that.
 
   Phase 2. Flush out DV and the FPGA flow for turbo9 and turbo9_s.
     Coverage gaps, bench infrastructure, watchdogs, dump size, and the
@@ -31,33 +30,14 @@ Everything else is secondary until further notice.
 // PHASE 1: BLOCKERS
 ///////////////////////////////////////////////////////////////////////////////
 
-  The DEFAULT DV variant is the broken one. turbo9_tb_config.vh:57-67 falls
-    back to TURBO9_TB_DUT_TURBO9_S when no TURBO9_TB_DUT_* is defined, and
-    that is the variant blocked below. So `run_iv_dv.sh --test=<x>` with no
-    -d= fails today. Either fix the soc_top_s path or switch the default to
-    TURBO9_TB_DUT_TURBO9 until it is fixed, so the no-argument case works.
-
-  soc_top_s DV path is blocked on the boot ROM overlay. It compiles and runs
-    but every tc_dv_*_instr test fails, because rom_enable_rst = 1'b1 in
-    soc_top_s.v:152 and the read mux at :158 sends every read to ROM until
-    software clears FF09. The DV tests back-door a program into RAM and expect
-    to execute it, so the DUT runs the bootloader instead. Needs a decision:
-      a. Tie HARD_RST_I inactive in tb_dv_top and back-door rom_enable_reg
-         to 0 at time zero. HARD_RST_I resets only that register, so this
-         matches the design's own intent (hard reset = power-on with ROM,
-         soft reset = restart without re-enabling it). Macro for the
-         back-door already exists: `dut_rom_enable.
-      b. Make rom_enable_rst build-time configurable so DV resets it to 0.
-      c. Have each testcase clear FF09 during bring-up.
-
   uRTL generator is out of sync with its own checked-in output. The generator
     still emits `include "turbo9_cpu_config.vh" and `ifdef
     TURBO9_CPU_SIM_DEBUG, but turbo9_cpu_config.vh no longer exists (merged
     into turbo9_rtl_config.vh) and the 16 committed rtl/turbo9_urtl_*.v files
     were hand-edited to the new names. So running
     rtl/urtl/make_turbo9_urtl.sh silently reverts all 16 files to reference a
-    deleted header and breaks the build. Fix the generator (verilog.c), not
-    the output. Until then, regenerating uRTL is destructive.
+    deleted header and breaks the build. Fix the generator, not the output:
+    the stale strings are in urtl_asm_src/decode_table.c:689 and :713. Until then, regenerating uRTL is destructive.
 
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -101,10 +81,6 @@ Everything else is secondary until further notice.
 ///////////////////////////////////////////////////////////////////////////////
 // PHASE 2: DV AND BENCH INFRASTRUCTURE
 ///////////////////////////////////////////////////////////////////////////////
-
-  tb_dv_top.v has no watchdog or timeout. A hung test runs until the
-    simulator or the operator gives up. tb_fpga_top.v now has one; port the
-    idea across.
 
   tb_dv_top.v:260-262 sets tb_done then $finish on the next sysclk. The
     console thread in tb_dv_uart_agent.v samples TB_DONE_I once per two UART
@@ -228,7 +204,7 @@ Everything else is secondary until further notice.
     flat 8-bit case at BPW=1, which would also retire the separate dut_mem
     path.
 
-  soc_top, soc_top_r, soc_top_gts and soc_top_gtr still default MEM_INIT_FILE
+  soc_top_r, soc_top_gts and soc_top_gtr still default MEM_INIT_FILE
     to default.hex / default_even.hex / default_odd.hex, all of which 53cf3fa
     deleted. Harmless today only because run_iv_dv.sh defines
     TURBO9_RTL_SIM_NO_MEM_INIT by default.
@@ -314,6 +290,25 @@ Per file:
 ///////////////////////////////////////////////////////////////////////////////
 // DONE
 ///////////////////////////////////////////////////////////////////////////////
+
+  Default DV variant (turbo9_s) unblocked. soc_top_s resets its boot ROM
+    overlay on, so DV ran the bootloader instead of the RAM-loaded test.
+    soc_top and the model SoC (tb_dv_soc_top_model.v, recopied from
+    soc_top.v) now carry the same memory map, syncram/syncrom, FF09
+    ROM_ENABLE and HARD/SOFT reset split as soc_top_s. tb_dv_top forces
+    both ROM-enable bits off at time zero; tc_dv_run_s19 releases them so
+    DUT and model both boot from the real ROM. Rejected: a build-time
+    rom_enable_rst knob, and clearing FF09 in every testcase.
+
+  tb_dv_top.v watchdog. Per-iteration catch-all: the count clears whenever
+    the tb reset is high, and every rand_itr iteration pulses it. Default
+    400M sysclk cycles (above run_s19's 300M wait), +watchdog=N overrides.
+    Prints a "[TB;" FAIL line, so run_iv_dv.sh no longer reads a hung run
+    as PASS.
+
+  fpga_top.v soft reset. btn[0] had been in the reset term of an
+    async-reset block without being in the sensitivity list. It now feeds
+    the soft-reset synchronizer as data.
 
   Non-ASCII purge. Non-breaking spaces and a curly quote had crept into file
     comments, the generated boot listing and NOTICE.txt. Repo now scans clean

@@ -10,8 +10,9 @@ AGENTS.md
 # ignore object files
 *.o
 
-# ignore simulation run directories
+# ignore simulation and regression run directories
 sim/tb_*/
+regress/tb_*/
 
 # ignore uRTL assembler debug log
 rtl/urtl/urtl_debug.log

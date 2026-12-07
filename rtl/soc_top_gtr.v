@@ -387,8 +387,7 @@ endgenerate
   // RAM (Even bytes)
   syncram_dp_8bit
   #(
-    .MEM_ADDR_WIDTH (WORD_MEM_ADDR_WIDTH),   // RAM Address Width: word address excludes byte lane bit
-    .MEM_INIT_FILE  ("default_even.hex")     // RAM Init File: default_even.hex
+    .MEM_ADDR_WIDTH (WORD_MEM_ADDR_WIDTH)    // RAM Address Width: word address excludes byte lane bit
   )
   I_even_syncram_8bit
   (
@@ -406,8 +405,7 @@ endgenerate
   // RAM (Odd bytes)
   syncram_dp_8bit
   #(
-    .MEM_ADDR_WIDTH (WORD_MEM_ADDR_WIDTH),   // RAM Address Width: word address excludes byte lane bit
-    .MEM_INIT_FILE  ("default_odd.hex")      // RAM Init File: default_odd.hex
+    .MEM_ADDR_WIDTH (WORD_MEM_ADDR_WIDTH)    // RAM Address Width: word address excludes byte lane bit
   )
   I_odd_syncram_8bit
   (

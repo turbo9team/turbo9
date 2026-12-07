@@ -118,16 +118,6 @@ Everything else is secondary until further notice.
     constrains CLK100MHZ to 250 MHz, with the 10.00 ns alternative commented
     out at line 8.
 
-  Audit TURBO9_RTL_SIM_NO_MEM_INIT: what it actually does and what it is for.
-    It guards the initial $readmemh in the RAM models (rtl/syncram.v,
-    syncram_dp.v, syncram_8bit.v, syncram_dp_8bit.v) but is deliberately
-    absent from the ROM models (rtl/syncrom.v, syncrom_dp.v), on the reasoning
-    that ROM content is mandatory because there is no other load path, while
-    RAM is runtime-writable. Confirm that reasoning still holds, that the
-    macro is wired up consistently, and that the asymmetry is the behavior we
-    want. Commit 0fc8e67 introduced it to silence sim readmemh noise. Decide,
-    then document it in the RTL rather than leaving it as tribal knowledge.
-
 
 ///////////////////////////////////////////////////////////////////////////////
 // PHASE 3: PARKING
@@ -145,11 +135,6 @@ Everything else is secondary until further notice.
     select (BPW-1-lane)*8 +: 8. Big-endian, and degenerates correctly to the
     flat 8-bit case at BPW=1, which would also retire the separate dut_mem
     path.
-
-  soc_top_r, soc_top_gts and soc_top_gtr still default MEM_INIT_FILE to
-    default.hex / default_even.hex / default_odd.hex, all of which 53cf3fa
-    deleted. Harmless today only because run_iv_dv.sh defines
-    TURBO9_RTL_SIM_NO_MEM_INIT by default.
 
   State the parked status in README.md so the variant list stops reading as
     five equally supported configurations.
@@ -227,6 +212,14 @@ Per file:
 ///////////////////////////////////////////////////////////////////////////////
 // DONE
 ///////////////////////////////////////////////////////////////////////////////
+
+  [2026-12-06] TURBO9_RTL_SIM_NO_MEM_INIT removed. It only guarded the
+    $readmemh in syncram_8bit / syncram_dp_8bit, used only by the parked
+    variants; syncram.v (soc_top, soc_top_s, model) never loads a file, so on
+    turbo9 / turbo9_s it was dead. Both 8-bit RAM models now match syncram.v
+    (no MEM_INIT_FILE, RAM starts unknown), which also dropped soc_top_r /
+    _gts / _gtr's overrides naming the deleted default*.hex. syncrom.v still
+    loads unconditionally: no write port, so it is the ROM's only load path.
 
   [2026-12-06] VCD dump size item closed, premise was wrong. Icarus 12 does
     not dump memory arrays from a scope $dumpvars. Measured run_iv_fpga.sh

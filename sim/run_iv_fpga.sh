@@ -97,8 +97,8 @@ Options:
   --help        -h   This message
 
 Notes:
-  TURBO9_RTL_SIM_NO_MEM_INIT is deliberately NOT defined here, so the RTL
-  initializes its own memory. This bench has no back-door memory loader.
+  The ROM always loads turbo9_boot*.hex; RAM starts unknown and is filled
+  by the boot ROM and the S19 upload. This bench has no back-door loader.
 
 USAGE
 }
@@ -165,7 +165,7 @@ echo "${NAME}: Compile OK for ${TB}"
 
 ########################################## Stage the memory images
 #
-# syncrom.v's ROM load is unconditional by design (no NO_MEM_INIT guard), and
+# syncrom.v's ROM load is unconditional by design, and
 # $readmemh resolves relative to the simulator's CWD, so the boot image has to
 # sit right here.
 cp "${BOOT_HEX_ABS}" .

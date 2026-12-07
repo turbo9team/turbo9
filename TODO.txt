@@ -120,19 +120,12 @@ Everything else is secondary until further notice.
     flat 8-bit case at BPW=1, which would also retire the separate dut_mem
     path.
 
-  State the parked status in README.md so the variant list stops reading as
-    five equally supported configurations.
-
 
 ///////////////////////////////////////////////////////////////////////////////
 // HOUSEKEEPING AND OPEN QUESTIONS
 ///////////////////////////////////////////////////////////////////////////////
 
-  AGENTS.md is in .gitignore but is meant to go into the repo. Decide and
-    either commit it or drop the ignore line.
-
-  docs/audio_turbo9s_software_architecture.md and
-    docs/sau_extended_instructions.md are untracked. Commit or remove.
+  None open.
 
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -192,6 +185,11 @@ Per file:
 ///////////////////////////////////////////////////////////////////////////////
 // DONE
 ///////////////////////////////////////////////////////////////////////////////
+
+  [2026-12-07] Housekeeping. AGENTS.md committed (dropped from .gitignore).
+    The untracked docs/ proposals (audio_turbo9s_software_architecture.md,
+    sau_extended_instructions.md, turbo9_pc/) moved to the turbo9dev repo.
+    README.md marks Turbo9R/GTS/GTR as parked and adds the missing GTS line.
 
   [2026-12-07] fpga_top.xdc board and clock settled. Header now says A7-35 /
     A7-100: Digilent's master XDC is the same pinout for both, the part is a

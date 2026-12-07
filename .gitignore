@@ -4,9 +4,6 @@
 # ignore scratch files
 scratch.*
 
-# ignore agent instructions
-AGENTS.md
-
 # ignore object files
 *.o
 

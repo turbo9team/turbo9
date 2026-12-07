@@ -145,11 +145,6 @@ Everything else is secondary until further notice.
   docs/audio_turbo9s_software_architecture.md and
     docs/sau_extended_instructions.md are untracked. Commit or remove.
 
-  run_iv_dv.sh reports "Run summary: PASS" when vvp never runs (e.g. an
-    elaboration error prints "Run FAILED"). The summary only greps "[TB;"
-    lines for FAIL, so a test that produced no lines looks clean. Fail the
-    summary on a non-zero vvp exit, or on a missing "Testbench PASS!" line.
-
 
 ///////////////////////////////////////////////////////////////////////////////
 // REFERENCE: RESET AUDIT
@@ -212,6 +207,11 @@ Per file:
 ///////////////////////////////////////////////////////////////////////////////
 // DONE
 ///////////////////////////////////////////////////////////////////////////////
+
+  [2026-12-07] run_iv_dv.sh no longer passes a test that never ran. The
+    verdict only grepped "[TB;" lines for FAIL, so a vvp that failed to
+    elaborate or died printed nothing and passed. Each test log must now
+    contain "Testbench PASS!", else a FAIL line goes into the summary.
 
   [2026-12-07] DV iterations ~9x faster. 93% of each iteration was
     copy_tb_mem and mem_diff_cnt walking all 64K; the CPU sim was ~5%.

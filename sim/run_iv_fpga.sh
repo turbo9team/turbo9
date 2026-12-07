@@ -87,8 +87,8 @@ Examples:
   ${NAME} --s19=../asm/byte_sieve_6809.s19
 
 Options:
-  --dump        -d   Dump ${TB}.vcd. Large (~80 MB): like tb_dv_top it
-                     dumps the whole hierarchy, RAM array included.
+  --dump        -d   Dump ${TB}.vcd, the whole hierarchy (memory arrays
+                     are not dumped). ~67 MB for hello_world.
   --s19=PATH    -s=  S19 image to upload over the UART
                      (default: ${S19_FILE})
   --slow-uart        Build without TURBO9_RTL_SIM_T6551_FAST, so the UART

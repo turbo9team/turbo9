@@ -77,10 +77,6 @@ Everything else is secondary until further notice.
     for it. Harmless; either start the counter in the test image or skip the
     ratio when the count is zero.
 
-  VCD dumps include the entire RAM array. Both tb_dv_top.v and tb_fpga_top.v
-    use $dumpvars(0, <top>), which for a short FPGA run is already ~142MB.
-    Consider scoping the dump, or an option to exclude the memories.
-
   Factor tb_dv_lib.v's waits into a single-DUT primitive plus a DV comparison
     wrapper so tb_fpga_top can share them. Today tb_fpga_top reimplements ~10
     lines of spin-with-timeout logic because tb_dv_lib.v is included into
@@ -231,6 +227,12 @@ Per file:
 ///////////////////////////////////////////////////////////////////////////////
 // DONE
 ///////////////////////////////////////////////////////////////////////////////
+
+  [2026-12-06] VCD dump size item closed, premise was wrong. Icarus 12 does
+    not dump memory arrays from a scope $dumpvars. Measured run_iv_fpga.sh
+    --dump on hello_world: 67 MB, 94% of it I_soc_top_s's own activity, and
+    ~87% of the run is the bootloader receiving the S19. No change beyond
+    correcting the run_iv_fpga.sh --help text.
 
   [2026-12-06] fpga_top.v now includes turbo9_rtl_config.vh like every other
     RTL file. Its three always blocks are reset synchronizers and stay

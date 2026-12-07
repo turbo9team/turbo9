@@ -83,7 +83,4 @@ debug.o: debug.c
 clean:
 	rm -f *.o urtl_asm
 
-install:
-	cp urtl_asm ../urtl
-
-all: clean urtl_asm install
+all: clean urtl_asm

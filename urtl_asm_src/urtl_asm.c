@@ -83,9 +83,10 @@ static void print_usage(const char *prog)
 }
 
 // --==============================================-- Main
-s08 main(int argc, char *argv[])
+int main(int argc, char *argv[])
 {
   s08 retval = 0;
+  int exit_code = 1; // cleared only on the success fall-through into done
   char * macro_file_name = NULL;
   char * asm_file_name   = NULL;
   char base_filename[256] = {0};
@@ -135,8 +136,7 @@ s08 main(int argc, char *argv[])
                  "Unknown option character `\\x%x'.\n",
                  optopt);
       }
-      errno = -1;
-      goto done;
+      exit(1); // nothing allocated yet, so done: has nothing safe to free
     default:
       abort();
     }
@@ -163,7 +163,7 @@ s08 main(int argc, char *argv[])
   if((retval = chop_string(base_filename, '.')) != ERR_OK)
   {
     printf("main.c: Could not chop string at .\n");
-    goto done;
+    exit(1);
   }
 
 
@@ -259,6 +259,7 @@ s08 main(int argc, char *argv[])
 
   //print_ctrl_vec_list(&ctrl_vec_ctx);
   print_ctrl_vec_list_equ_sel(&ctrl_vec_ctx);
+  exit_code = 0;
 
 done:
 
@@ -267,7 +268,7 @@ done:
   free_macro_ctx(&macro_ctx);
   uninit_verilog_dump();
 
-  return errno;
+  return exit_code;
 }
 // --==============================================--
 

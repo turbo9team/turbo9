@@ -70,6 +70,7 @@ NAME=$0
 ########################################## Defaults
 #
 DUMP=0
+RUN_NAME=""
 SLOW_UART=0
 S19_FILE="../asm/hello_world.s19"
 
@@ -94,6 +95,8 @@ Options:
   --slow-uart        Build without TURBO9_RTL_SIM_T6551_FAST, so the UART
                      runs at its real divided baud rate. Far more faithful
                      and roughly 100x slower per serial byte.
+  --name=NAME   -n=  Tag the run directory: ${TB}.NAME (lets runs go in
+                     parallel without clobbering each other)
   --help        -h   This message
 
 Notes:
@@ -110,6 +113,7 @@ while [[ $# -gt 0 ]]; do
     --dump|-d)        DUMP=1 ;;
     --slow-uart)      SLOW_UART=1 ;;
     --s19=*|-s=*)     S19_FILE="${1#*=}" ;;
+    --name=*|-n=*)    RUN_NAME="${1#*=}" ;;
     --help|-h)        usage; exit 0 ;;
     *)
       echo "${NAME}: unknown argument '$1'" >&2
@@ -142,6 +146,7 @@ fi
 ########################################## Compile
 #
 WORKDIR="${TB}"
+[[ -n "${RUN_NAME}" ]] && WORKDIR="${WORKDIR}.${RUN_NAME}"
 mkdir -p "${WORKDIR}"
 cd "${WORKDIR}" || exit 1
 

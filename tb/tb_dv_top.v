@@ -94,6 +94,7 @@ module tb_dv_top;
   reg sysclk;
   reg reset;
   reg tb_done;
+  reg full_mem_check; // +full_mem_check: copy/compare all of memory every iteration
 
   integer seed;
   integer rand_itr_total;
@@ -207,6 +208,7 @@ module tb_dv_top;
     if ($value$plusargs("s19_file=%s", s19_file));
     if ($value$plusargs("test_case=%s", test_case));
     if ($value$plusargs("watchdog=%0d", watchdog_cycles));
+    full_mem_check = $test$plusargs("full_mem_check");
 
     $display("[TB; tb_dv_top      ] Random seed value = %0d", seed);
     $display("[TB; tb_dv_top      ] Random iterations = %0d", rand_itr_total);
@@ -271,6 +273,16 @@ module tb_dv_top;
       // [TURBO9_DEBUG_TEST_CASES_END]
       default : $display("[TB; tb_dv_top      ] ERROR: Unknown test_case = %0s", test_case);
     endcase
+
+
+    /////////// Final full memory compare
+    //
+    // Iterations only copy/compare `asm_image_start and up, so a stray
+    // write below it is caught here. Rerun with +full_mem_check to find it.
+    if (mem_diff_cnt(1'b0, 1'b1) != 0) begin
+      fail_test_cnt++;
+      $display("[TB; tb_dv_top      ] Test FAIL for final full memory compare. Rerun with plusarg: full_mem_check.");
+    end
 
 
     $display("[TB; tb_dv_top      ]"); 

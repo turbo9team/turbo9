@@ -72,11 +72,6 @@ Everything else is secondary until further notice.
 // PHASE 2: DV AND BENCH INFRASTRUCTURE
 ///////////////////////////////////////////////////////////////////////////////
 
-  tc_dv_run_s19 reports 0 clock cycles and a -nan ratio. hello_world never
-    starts the FF08 clock counter, so the counter-based stats are meaningless
-    for it. Harmless; either start the counter in the test image or skip the
-    ratio when the count is zero.
-
   Factor tb_dv_lib.v's waits into a single-DUT primitive plus a DV comparison
     wrapper so tb_fpga_top can share them. Today tb_fpga_top reimplements ~10
     lines of spin-with-timeout logic because tb_dv_lib.v is included into
@@ -150,6 +145,11 @@ Everything else is secondary until further notice.
   docs/audio_turbo9s_software_architecture.md and
     docs/sau_extended_instructions.md are untracked. Commit or remove.
 
+  run_iv_dv.sh reports "Run summary: PASS" when vvp never runs (e.g. an
+    elaboration error prints "Run FAILED"). The summary only greps "[TB;"
+    lines for FAIL, so a test that produced no lines looks clean. Fail the
+    summary on a non-zero vvp exit, or on a missing "Testbench PASS!" line.
+
 
 ///////////////////////////////////////////////////////////////////////////////
 // REFERENCE: RESET AUDIT
@@ -212,6 +212,30 @@ Per file:
 ///////////////////////////////////////////////////////////////////////////////
 // DONE
 ///////////////////////////////////////////////////////////////////////////////
+
+  [2026-12-07] DV iterations ~9x faster. 93% of each iteration was
+    copy_tb_mem and mem_diff_cnt walking all 64K; the CPU sim was ~5%.
+    Below `asm_image_start ($FA00, new label in tb_dv_asm.asm) tb_mem is
+    DEADBEEF filler no testcase rewrites, so iterations now copy/compare
+    $FA00-$FFFF only. One full copy at test start (RAMs start X) and one
+    full compare at the end in tb_dv_top catch stray writes; rerun with
+    +full_mem_check to pinpoint one. TURBO9_TB_MEM_FIRST/LAST_ADDR added
+    to turbo9_tb_config.vh. tc_dv_dir_instr 15 s -> 2 s, idx_16b 63 s ->
+    7 s, fast regression 2:45 -> 20 s per variant.
+
+  [2026-12-06] tc_dv_run_s19 no longer prints "Ratio: -nan". The cycle counts
+    come from the SoC clock counter, which only runs if the program starts it
+    (byte_sieve does, hello_world does not), so both were 0 and the ratio was
+    0/0. It now prints "n/a" when the DUT count is 0.
+
+  [2026-12-06] tc_dv_run_s19 back-door setup removed. It still loaded
+    turbo9_boot.hex into tb_mem (512 bytes, no @addr, so a stray boot copy at
+    RAM $0000-$01FF), carried a commented-out S19 back-door load and ran
+    copy_tb_mem, all left over from before it booted from the real ROM. RAM
+    now starts X on both sides, like the FPGA bench; mem_diff_cnt's !==
+    still flags any byte only one side wrote. run_iv_dv.sh no longer
+    defaults hex_file for it. load_s19_tb_mem kept for a future back-door
+    S19 test.
 
   [2026-12-06] TURBO9_RTL_SIM_NO_MEM_INIT removed. It only guarded the
     $readmemh in syncram_8bit / syncram_dp_8bit, used only by the parked

@@ -278,7 +278,6 @@
 
           index_reg = data_ea - {{8{offset8[7]}}, offset8[7:0]};
           $display("[TB: tc_dv_idx_0b_instr] Index register value: 0x%x", index_reg);
-	
  
           ///////////////// Write random data to stack & vector table
           //
@@ -327,7 +326,7 @@
         
           ///////////////// Copy testbench program into model and DUT memory
           //
-          copy_tb_mem;
+          copy_tb_mem((instr_idx == 0) && (rand_itr_idx == 1)); // full copy once, RAMs start X
         
         
           ///////////////// Reset DUT and Model
@@ -362,7 +361,7 @@
         
           wait_clk_cycles(4); // wait a few cycles to capture the output port in waveform dump
 
-    error_cnt += `model_error; //add model error to error count
+          error_cnt += `model_error; //add model error to error count
 
 
 
@@ -374,7 +373,7 @@
           ///////////////// Running a diff on the memories
           //
           $display("[TB: tc_dv_idx_0b_instr] Comparing DUT memory and Model memory...");
-          error_cnt += mem_diff_cnt(1'b0);
+          error_cnt += mem_diff_cnt(1'b0, 1'b0);
         
 
         

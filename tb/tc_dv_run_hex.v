@@ -81,7 +81,7 @@
 
     ///////////////// Copy testbench program into model and DUT memory
     //
-    copy_tb_mem;
+    copy_tb_mem(1'b1);
     
     ///////////////// Reset DUT and Model
     //
@@ -124,7 +124,7 @@
     ///////////////// Running a diff on the memories
     //
     $display("[TB: tc_dv_run_hex] Comparing DUT memory and Model memory...");
-    error_cnt += mem_diff_cnt(1'b0);
+    error_cnt += mem_diff_cnt(1'b0, 1'b1);
     
 
     ///////////////// Display performance

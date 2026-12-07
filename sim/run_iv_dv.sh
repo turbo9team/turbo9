@@ -103,10 +103,11 @@ print_plusarg_table() {
   cat <<'EOF'
   seed=N          Random seed (default: seed generated from system clock)
   rand_itr=N      Random iterations per test (default: testbench picks 1)
-  hex_file=PATH   HEX image to load (default: asm/tb_dv_asm.hex; asm/turbo9_boot.hex for tc_dv_run_s19)
+  hex_file=PATH   HEX image to load (default: asm/tb_dv_asm.hex; unused by tc_dv_run_s19)
   s19_file=PATH   S19 image to load (default: asm/hello_world.s19 for tc_dv_run_s19; no default otherwise)
   watchdog=N      Per-iteration hang limit in sysclk cycles (default: 400000000)
   dump            Boolean: dump <test_case>.vcd
+  full_mem_check  Boolean: copy/compare all 64K every iteration (slow; finds a stray write)
 EOF
 }
 
@@ -284,7 +285,6 @@ fi
 
 if [[ "${TEST}" == "tc_dv_run_s19" ]]; then
   [[ "${HAVE_S19}" -eq 0 ]] && PLUSARGS+=("s19_file=${INVOKED_FROM}/../asm/hello_world.s19")
-  [[ "${HAVE_HEX}" -eq 0 ]] && PLUSARGS+=("hex_file=${INVOKED_FROM}/../asm/turbo9_boot.hex")
 elif [[ "${HAVE_HEX}" -eq 0 ]]; then
   PLUSARGS+=("hex_file=${INVOKED_FROM}/../asm/tb_dv_asm.hex")
 fi

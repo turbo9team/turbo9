@@ -39,120 +39,111 @@ Everything else is secondary until further notice.
 // Not tasks. Invariants and accepted behavior that will bite whoever forgets
 // them.
 
-  [2026-11-28] The GPO $01/$02 handshake is a boot-ROM contract.
-    turbo9_boot.asm's call_prog_start / boot_return write them specifically
-    for the testbench, and both tb_fpga_top.v and tc_dv_run_s19.v depend on
-    it. Anything that reworks that path has to keep the writes or update both
-    benches.
+  The GPO $01/$02 handshake is a boot-ROM contract. turbo9_boot.asm's
+    call_prog_start / boot_return write them specifically for the testbench,
+    and both tb_fpga_top.v and tc_dv_run_s19.v depend on it. Anything that
+    reworks that path has to keep the writes or update both benches.
 
-  [2026-12-04] tb_dv_uart_agent.v is single-shot. Its two initial blocks each
-    run once per simulation: one console file, one upload, and it does not
-    re-arm across a second reset.
+  tb_dv_uart_agent.v is single-shot. Its two initial blocks each run once per
+    simulation: one console file, one upload, and it does not re-arm across a
+    second reset.
 
-  [2026-12-04] RX_IDLE_O is not a "peer has finished talking" signal. It
-    counts every clock in which the agent is not receiving, which includes the
-    whole time it is transmitting, so it can already be asserted the moment an
-    upload completes. tb_fpga_top.v watches the DUT TX line instead.
+  RX_IDLE_O is not a "peer has finished talking" signal. It counts every clock
+    in which the agent is not receiving, which includes the whole time it is
+    transmitting, so it can already be asserted the moment an upload
+    completes. tb_fpga_top.v watches the DUT TX line instead.
 
-  [2026-11-28] upload_done only means the agent reached EOF on the host S19
-    file, not that the bootloader accepted it. The console prints "Checksum
-    PASS" and nothing checks it. Left alone deliberately: checking it would
-    couple the bench to boot ROM output strings, and the GPO $01 handshake
-    already catches a rejected image since the bootloader never calls the
-    program.
+  upload_done only means the agent reached EOF on the host S19 file, not that
+    the bootloader accepted it. The console prints "Checksum PASS" and nothing
+    checks it. Left alone deliberately: checking it would couple the bench to
+    boot ROM output strings, and the GPO $01 handshake already catches a
+    rejected image since the bootloader never calls the program.
 
-  [2026-11-28] turbo9_r / turbo9_gts / turbo9_gtr DV is deliberately unwired.
-    The memory back-door in tb_dv_lib.v keys off TURBO9_16BIT alone, meaning
-    "one wide word", which is soc_top_s. Those three still use two 8-bit lane
-    arrays and still define dut_mem_even / dut_mem_odd, which nothing reads
-    any more, so selecting one fails at compile on an undefined dut_mem_word.
-    Intentional while parked. Their blocks in turbo9_tb_config.vh carry a
-    PARKED note. See PHASE 3 for the way back.
+  turbo9_r / turbo9_gts / turbo9_gtr DV is deliberately unwired. The memory
+    back-door in tb_dv_lib.v keys off TURBO9_16BIT alone, meaning "one wide
+    word", which is soc_top_s. Those three still use two 8-bit lane arrays and
+    still define dut_mem_even / dut_mem_odd, which nothing reads any more, so
+    selecting one fails at compile on an undefined dut_mem_word. Intentional
+    while parked. Their blocks in turbo9_tb_config.vh carry a PARKED note. See
+    PHASE 3 for the way back.
 
 
 ///////////////////////////////////////////////////////////////////////////////
 // PHASE 2: DV AND BENCH INFRASTRUCTURE
 ///////////////////////////////////////////////////////////////////////////////
 
-  [2026-12-06] tc_dv_run_s19 reports 0 clock cycles and a -nan ratio.
-    hello_world never starts the FF08 clock counter, so the counter-based
-    stats are meaningless for it. Harmless; either start the counter in the
-    test image or skip the ratio when the count is zero.
+  tc_dv_run_s19 reports 0 clock cycles and a -nan ratio. hello_world never
+    starts the FF08 clock counter, so the counter-based stats are meaningless
+    for it. Harmless; either start the counter in the test image or skip the
+    ratio when the count is zero.
 
-  [2026-11-28] VCD dumps include the entire RAM array. Both tb_dv_top.v and
-    tb_fpga_top.v use $dumpvars(0, <top>), which for a short FPGA run is
-    already ~142MB. Consider scoping the dump, or an option to exclude the
-    memories.
+  VCD dumps include the entire RAM array. Both tb_dv_top.v and tb_fpga_top.v
+    use $dumpvars(0, <top>), which for a short FPGA run is already ~142MB.
+    Consider scoping the dump, or an option to exclude the memories.
 
-  [2026-11-28] Factor tb_dv_lib.v's waits into a single-DUT primitive plus a
-    DV comparison wrapper so tb_fpga_top can share them. Today tb_fpga_top
-    reimplements ~10 lines of spin-with-timeout logic because tb_dv_lib.v is
-    included into tb_dv_top's module scope and reaches out for sysclk, seed,
+  Factor tb_dv_lib.v's waits into a single-DUT primitive plus a DV comparison
+    wrapper so tb_fpga_top can share them. Today tb_fpga_top reimplements ~10
+    lines of spin-with-timeout logic because tb_dv_lib.v is included into
+    tb_dv_top's module scope and reaches out for sysclk, seed,
     model_output_port, `model_error, `tb_mem and `model_mem, none of which
     exist in an fpga_top bench. Also blocked on the clock name: a task cannot
     take a clock as an argument in Verilog-2001, so both benches would have to
     agree on one name (sysclk vs clk100).
 
-  [2026-11-28] tb_fpga_top.v's TX_DRAIN_CYCLES is the one remaining magic
-    number in that bench. It covers the character still in the t6551 shifter
-    when the boot ROM sets GPO $02, because putchar_b (asm/turbo9_io.asm:120)
-    returns on the store rather than on shift-out. Waiting on t6551_tx's
-    tx_state_reg instead does not work: boot_start queues the banner reprint
-    within a few cycles of $02, so the transmitter never returns to TX_IDLE
-    until the whole banner is out, which is the ~4.5K cycles of cosmetics the
-    fixed drain exists to skip. A real fix needs a "shifter empty and nothing
-    queued since time T" signal, or a TX byte counter in the agent.
+  tb_fpga_top.v's TX_DRAIN_CYCLES is the one remaining magic number in that
+    bench. It covers the character still in the t6551 shifter when the boot
+    ROM sets GPO $02, because putchar_b (asm/turbo9_io.asm:120) returns on the
+    store rather than on shift-out. Waiting on t6551_tx's tx_state_reg instead
+    does not work: boot_start queues the banner reprint within a few cycles of
+    $02, so the transmitter never returns to TX_IDLE until the whole banner is
+    out, which is the ~4.5K cycles of cosmetics the fixed drain exists to
+    skip. A real fix needs a "shifter empty and nothing queued since time T"
+    signal, or a TX byte counter in the agent.
 
-  [2026-11-28] run_iv_fpga.sh has no --name= so its work directory is always
+  run_iv_fpga.sh has no --name= so its work directory is always
     sim/tb_fpga_top. Two concurrent runs clobber each other. run_iv_dv.sh
     solved this with --name=; port it if parallel FPGA runs are ever wanted.
 
-  [2026-11-28] Confirm extended-indirect addressing is actually covered. The
-    old tb/README.md listed a tc_dv_ext_ind_instr.v as "(Not completed)" and
-    no such file exists. Either the tc_dv_ind_* set covers it or it is a real
-    coverage gap.
-
-  [2026-11-28] tb_stim_flags.v and tb_stim_mul_div.v are orphaned.
-    tb_stim_top.v was their only host and it is gone (replaced by
-    tb_fpga_top.v). tb_stim_flags is a DUT-free arithmetic flag-model printer;
-    tb_stim_mul_div instantiates turbo9_seq_arithmetic_unit directly and was
-    already commented out. Give them a small bench of their own or retire
-    them. tb_stim_flags.v also uses SystemVerilog ++ operators, which Icarus
-    tolerates under -g2001 but which are not Verilog-2001 conformant.
+  tb_stim_flags.v and tb_stim_mul_div.v are orphaned. tb_stim_top.v was their
+    only host and it is gone (replaced by tb_fpga_top.v). tb_stim_flags is a
+    DUT-free arithmetic flag-model printer; tb_stim_mul_div instantiates
+    turbo9_seq_arithmetic_unit directly and was already commented out. Give
+    them a small bench of their own or retire them. tb_stim_flags.v also uses
+    SystemVerilog ++ operators, which Icarus tolerates under -g2001 but which
+    are not Verilog-2001 conformant.
 
 
 ///////////////////////////////////////////////////////////////////////////////
 // PHASE 2: RTL AND FPGA
 ///////////////////////////////////////////////////////////////////////////////
 
-  [2026-11-28] rtl/fpga_top.v is the only RTL file that does not include
+  rtl/fpga_top.v is the only RTL file that does not include
     turbo9_rtl_config.vh, so the reset-style and sim macros never reach it.
 
-  [2026-11-28] rtl/fpga_top.xdc targets the Arty A7-35 (header line 1) while
+  rtl/fpga_top.xdc targets the Arty A7-35 (header line 1) while
     fpga/bit_files/ holds A7-100 bitstreams, and its create_clock -period 4.00
     constrains CLK100MHZ to 250 MHz, with the 10.00 ns alternative commented
     out at line 8.
 
-  [2026-11-30] Audit TURBO9_RTL_SIM_NO_MEM_INIT: what it actually does and
-    what it is for. It guards the initial $readmemh in the RAM models
-    (rtl/syncram.v, syncram_dp.v, syncram_8bit.v, syncram_dp_8bit.v) but is
-    deliberately absent from the ROM models (rtl/syncrom.v, syncrom_dp.v), on
-    the reasoning that ROM content is mandatory because there is no other load
-    path, while RAM is runtime-writable. Confirm that reasoning still holds,
-    that the macro is wired up consistently, and that the asymmetry is the
-    behavior we want. Commit 0fc8e67 introduced it to silence sim readmemh
-    noise. Decide, then document it in the RTL rather than leaving it as
-    tribal knowledge.
+  Audit TURBO9_RTL_SIM_NO_MEM_INIT: what it actually does and what it is for.
+    It guards the initial $readmemh in the RAM models (rtl/syncram.v,
+    syncram_dp.v, syncram_8bit.v, syncram_dp_8bit.v) but is deliberately
+    absent from the ROM models (rtl/syncrom.v, syncrom_dp.v), on the reasoning
+    that ROM content is mandatory because there is no other load path, while
+    RAM is runtime-writable. Confirm that reasoning still holds, that the
+    macro is wired up consistently, and that the asymmetry is the behavior we
+    want. Commit 0fc8e67 introduced it to silence sim readmemh noise. Decide,
+    then document it in the RTL rather than leaving it as tribal knowledge.
 
-  [2026-11-28] rtl/syncrom_dp.v is not instantiated anywhere.
+  rtl/syncrom_dp.v is not instantiated anywhere.
 
 
 ///////////////////////////////////////////////////////////////////////////////
 // PHASE 3: PARKING
 ///////////////////////////////////////////////////////////////////////////////
 
-  [2026-12-04] To re-enable DV on the parked variants: move them onto the
-    generic syncram/syncrom with a definable width, drop the dut_mem_even /
+  To re-enable DV on the parked variants: move them onto the generic
+    syncram/syncrom with a definable width, drop the dut_mem_even /
     dut_mem_odd defines, and TURBO9_16BIT covers them the same way it covers
     soc_top_s.
 
@@ -164,23 +155,23 @@ Everything else is secondary until further notice.
     flat 8-bit case at BPW=1, which would also retire the separate dut_mem
     path.
 
-  [2026-11-28] soc_top_r, soc_top_gts and soc_top_gtr still default
-    MEM_INIT_FILE to default.hex / default_even.hex / default_odd.hex, all of
-    which 53cf3fa deleted. Harmless today only because run_iv_dv.sh defines
+  soc_top_r, soc_top_gts and soc_top_gtr still default MEM_INIT_FILE to
+    default.hex / default_even.hex / default_odd.hex, all of which 53cf3fa
+    deleted. Harmless today only because run_iv_dv.sh defines
     TURBO9_RTL_SIM_NO_MEM_INIT by default.
 
-  [2026-11-28] State the parked status in README.md so the variant list stops
-    reading as five equally supported configurations.
+  State the parked status in README.md so the variant list stops reading as
+    five equally supported configurations.
 
 
 ///////////////////////////////////////////////////////////////////////////////
 // HOUSEKEEPING AND OPEN QUESTIONS
 ///////////////////////////////////////////////////////////////////////////////
 
-  [2026-12-04] AGENTS.md is in .gitignore but is meant to go into the repo.
-    Decide and either commit it or drop the ignore line.
+  AGENTS.md is in .gitignore but is meant to go into the repo. Decide and
+    either commit it or drop the ignore line.
 
-  [2026-12-04] docs/audio_turbo9s_software_architecture.md and
+  docs/audio_turbo9s_software_architecture.md and
     docs/sau_extended_instructions.md are untracked. Commit or remove.
 
 
@@ -244,6 +235,12 @@ Per file:
 ///////////////////////////////////////////////////////////////////////////////
 // DONE
 ///////////////////////////////////////////////////////////////////////////////
+
+  [2026-12-06] Extended-indirect coverage gap closed. No testcase ever wrote
+    postbyte $9F, though turbo9_reg_addr_ctrl.v implements it (ZERO base +
+    16-bit IDATA, then the indirect path). New tc_dv_ext_ind_instr.v, cloned
+    from tc_dv_ind_pc16_instr.v, runs the same 54 instructions through
+    [nnnn] and is in the regression list. Documented $9F only.
 
   [2026-12-06] Bench teardown and fail-fast. tb_dv_top.v now holds
     TEARDOWN_CYCLES (16) sysclks between tb_done and $finish, like

@@ -206,70 +206,6 @@ module tb_fpga_top;
   end
 
   ///////////////////////////////////////////////////////////////////////////
-  // Waits
-  ///////////////////////////////////////////////////////////////////////////
-  // tb_dv_lib.v is included into tb_dv_top's module scope and reaches out for
-  // sysclk, seed, model_output_port, `model_error, `tb_mem and `model_mem.
-  // None of those exist in an fpga_top bench, so its waits cannot be reused.
-  task wait_clk_cycles(input integer total);
-    integer cnt;
-  begin
-    cnt = 0;
-    while (cnt < total) begin
-      @(posedge clk100) cnt = cnt + 1;
-    end
-  end
-  endtask
-
-  task wait_upload_done(inout integer error_cnt);
-    integer cnt;
-  begin
-    cnt = 0;
-    while ((cnt < UART_TIMEOUT) && ~upload_done) begin
-      @(posedge clk100) cnt = cnt + 1;
-    end
-    if (~upload_done) begin
-      $display("[TB: tb_fpga_top      ] ERROR S19 upload did not finish. (timeout)");
-      error_cnt = error_cnt + 1;
-    end else begin
-      $display("[TB: tb_fpga_top      ] S19 upload complete. (%0d cycles)", cnt);
-    end
-  end
-  endtask
-
-  task wait_gpo_start(inout integer error_cnt);
-    integer cnt;
-  begin
-    cnt = 0;
-    while ((cnt < UART_TIMEOUT) && ~gpo_saw_start) begin
-      @(posedge clk100) cnt = cnt + 1;
-    end
-    if (~gpo_saw_start) begin
-      $display("[TB: tb_fpga_top      ] ERROR bootloader never called the program (GPO $01). Image rejected?");
-      error_cnt = error_cnt + 1;
-    end else begin
-      $display("[TB: tb_fpga_top      ] Program called. (%0d cycles)", cnt);
-    end
-  end
-  endtask
-
-  task wait_gpo_done(inout integer error_cnt);
-    integer cnt;
-  begin
-    cnt = 0;
-    while ((cnt < PROG_TIMEOUT) && ~gpo_saw_done) begin
-      @(posedge clk100) cnt = cnt + 1;
-    end
-    if (~gpo_saw_done) begin
-      $display("[TB: tb_fpga_top      ] ERROR program never returned (GPO $02). Hung?");
-      error_cnt = error_cnt + 1;
-    end else begin
-      $display("[TB: tb_fpga_top      ] Program returned. (%0d cycles)", cnt);
-    end
-  end
-  endtask
-
-  ///////////////////////////////////////////////////////////////////////////
   // Testbench "Main"
   ///////////////////////////////////////////////////////////////////////////
   initial begin
@@ -413,5 +349,75 @@ module tb_fpga_top;
     .TXD_PIN_O          (uart_agt_txd       ), // to   fpga_top.uart_txd_in
     .UPLOAD_DONE_O      (upload_done        )
   );
+
+  ///////////////////////////////////////////////////////////////////////////
+  // Waits
+  ///////////////////////////////////////////////////////////////////////////
+  // tb_dv_lib.v is included into tb_dv_top's module scope and reaches out for
+  // sysclk, seed, model_output_port, `model_error, `tb_mem and `model_mem.
+  // None of those exist in an fpga_top bench, so its waits cannot be reused.
+  task wait_clk_cycles(input integer total);
+    integer cnt;
+  begin
+    cnt = 0;
+    while (cnt < total) begin
+      @(posedge clk100) cnt = cnt + 1;
+    end
+  end
+  endtask
+
+  task wait_upload_done(inout integer error_cnt);
+    integer cnt;
+  begin
+    if (error_cnt == 0) begin // skip once an earlier step failed
+      cnt = 0;
+      while ((cnt < UART_TIMEOUT) && ~upload_done) begin
+        @(posedge clk100) cnt = cnt + 1;
+      end
+      if (~upload_done) begin
+        $display("[TB: tb_fpga_top      ] ERROR S19 upload did not finish. (timeout)");
+        error_cnt = error_cnt + 1;
+      end else begin
+        $display("[TB: tb_fpga_top      ] S19 upload complete. (%0d cycles)", cnt);
+      end
+    end
+  end
+  endtask
+
+  task wait_gpo_start(inout integer error_cnt);
+    integer cnt;
+  begin
+    if (error_cnt == 0) begin // skip once an earlier step failed
+      cnt = 0;
+      while ((cnt < UART_TIMEOUT) && ~gpo_saw_start) begin
+        @(posedge clk100) cnt = cnt + 1;
+      end
+      if (~gpo_saw_start) begin
+        $display("[TB: tb_fpga_top      ] ERROR bootloader never called the program (GPO $01). Image rejected?");
+        error_cnt = error_cnt + 1;
+      end else begin
+        $display("[TB: tb_fpga_top      ] Program called. (%0d cycles)", cnt);
+      end
+    end
+  end
+  endtask
+
+  task wait_gpo_done(inout integer error_cnt);
+    integer cnt;
+  begin
+    if (error_cnt == 0) begin // skip once an earlier step failed
+      cnt = 0;
+      while ((cnt < PROG_TIMEOUT) && ~gpo_saw_done) begin
+        @(posedge clk100) cnt = cnt + 1;
+      end
+      if (~gpo_saw_done) begin
+        $display("[TB: tb_fpga_top      ] ERROR program never returned (GPO $02). Hung?");
+        error_cnt = error_cnt + 1;
+      end else begin
+        $display("[TB: tb_fpga_top      ] Program returned. (%0d cycles)", cnt);
+      end
+    end
+  end
+  endtask
 
 endmodule

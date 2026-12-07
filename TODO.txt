@@ -74,18 +74,10 @@ Everything else is secondary until further notice.
 // PHASE 2: DV AND BENCH INFRASTRUCTURE
 ///////////////////////////////////////////////////////////////////////////////
 
-  [2026-11-28] tb_dv_top.v:260-262 sets tb_done then $finish on the next
-    sysclk. The console thread in tb_dv_uart_agent.v samples TB_DONE_I once
-    per two UART clocks, so it never reaches its $fclose and DV console
-    captures survive only because Icarus flushes at exit. tb_fpga_top.v waits
-    16 cycles instead.
-
-  [2026-12-04] tb_fpga_top.v grinds through PROG_TIMEOUT after it already
-    knows the answer. When wait_gpo_start times out the image was never
-    called, so wait_gpo_done cannot succeed, yet it waits another 300M cycles
-    to say so. That turns a failure-path check into a multi-hour run. Bail out
-    of the sequence on the first handshake timeout; the second error message
-    is not worth the wall clock.
+  [2026-12-06] tc_dv_run_s19 reports 0 clock cycles and a -nan ratio.
+    hello_world never starts the FF08 clock counter, so the counter-based
+    stats are meaningless for it. Harmless; either start the counter in the
+    test image or skip the ratio when the count is zero.
 
   [2026-11-28] VCD dumps include the entire RAM array. Both tb_dv_top.v and
     tb_fpga_top.v use $dumpvars(0, <top>), which for a short FPGA run is
@@ -119,11 +111,6 @@ Everything else is secondary until further notice.
     old tb/README.md listed a tc_dv_ext_ind_instr.v as "(Not completed)" and
     no such file exists. Either the tc_dv_ind_* set covers it or it is a real
     coverage gap.
-
-  [2026-12-04] The CTS_PIN_I comment in tb_dv_top.v reads "active-high CTS: 0
-    = clear to send", which is backwards relative to how the agent actually
-    uses it (it sends when CTS_PIN_I is high). The signal is really "DUT
-    receiver has room". Fix the comment.
 
   [2026-11-28] tb_stim_flags.v and tb_stim_mul_div.v are orphaned.
     tb_stim_top.v was their only host and it is gone (replaced by
@@ -189,9 +176,6 @@ Everything else is secondary until further notice.
 ///////////////////////////////////////////////////////////////////////////////
 // HOUSEKEEPING AND OPEN QUESTIONS
 ///////////////////////////////////////////////////////////////////////////////
-
-  [2026-12-04] Nothing in .gitignore covers simulator run directories, so
-    every run litters git status (sim/tb_fpga_top/ today). Add a rule.
 
   [2026-12-04] AGENTS.md is in .gitignore but is meant to go into the repo.
     Decide and either commit it or drop the ignore line.
@@ -260,6 +244,17 @@ Per file:
 ///////////////////////////////////////////////////////////////////////////////
 // DONE
 ///////////////////////////////////////////////////////////////////////////////
+
+  [2026-12-06] Bench teardown and fail-fast. tb_dv_top.v now holds
+    TEARDOWN_CYCLES (16) sysclks between tb_done and $finish, like
+    tb_fpga_top, so the UART agents reach their $fclose instead of relying on
+    Icarus flushing at exit. tb_fpga_top.v's wait tasks skip once error_cnt is
+    non-zero, so a failed upload or a missing GPO $01 ends at UART_TIMEOUT
+    rather than grinding through another 300M-cycle PROG_TIMEOUT. CTS_PIN_I
+    comments corrected: high means the receiver has room.
+
+  [2026-12-06] .gitignore covers *.o, sim/tb_*/ run directories and
+    rtl/urtl/urtl_debug.log.
 
   [2026-12-06] uRTL generator back in sync. decode_table.c emitted the deleted
     turbo9_cpu_config.vh / TURBO9_CPU_SIM_DEBUG names plus a stray blank line,

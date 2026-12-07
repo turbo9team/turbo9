@@ -88,6 +88,8 @@ module tb_dv_top;
   `include "tc_dv_ind_pc16_instr.v" // Testcase for indirect indexed
   `include "tc_dv_exg_tfr_instr.v"  // Testcase for exchange / transfer registers
 
+  localparam TEARDOWN_CYCLES = 16; // let the UART agents close their console files
+
   reg sysclk;
   reg reset;
   reg tb_done;
@@ -286,9 +288,7 @@ module tb_dv_top;
     $display("[TB; tb_dv_top      ]"); 
 
     tb_done = 1'b1;
-
-    @(posedge sysclk);
-
+    repeat (TEARDOWN_CYCLES) @(posedge sysclk);
     $finish();
 
   end
@@ -421,7 +421,7 @@ module tb_dv_top;
     .TB_DONE_I          (tb_done           ),
   
     .RXD_PIN_I          (dut_uart_rxd_pin  ), // from soc_top*.TXD_PIN_O
-    .CTS_PIN_I          (dut_uart_cts      ), // active-high CTS: 0 = clear to send
+    .CTS_PIN_I          (dut_uart_cts      ), // high = DUT RX has room, agent may send
 
     .TXD_PIN_O          (dut_uart_txd_pin  ),  // to   soc_top*.RXD_PIN_I
     .UPLOAD_DONE_O      (dut_upload_done   ),
@@ -470,7 +470,7 @@ module tb_dv_top;
     .TB_DONE_I          (tb_done             ),
                                             
     .RXD_PIN_I          (model_uart_rxd_pin  ), // from soc_top*.TXD_PIN_O
-    .CTS_PIN_I          (model_uart_cts      ), // active-high CTS: 0 = clear to send
+    .CTS_PIN_I          (model_uart_cts      ), // high = model RX has room, agent may send
                                             
     .TXD_PIN_O          (model_uart_txd_pin  ),  // to   soc_top*.RXD_PIN_I
     .UPLOAD_DONE_O      (model_upload_done   ),

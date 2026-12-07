@@ -7,3 +7,11 @@ scratch.*
 # ignore agent instructions
 AGENTS.md
 
+# ignore object files
+*.o
+
+# ignore simulation run directories
+sim/tb_*/
+
+# ignore uRTL assembler debug log
+rtl/urtl/urtl_debug.log

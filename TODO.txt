@@ -81,16 +81,6 @@ Everything else is secondary until further notice.
     take a clock as an argument in Verilog-2001, so both benches would have to
     agree on one name (sysclk vs clk100).
 
-  tb_fpga_top.v's TX_DRAIN_CYCLES is the one remaining magic number in that
-    bench. It covers the character still in the t6551 shifter when the boot
-    ROM sets GPO $02, because putchar_b (asm/turbo9_io.asm:120) returns on the
-    store rather than on shift-out. Waiting on t6551_tx's tx_state_reg instead
-    does not work: boot_start queues the banner reprint within a few cycles of
-    $02, so the transmitter never returns to TX_IDLE until the whole banner is
-    out, which is the ~4.5K cycles of cosmetics the fixed drain exists to
-    skip. A real fix needs a "shifter empty and nothing queued since time T"
-    signal, or a TX byte counter in the agent.
-
   run_iv_fpga.sh has no --name= so its work directory is always
     sim/tb_fpga_top. Two concurrent runs clobber each other. run_iv_dv.sh
     solved this with --name=; port it if parallel FPGA runs are ever wanted.
@@ -185,6 +175,12 @@ Per file:
 ///////////////////////////////////////////////////////////////////////////////
 // DONE
 ///////////////////////////////////////////////////////////////////////////////
+
+  [2026-12-07] tb_fpga_top.v TX_DRAIN_CYCLES replaced by wait_tx_idle: after
+    GPO $02 it waits for the DUT t6551 to go idle (shifter idle, data reg
+    empty). The console capture may now end with the boot ROM's banner
+    reprint; accepted, nothing checks it. ~4.5K cycles with T6551_FAST,
+    ~286K with --slow-uart.
 
   [2026-12-07] Housekeeping. AGENTS.md committed (dropped from .gitignore).
     The untracked docs/ proposals (audio_turbo9s_software_architecture.md,

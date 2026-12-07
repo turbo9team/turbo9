@@ -1,4 +1,5 @@
-## This file is a general .xdc for the Arty A7-35 Rev. D
+## This file is a general .xdc for the Arty A7-35 / A7-100 Rev. D
+## (same pinout; the part is set in the Vivado project)
 ## To use it in a project:
 ## - uncomment the lines corresponding to used pins
 ## - rename the used ports (in each line, after get_ports) according to the top level signal names in the project
@@ -8,6 +9,7 @@ set_property -dict { PACKAGE_PIN E3    IOSTANDARD LVCMOS33 } [get_ports { CLK100
 #create_clock -add -name sys_clk_pin -period 10.00 -waveform {0 5} [get_ports { CLK100MHZ }];
 #create_clock -add -name sys_clk_pin -period 5.00 -waveform {0 2.5} [get_ports { CLK100MHZ }];
 #create_clock -add -name sys_clk_pin -period 4.00 -waveform {0 2} [get_ports { CLK100MHZ }];
+## 4.00 is an Fmax probe: the SoC runs on clkdiv2, 50 MHz on the board, timed here at 125 MHz.
 create_clock -add -name sys_clk_pin -period 4.00 -waveform {0 2} [get_ports { CLK100MHZ }];
 create_generated_clock -name clkdiv2 -source [get_ports CLK100MHZ] -divide_by 2 [get_pins I_clk_div/CLK_DIV2];
 

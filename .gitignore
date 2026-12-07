@@ -3,6 +3,7 @@
 
 # ignore scratch files
 scratch.*
+plan.txt
 
 # ignore object files
 *.o

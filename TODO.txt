@@ -100,10 +100,7 @@ Everything else is secondary until further notice.
 // PHASE 2: RTL AND FPGA
 ///////////////////////////////////////////////////////////////////////////////
 
-  rtl/fpga_top.xdc targets the Arty A7-35 (header line 1) while
-    fpga/bit_files/ holds A7-100 bitstreams, and its create_clock -period 4.00
-    constrains CLK100MHZ to 250 MHz, with the 10.00 ns alternative commented
-    out at line 8.
+  None open.
 
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -195,6 +192,12 @@ Per file:
 ///////////////////////////////////////////////////////////////////////////////
 // DONE
 ///////////////////////////////////////////////////////////////////////////////
+
+  [2026-12-07] fpga_top.xdc board and clock settled. Header now says A7-35 /
+    A7-100: Digilent's master XDC is the same pinout for both, the part is a
+    Vivado project setting. The -period 4.00 stays on purpose as an Fmax
+    probe: the SoC runs on clkdiv2 (50 MHz on the board), so it is timed at
+    125 MHz. Comment added saying so.
 
   [2026-12-07] tb_stim_flags.v and tb_stim_mul_div.v deleted. Orphaned since
     tb_stim_top.v was replaced by tb_fpga_top.v. Restore with e.g.

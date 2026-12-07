@@ -13,8 +13,7 @@ Everything else is secondary until further notice.
   Phase 1. Unblock the default flows. Done 2026-12-06.
 
   Phase 2. Flush out DV and the FPGA flow for turbo9 and turbo9_s.
-    Coverage gaps, bench infrastructure, watchdogs, dump size, and the
-    tb_dv_lib / tb_fpga_top sharing question.
+    Done 2026-12-07.
 
   Phase 3. Bring turbo9_r, turbo9_gts, turbo9_gtr and their soc_top_*
     wrappers up to parity, then PARK them: frozen, not actively
@@ -72,18 +71,7 @@ Everything else is secondary until further notice.
 // PHASE 2: DV AND BENCH INFRASTRUCTURE
 ///////////////////////////////////////////////////////////////////////////////
 
-  Factor tb_dv_lib.v's waits into a single-DUT primitive plus a DV comparison
-    wrapper so tb_fpga_top can share them. Today tb_fpga_top reimplements ~10
-    lines of spin-with-timeout logic because tb_dv_lib.v is included into
-    tb_dv_top's module scope and reaches out for sysclk, seed,
-    model_output_port, `model_error, `tb_mem and `model_mem, none of which
-    exist in an fpga_top bench. Also blocked on the clock name: a task cannot
-    take a clock as an argument in Verilog-2001, so both benches would have to
-    agree on one name (sysclk vs clk100).
-
-  run_iv_fpga.sh has no --name= so its work directory is always
-    sim/tb_fpga_top. Two concurrent runs clobber each other. run_iv_dv.sh
-    solved this with --name=; port it if parallel FPGA runs are ever wanted.
+  None open.
 
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -175,6 +163,13 @@ Per file:
 ///////////////////////////////////////////////////////////////////////////////
 // DONE
 ///////////////////////////////////////////////////////////////////////////////
+
+  [2026-12-07] run_iv_fpga.sh --name=NAME runs in sim/tb_fpga_top.NAME, so
+    runs can go in parallel (e.g. fast + --slow-uart) without clobbering.
+
+  [2026-12-07] Won't fix: sharing tb_dv_lib.v's waits with tb_fpga_top.v.
+    tb_fpga_top.v stays self-contained by design; its few small wait tasks
+    are not worth coupling the two benches (or renaming sysclk/clk100).
 
   [2026-12-07] tb_fpga_top.v TX_DRAIN_CYCLES replaced by wait_tx_idle: after
     GPO $02 it waits for the DUT t6551 to go idle (shifter idle, data reg

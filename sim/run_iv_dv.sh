@@ -96,7 +96,6 @@ print_macro_table() {
   Behavior switches (default ON; --undefine=MACRO or -u=MACRO to disable):
     TURBO9_TB_MODEL_FAST        Run behavioral 6809 model w/ no idle cycles
     TURBO9_RTL_SIM_T6551_FAST   Run the T6551 UART model as fast as possible
-    TURBO9_RTL_SIM_NO_MEM_INIT  Skip RAM $readmemh; copy_tb_mem loads memory instead
 EOF
 }
 
@@ -184,7 +183,7 @@ RUN_NAME=""
 # Default-on compile-time macros. These speed up / instrument every run and
 # are disabled per-macro with --undefine=/-u= rather than requiring the user
 # to opt back into a "normal" mode.
-DEFAULT_DEFINES=(TURBO9_RTL_SIM_T6551_FAST TURBO9_TB_MODEL_FAST TURBO9_RTL_SIM_NO_MEM_INIT)
+DEFAULT_DEFINES=(TURBO9_RTL_SIM_T6551_FAST TURBO9_TB_MODEL_FAST)
 DEFINES=("${DEFAULT_DEFINES[@]}")
 UNDEFINES=()
 PLUSARGS=()
@@ -326,7 +325,7 @@ for t in "${TESTS[@]}"; do
   (
     cd "${t}"
 
-    # syncrom.v always loads its hex (no NO_MEM_INIT guard), so every run dir
+    # syncrom.v always loads its hex, so every run dir
     # needs both: 16-bit for soc_top_s, 8-bit for soc_top and the model SoC.
     cp "$(cd "${INVOKED_FROM}" && realpath -m "../rtl/turbo9_boot_16bit.hex")" .
     cp "$(cd "${INVOKED_FROM}" && realpath -m "../rtl/turbo9_boot.hex")" .

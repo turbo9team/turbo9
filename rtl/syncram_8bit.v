@@ -50,8 +50,7 @@
 
 module syncram_8bit
 #(
-  parameter MEM_ADDR_WIDTH = 12,                  // RAM Address Width: 12=4KB
-  parameter MEM_INIT_FILE  = "syncram_8bit.hex"   // RAM Init File: syncram_8bit.hex
+  parameter MEM_ADDR_WIDTH = 12   // RAM Address Width: 12=4KB
 )
 (
   input          CLK_I,
@@ -67,13 +66,6 @@ module syncram_8bit
 
 reg [7:0] ram [0:(2**MEM_ADDR_WIDTH)-1];
 reg [7:0] dat_o_reg;
-
-`ifndef TURBO9_RTL_SIM_NO_MEM_INIT
-initial
-begin
-  $readmemh(MEM_INIT_FILE,ram);
-end
-`endif
 
 always @(posedge CLK_I)
 begin

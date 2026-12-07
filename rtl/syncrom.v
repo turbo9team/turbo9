@@ -67,6 +67,7 @@ module syncrom
 reg [(ROM_BYTE_WIDTH*8)-1:0] rom [0:(2**ROM_ADDR_WIDTH)-1];
 reg [(ROM_BYTE_WIDTH*8)-1:0] dat_o_reg;
 
+// Always loaded: no write port, so this is the ROM's only load path.
 initial
 begin
   $readmemh(ROM_INIT_FILE,rom);

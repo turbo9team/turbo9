@@ -59,6 +59,7 @@
 `define fpga_uart_clk      I_fpga_top.I_soc_top_s.I_t6551.CLK_I
 `define fpga_uart_rst      I_fpga_top.I_soc_top_s.I_t6551.RST_I
 `define fpga_uart_rx_full  I_fpga_top.I_soc_top_s.I_t6551.rx_data_reg_full
+`define fpga_uart_tx_idle  ((I_fpga_top.I_soc_top_s.I_t6551.I_t6551_tx.tx_state_reg == 1'b0) && I_fpga_top.I_soc_top_s.I_t6551.tx_data_reg_empty)
 `define fpga_gpo_port      I_fpga_top.led_port
 
 module tb_fpga_top;
@@ -72,15 +73,6 @@ module tb_fpga_top;
 
   localparam RESET_CYCLES    = 16;          // ck_rst held low, CLK100MHZ cycles
   localparam TEARDOWN_CYCLES = 16;          // let the agent close its console file
-
-  // putchar_b returns on the store, not on shift-out, so the program's last
-  // character is still going out when GPO $02 lands. One character is 10 bits
-  // at 16x oversample, measured at ~160 cycles here and 54x that unscaled.
-`ifdef TURBO9_RTL_SIM_T6551_FAST
-  localparam TX_DRAIN_CYCLES =         512;
-`else
-  localparam TX_DRAIN_CYCLES =      24_000;
-`endif
 
   // UART-bound wait: the upload. Observed worst case is ~194K cycles
   // uploading byte_sieve, and each serial byte costs ~100x the cycles without
@@ -264,7 +256,7 @@ module tb_fpga_top;
       wait_upload_done(error_cnt);
       wait_gpo_start(error_cnt);
       wait_gpo_done(error_cnt);
-      wait_clk_cycles(TX_DRAIN_CYCLES);
+      wait_tx_idle(error_cnt);
     end
 
     $display("[TB: tb_fpga_top      ]");
@@ -415,6 +407,27 @@ module tb_fpga_top;
         error_cnt = error_cnt + 1;
       end else begin
         $display("[TB: tb_fpga_top      ] Program returned. (%0d cycles)", cnt);
+      end
+    end
+  end
+  endtask
+
+  // putchar_b returns on the store, not on shift-out, so the program's last
+  // character is still going out when GPO $02 lands. The first TX idle after
+  // that has it out; the boot ROM's banner reprint may or may not follow.
+  task wait_tx_idle(inout integer error_cnt);
+    integer cnt;
+  begin
+    if (error_cnt == 0) begin // skip once an earlier step failed
+      cnt = 0;
+      while ((cnt < UART_TIMEOUT) && !(`fpga_uart_tx_idle)) begin
+        @(posedge clk100) cnt = cnt + 1;
+      end
+      if (!(`fpga_uart_tx_idle)) begin
+        $display("[TB: tb_fpga_top      ] ERROR DUT UART TX never went idle.");
+        error_cnt = error_cnt + 1;
+      end else begin
+        $display("[TB: tb_fpga_top      ] DUT UART TX idle. (%0d cycles)", cnt);
       end
     end
   end

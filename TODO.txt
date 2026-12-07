@@ -95,14 +95,6 @@ Everything else is secondary until further notice.
     sim/tb_fpga_top. Two concurrent runs clobber each other. run_iv_dv.sh
     solved this with --name=; port it if parallel FPGA runs are ever wanted.
 
-  tb_stim_flags.v and tb_stim_mul_div.v are orphaned. tb_stim_top.v was their
-    only host and it is gone (replaced by tb_fpga_top.v). tb_stim_flags is a
-    DUT-free arithmetic flag-model printer; tb_stim_mul_div instantiates
-    turbo9_seq_arithmetic_unit directly and was already commented out. Give
-    them a small bench of their own or retire them. tb_stim_flags.v also uses
-    SystemVerilog ++ operators, which Icarus tolerates under -g2001 but which
-    are not Verilog-2001 conformant.
-
 
 ///////////////////////////////////////////////////////////////////////////////
 // PHASE 2: RTL AND FPGA
@@ -185,8 +177,6 @@ Per file:
   turbo9_execute_stage.v:                   RST_I passthrough
   turbo9_fetch_queue.v:                     ifdef reset nothing
   turbo9_fetch_stage.v:                     ifdef everything needs reset
-  turbo9_fifo_8x4.v:                        Delete
-  turbo9_fifo_8x8.v:                        Delete
   turbo9_gtr.v:                             RST_I passthrough
   turbo9_gts.v:                             RST_I passthrough
   turbo9_microsequencer.v:                  ifdef no reset: return_reg
@@ -196,8 +186,6 @@ Per file:
   turbo9_register_array.v:                  ifdef'ed
   turbo9_s.v:                               RST_I passthrough
   turbo9_seq_arithmetic_unit.v:             ifdef'ed
-  turbo9_seq_arithmetic_unit.mul.v:         Delete
-  turbo9_seq_arithmetic_unit.non_restore.v: Delete
   turbo9_uop_generator.v:                   ifdef'ed
   turbo9_wishbone_16bit.v:                  ifdef'ed
   turbo9_wishbone_2x8bit.v:                 ifdef'ed
@@ -207,6 +195,11 @@ Per file:
 ///////////////////////////////////////////////////////////////////////////////
 // DONE
 ///////////////////////////////////////////////////////////////////////////////
+
+  [2026-12-07] tb_stim_flags.v and tb_stim_mul_div.v deleted. Orphaned since
+    tb_stim_top.v was replaced by tb_fpga_top.v. Restore with e.g.
+    git show f6ec950:tb/tb_stim_flags.v. Reset audit rows for four RTL
+    files already deleted earlier dropped too.
 
   [2026-12-07] run_iv_dv.sh no longer passes a test that never ran. The
     verdict only grepped "[TB;" lines for FAIL, so a vvp that failed to

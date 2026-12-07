@@ -16,8 +16,6 @@
 | tb_dv_top.v            |   Testbench: Top level of the DV testbench                  |
 | tb_dv_uart_agent.v     |   Testbench: UART agent (console capture, S19 upload)       |
 | tb_fpga_top.v          |   Stimbench: Top level, fpga_top plus a UART agent          |
-| tb_stim_flags.v        |   Stimbench: flag logic (orphaned, no top level)            |
-| tb_stim_mul_div.v      |   Stimbench: Multiply & divide algorithm (orphaned)         |
 | tc_dv_dir_instr.v      |   Testcase: Direct instructions                             |
 | tc_dv_exg_tfr_instr.v  |   Testcase: Exchange & transfer instructions                |
 | tc_dv_ext_instr.v      |   Testcase: Extended instructions                           |

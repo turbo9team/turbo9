@@ -373,9 +373,15 @@ rm -f "${TB}.summary.iv.run.log"
 for t in "${TESTS[@]}"; do
   (
     cd "${t}"
+    touch "${t}.iv.run.raw.log"
     grep -v "warning: dumping array word" "${t}.iv.run.raw.log" > "${t}.iv.run.log"
     grep "\[TB;" "${t}.iv.run.log" >> "../${TB}.summary.iv.run.log"
     rm -f "${t}.iv.run.raw.log"
+    # Require the bench's verdict: a vvp that never ran or died prints no
+    # "[TB;" FAIL line and would otherwise pass.
+    if ! grep -q "Testbench PASS!" "${t}.iv.run.log"; then
+      echo "[TB; run_iv_dv.sh   ] Test FAIL for ${t}: no \"Testbench PASS!\" (see ${t}/${t}.iv.run.log)" >> "../${TB}.summary.iv.run.log"
+    fi
   )
 done
 

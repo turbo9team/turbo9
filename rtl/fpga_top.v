@@ -39,6 +39,8 @@
 // History:
 // 07.14.2023 - Kevin Phillipson
 //   File header added
+// 12.06.2026 - Kevin Phillipson
+//   Include turbo9_rtl_config.vh
 //
 //////////////////////////////////////////////////////////////////////////////
 // [TURBO9_HEADER_END]
@@ -46,6 +48,8 @@
 /////////////////////////////////////////////////////////////////////////////
 //                                MODULE
 /////////////////////////////////////////////////////////////////////////////
+`include "turbo9_rtl_config.vh"
+
 module fpga_top
 (
   // Inputs: Clock & Reset
@@ -107,6 +111,8 @@ wire  [7:0] led_port;
 /////////////////////////////////////////////////////////////////////////////
 
 //assign clk = CLK100MHZ;
+
+// Reset synchronizers stay async-assert in both reset modes.
 
 // Reset Synchro
 always @(posedge CLK100MHZ, negedge ck_rst) begin

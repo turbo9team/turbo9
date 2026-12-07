@@ -117,9 +117,6 @@ Everything else is secondary until further notice.
 // PHASE 2: RTL AND FPGA
 ///////////////////////////////////////////////////////////////////////////////
 
-  rtl/fpga_top.v is the only RTL file that does not include
-    turbo9_rtl_config.vh, so the reset-style and sim macros never reach it.
-
   rtl/fpga_top.xdc targets the Arty A7-35 (header line 1) while
     fpga/bit_files/ holds A7-100 bitstreams, and its create_clock -period 4.00
     constrains CLK100MHZ to 250 MHz, with the 10.00 ns alternative commented
@@ -134,8 +131,6 @@ Everything else is secondary until further notice.
     macro is wired up consistently, and that the asymmetry is the behavior we
     want. Commit 0fc8e67 introduced it to silence sim readmemh noise. Decide,
     then document it in the RTL rather than leaving it as tribal knowledge.
-
-  rtl/syncrom_dp.v is not instantiated anywhere.
 
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -193,7 +188,8 @@ Per file:
   clk_counter.v:                            Required, ifdef'ed
   clk_div.v:                                Required, ifdef'ed
   fpga_leds.v:                              Required, ifdef'ed
-  fpga_top.v:                               Required
+  fpga_top.v:                               Reset synchronizers, always
+                                              async (not ifdef'ed)
   gpo_port.v:                               Required, ifdef'ed
   soc_top.v:                                Wishbone bus regs, ifdef'ed
   soc_top_gtr.v:                            Wishbone bus regs, ifdef'ed
@@ -235,6 +231,15 @@ Per file:
 ///////////////////////////////////////////////////////////////////////////////
 // DONE
 ///////////////////////////////////////////////////////////////////////////////
+
+  [2026-12-06] fpga_top.v now includes turbo9_rtl_config.vh like every other
+    RTL file. Its three always blocks are reset synchronizers and stay
+    async-assert in both reset modes: under TURBO9_RTL_SYNC_RESET, clk_div
+    stops clk during reset, so a sync-reset hard_rst synchro would never see
+    reset and the SoC would never get HARD_RST.
+
+  [2026-12-06] rtl/syncrom_dp.v kept on purpose although nothing instantiates
+    it today. Reserved for shared memory.
 
   [2026-12-06] Extended-indirect coverage gap closed. No testcase ever wrote
     postbyte $9F, though turbo9_reg_addr_ctrl.v implements it (ZERO base +

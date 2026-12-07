@@ -74,26 +74,9 @@
 
     error_cnt = 0;
     
-    ///////////////// Loading HEX test code
-    //
-    $display("[TB: tc_dv_run_s19] Loading HEX test code: %0s",hex_file);
-    $readmemh(hex_file,`tb_mem);
-    
-    ///////////////// Loading S19 test code
-    //
-    //if (s19_file != "") begin
-    //  $display("[TB: tc_dv_run_s19] Loading S19 test code: %0s",s19_file);
-    //  load_s19_tb_mem(s19_file);
-    //end
-
-    ///////////////// Copy testbench program into model and DUT memory
-    //
-    copy_tb_mem;
-    
-    
     ///////////////// Reset DUT and Model
     //
-    ///////////////// Boot from the real ROM, not the RAM image
+    ///////////////// Boot from the real ROM; the S19 arrives over the UART
     // tb_dv_top forces the ROM overlay off for every other test. Once
     // released, HARD_RST_I returns it to its power-on state of enabled.
     //
@@ -161,15 +144,19 @@
     ///////////////// Running a diff on the memories
     //
     $display("[TB: tc_dv_run_s19] Comparing DUT memory and Model memory...");
-    error_cnt += mem_diff_cnt(1'b0);
+    error_cnt += mem_diff_cnt(1'b0, 1'b1);
     
 
     ///////////////// Display performance
     //
     $display("[TB: tc_dv_run_s19] Turbo9 clock cycles:       %16d", dut_ticks);
     $display("[TB: tc_dv_run_s19] 6809 Model E clock cycles: %16d", model_ticks);
-    ratio = model_ticks / dut_ticks;
-    $display("[TB: tc_dv_run_s19] Ratio: %f", ratio);
+    if (dut_ticks > 0) begin
+      ratio = model_ticks / dut_ticks;
+      $display("[TB: tc_dv_run_s19] Ratio: %f", ratio);
+    end else begin
+      $display("[TB: tc_dv_run_s19] Ratio: n/a (program did not run the clock counter)");
+    end
 
     
     ///////////////// Test PASS / FAIL summary 

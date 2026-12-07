@@ -19,6 +19,7 @@
 `define asm_done_u_ptr_loop                 16'hFA28
 `define asm_firq_vector                     16'hFFF6
 `define asm_gpo_port                        16'hFF00
+`define asm_image_start                     16'hFA00
 `define asm_init_a                          16'hFEF5
 `define asm_init_b                          16'hFEF6
 `define asm_init_cc                         16'hFEF4

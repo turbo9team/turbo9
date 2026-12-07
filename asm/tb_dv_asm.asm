@@ -50,6 +50,7 @@
 gpo_port equ $ff00
 
   org  $fa00
+image_start:
 
 ; ////////////////////////////////////////////////////////////////////////////
 ;                    Testbench Program Start (S Stack Pointer)

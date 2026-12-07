@@ -326,7 +326,7 @@
         
           ///////////////// Copy testbench program into model and DUT memory
           //
-          copy_tb_mem;
+          copy_tb_mem((instr_idx == 0) && (rand_itr_idx == 1)); // full copy once, RAMs start X
         
         
           ///////////////// Reset DUT and Model
@@ -373,7 +373,7 @@
           ///////////////// Running a diff on the memories
           //
           $display("[TB: tc_dv_idx_p2_instr] Comparing DUT memory and Model memory...");
-          error_cnt += mem_diff_cnt(1'b0);
+          error_cnt += mem_diff_cnt(1'b0, 1'b0);
         
 
         

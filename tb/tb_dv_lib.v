@@ -132,12 +132,16 @@
   ////////////////////////////////////////////////////////////////////////////
   // Copy Testbench Memory to Model and DUT
   ////////////////////////////////////////////////////////////////////////////
-  task copy_tb_mem;
+  // full = 0 copies only `asm_image_start and up; below that tb_mem is
+  // filler that no testcase rewrites, so one full copy per test is enough.
+  // Global +full_mem_check overrides.
+  task copy_tb_mem(input full);
     integer ptr;
     reg [15:0] addr;
   begin
-    $display("[TB: copy_tb_mem    ] Copy testbench program into model and DUT memory");
-    for (ptr = 0; ptr < (2**`TURBO9_TB_MEM_ADDR_WIDTH); ptr++) begin
+    $display("[TB: copy_tb_mem    ] Copy testbench program into model and DUT memory (%0s)", (full || full_mem_check) ? "full" : "image");
+    ptr = (full || full_mem_check) ? 0 : (`asm_image_start - `TURBO9_TB_MEM_FIRST_ADDR);
+    for (; ptr <= (`TURBO9_TB_MEM_LAST_ADDR - `TURBO9_TB_MEM_FIRST_ADDR); ptr++) begin
       write_dut_mem8(ptr,`tb_mem[ptr]);
       `model_mem[ptr] = `tb_mem[ptr];
       //
@@ -166,15 +170,17 @@
   // Compare Model and DUT memories
   ////////////////////////////////////////////////////////////////////////////
 
-  function integer mem_diff_cnt(input stop_on_err);
+  // full = 0 compares only `asm_image_start and up (see copy_tb_mem).
+  // Global +full_mem_check overrides.
+  function integer mem_diff_cnt(input stop_on_err, input full);
     integer ptr;
     integer diff_cnt;
     reg [15:0] addr;
     reg [7:0] mdc_dut_mem;
   begin
-    ptr = 0;
+    ptr = (full || full_mem_check) ? 0 : (`asm_image_start - `TURBO9_TB_MEM_FIRST_ADDR);
     diff_cnt = 0;
-    while ((ptr < (2**`TURBO9_TB_MEM_ADDR_WIDTH)) && ((diff_cnt == 0) || ~stop_on_err) ) begin
+    while ((ptr <= (`TURBO9_TB_MEM_LAST_ADDR - `TURBO9_TB_MEM_FIRST_ADDR)) && ((diff_cnt == 0) || ~stop_on_err) ) begin
 
       addr = {{(16-`TURBO9_TB_MEM_ADDR_WIDTH){1'b1}},ptr[(`TURBO9_TB_MEM_ADDR_WIDTH-1):0]};
       mdc_dut_mem = read_dut_mem8(ptr);

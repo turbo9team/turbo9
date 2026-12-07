@@ -13,6 +13,7 @@ done_u_ptr EQU $FA23
 done_u_ptr_loop EQU $FA28
 firq_vector EQU $FFF6
 gpo_port EQU $FF00
+image_start EQU $FA00
 init_a EQU $FEF5
 init_b EQU $FEF6
 init_cc EQU $FEF4

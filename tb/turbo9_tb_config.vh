@@ -74,6 +74,8 @@
 
 `ifndef TURBO9_TB_MEM_ADDR_WIDTH
   `define TURBO9_TB_MEM_ADDR_WIDTH 16
+  `define TURBO9_TB_MEM_FIRST_ADDR 16'h0000
+  `define TURBO9_TB_MEM_LAST_ADDR  16'hFFFF
 `endif
 
 // Turbo9S only: it carries a boot ROM alongside its RAM. 9 bits = 512 bytes,

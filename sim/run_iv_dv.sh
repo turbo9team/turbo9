@@ -325,10 +325,12 @@ for t in "${TESTS[@]}"; do
   (
     cd "${t}"
 
-    # syncrom.v always loads its hex, so every run dir
-    # needs both: 16-bit for soc_top_s, 8-bit for soc_top and the model SoC.
-    cp "$(cd "${INVOKED_FROM}" && realpath -m "../rtl/turbo9_boot_16bit.hex")" .
-    cp "$(cd "${INVOKED_FROM}" && realpath -m "../rtl/turbo9_boot.hex")" .
+    # syncrom.v always loads its hex, so every run dir needs them all:
+    # 16-bit for soc_top_s, even/odd for soc_top_r, 8-bit for soc_top and
+    # the model SoC.
+    for h in turbo9_boot_16bit turbo9_boot_even turbo9_boot_odd turbo9_boot; do
+      cp "$(cd "${INVOKED_FROM}" && realpath -m "../rtl/${h}.hex")" .
+    done
 
     RUN_PLUSARGS=("test_case=${t}")
     for pa in "${PLUSARGS[@]}"; do

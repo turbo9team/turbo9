@@ -99,7 +99,13 @@
 
   function reg [7:0] read_dut_mem8(input [15:0] addr);
   begin
-`ifdef TURBO9_16BIT
+`ifdef TURBO9_16BIT_UNALIGNED
+    if (addr[0] == 1'b0) begin
+      read_dut_mem8 = `dut_mem_even[addr[(`TURBO9_TB_MEM_ADDR_WIDTH-1):1]];
+    end else begin
+      read_dut_mem8 = `dut_mem_odd [addr[(`TURBO9_TB_MEM_ADDR_WIDTH-1):1]];
+    end
+`elsif TURBO9_16BIT_ALIGNED
     if (addr[0] == 1'b0) begin
       read_dut_mem8 = `dut_mem_word[addr[(`TURBO9_TB_MEM_ADDR_WIDTH-1):1]][15:8];
     end else begin
@@ -116,7 +122,13 @@
   ////////////////////////////////////////////////////////////////////////////
   task write_dut_mem8(input [15:0] addr, input [7:0] data);
   begin
-`ifdef TURBO9_16BIT
+`ifdef TURBO9_16BIT_UNALIGNED
+    if (addr[0] == 1'b0) begin
+      `dut_mem_even[addr[(`TURBO9_TB_MEM_ADDR_WIDTH-1):1]] = data;
+    end else begin
+      `dut_mem_odd [addr[(`TURBO9_TB_MEM_ADDR_WIDTH-1):1]] = data;
+    end
+`elsif TURBO9_16BIT_ALIGNED
     if (addr[0] == 1'b0) begin
       `dut_mem_word[addr[(`TURBO9_TB_MEM_ADDR_WIDTH-1):1]][15:8] = data;
     end else begin

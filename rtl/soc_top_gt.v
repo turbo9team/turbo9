@@ -133,8 +133,10 @@ reg   [7:0] dmem_turbo9_rd_dat;
 wire        dmem_turbo9_stb;
 reg         dmem_turbo9_ack;
 wire        dmem_turbo9_we;
-reg         dmem_turbo9_we_reg;
-localparam  dmem_turbo9_we_rst = 1'b0;
+wire        dmem_turbo9_we_en = dmem_turbo9_we  & dmem_turbo9_stb;
+wire        dmem_turbo9_re_en = ~dmem_turbo9_we & dmem_turbo9_stb;
+reg         dmem_turbo9_re_en_reg;
+localparam  dmem_turbo9_re_en_rst = 1'b0;
 
 ////////////////////////////////////////////////////////////// Program Bus
 //
@@ -240,23 +242,23 @@ generate
   always @(posedge CLK_I, posedge SOFT_RST_I) begin
 `endif
     if (SOFT_RST_I) begin
-      dmem_turbo9_adr_reg <= dmem_turbo9_adr_rst;
-      dmem_turbo9_ack     <= 1'b0;
-      dmem_turbo9_tgd_reg <= dmem_turbo9_tgd_rst;
-      dmem_turbo9_we_reg  <= dmem_turbo9_we_rst;
+      dmem_turbo9_adr_reg   <= dmem_turbo9_adr_rst;
+      dmem_turbo9_ack       <= 1'b0;
+      dmem_turbo9_tgd_reg   <= dmem_turbo9_tgd_rst;
+      dmem_turbo9_re_en_reg <= dmem_turbo9_re_en_rst;
       //
-      pmem_turbo9_adr_reg <= pmem_turbo9_adr_rst;
-      pmem_turbo9_ack     <= 1'b0;
-      pmem_turbo9_tgd_reg <= pmem_turbo9_tgd_rst;
+      pmem_turbo9_adr_reg   <= pmem_turbo9_adr_rst;
+      pmem_turbo9_ack       <= 1'b0;
+      pmem_turbo9_tgd_reg   <= pmem_turbo9_tgd_rst;
     end else begin
-      dmem_turbo9_adr_reg <= dmem_turbo9_adr;
-      dmem_turbo9_ack     <= dmem_turbo9_stb;
-      dmem_turbo9_tgd_reg <= dmem_turbo9_tgd_o;
-      dmem_turbo9_we_reg  <= dmem_turbo9_we;
+      dmem_turbo9_adr_reg   <= dmem_turbo9_adr;
+      dmem_turbo9_ack       <= dmem_turbo9_stb;
+      dmem_turbo9_tgd_reg   <= dmem_turbo9_tgd_o;
+      dmem_turbo9_re_en_reg <= dmem_turbo9_re_en;
       //
-      pmem_turbo9_adr_reg <= pmem_turbo9_adr;
-      pmem_turbo9_ack     <= pmem_turbo9_stb;
-      pmem_turbo9_tgd_reg <= pmem_turbo9_tgd_o;
+      pmem_turbo9_adr_reg   <= pmem_turbo9_adr;
+      pmem_turbo9_ack       <= pmem_turbo9_stb;
+      pmem_turbo9_tgd_reg   <= pmem_turbo9_tgd_o;
     end
   end
   //
@@ -265,14 +267,14 @@ generate
   assign mem_clk = ~CLK_I;
   //
   always @* begin
-    dmem_turbo9_adr_reg = dmem_turbo9_adr;
-    dmem_turbo9_ack     = dmem_turbo9_stb;
-    dmem_turbo9_tgd_reg = dmem_turbo9_tgd_o;
-    dmem_turbo9_we_reg  = dmem_turbo9_we;
+    dmem_turbo9_adr_reg   = dmem_turbo9_adr;
+    dmem_turbo9_ack       = dmem_turbo9_stb;
+    dmem_turbo9_tgd_reg   = dmem_turbo9_tgd_o;
+    dmem_turbo9_re_en_reg = dmem_turbo9_re_en;
     //
-    pmem_turbo9_adr_reg = pmem_turbo9_adr;
-    pmem_turbo9_ack     = pmem_turbo9_stb;
-    pmem_turbo9_tgd_reg = pmem_turbo9_tgd_o;
+    pmem_turbo9_adr_reg   = pmem_turbo9_adr;
+    pmem_turbo9_ack       = pmem_turbo9_stb;
+    pmem_turbo9_tgd_reg   = pmem_turbo9_tgd_o;
   end
   //
   end
@@ -293,18 +295,18 @@ endgenerate
       8'hFF: begin
         case (dmem_turbo9_adr[7:0])
           /////////// FFFF - FF0A : RAM
-          default: ram_we             = dmem_turbo9_we;
+          default: ram_we             = dmem_turbo9_we_en;
           /////////// FF09 - FF00 : I/O Space
-          8'h09:   rom_enable_we      = dmem_turbo9_we;
-          8'h08:   clk_cnt_ctrl_wr_en = dmem_turbo9_we;
-          8'h02:   acia_data_wr_en    = dmem_turbo9_we;
-          8'h00:   gpo_port_we        = dmem_turbo9_we;
+          8'h09:   rom_enable_we      = dmem_turbo9_we_en;
+          8'h08:   clk_cnt_ctrl_wr_en = dmem_turbo9_we_en;
+          8'h02:   acia_data_wr_en    = dmem_turbo9_we_en;
+          8'h00:   gpo_port_we        = dmem_turbo9_we_en;
         endcase
       end
       //
       default: begin
         /////////// FEFF - 0000 : RAM
-        ram_we = dmem_turbo9_we;
+        ram_we = dmem_turbo9_we_en;
       end
       //
     endcase
@@ -441,7 +443,7 @@ endgenerate
           8'h03:   dmem_turbo9_rd_dat = acia_status_rd_dat;
           8'h02: begin
             dmem_turbo9_rd_dat   = acia_data_rd_dat;
-            acia_data_rd_en = ~dmem_turbo9_we_reg;
+            acia_data_rd_en = dmem_turbo9_re_en_reg;
           end
           8'h01:   dmem_turbo9_rd_dat = gpi_port_rd_dat;
           8'h00:   dmem_turbo9_rd_dat = gpo_port_rd_dat;

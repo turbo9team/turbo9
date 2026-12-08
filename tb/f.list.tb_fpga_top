@@ -10,9 +10,16 @@
 ../../rtl/fpga_leds.v
 ../../rtl/clk_div.v
 
+../../rtl/soc_top.v
 ../../rtl/soc_top_s.v
+../../rtl/soc_top_r.v
+../../rtl/soc_top_gt.v
+../../rtl/soc_top_gts.v
+../../rtl/soc_top_gtr.v
 ../../rtl/syncram.v
 ../../rtl/syncrom.v
+../../rtl/syncram_dp.v
+../../rtl/syncrom_dp.v
 ../../rtl/gpo_port.v
 ../../rtl/gpi_port.v
 
@@ -22,9 +29,16 @@
 
 ../../rtl/clk_counter.v
 
+../../rtl/turbo9.v
 ../../rtl/turbo9_s.v
+../../rtl/turbo9_r.v
+../../rtl/turbo9_gt.v
+../../rtl/turbo9_gts.v
+../../rtl/turbo9_gtr.v
 
+../../rtl/turbo9_wishbone_8bit.v
 ../../rtl/turbo9_wishbone_16bit.v
+../../rtl/turbo9_wishbone_2x8bit.v
 ../../rtl/turbo9_pipeline.v
 
 ../../rtl/turbo9_fetch_stage.v

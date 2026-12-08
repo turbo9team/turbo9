@@ -158,6 +158,14 @@ Per file:
 // DONE
 ///////////////////////////////////////////////////////////////////////////////
 
+  [2026-12-07] FPGA support for all six variants. fpga_top picks its SoC
+    with TURBO9_FPGA_SOC_* (turbo9_rtl_config.vh, default Turbo9S) under one
+    instance name, I_soc_top, so tb_fpga_top's paths are variant-agnostic.
+    run_iv_fpga.sh --dut=NAME sets the define and stages all four boot hex
+    files. All six pass the FPGA bench. Synthesis and timing not checked.
+    Also gated soc_top / soc_top_gt / tb_dv_soc_top_model write enables and
+    the ACIA read pop with STB, matching soc_top_s / soc_top_r.
+
   [2026-12-07] GT variants rebuilt from their shared-bus counterparts:
     soc_top_gt (new) from soc_top, soc_top_gts from soc_top_s, soc_top_gtr
     from soc_top_r, plus a new turbo9_gt CPU top (turbo9.v with separate

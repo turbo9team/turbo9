@@ -56,10 +56,10 @@
 // The UART agent holds its own t6551 and must run off the DUT's t6551 clock
 // and reset so both baud generators stay locked. turbo9_tb_config.vh's
 // dut_uart_* macros are rooted one level too shallow for an fpga_top bench.
-`define fpga_uart_clk      I_fpga_top.I_soc_top_s.I_t6551.CLK_I
-`define fpga_uart_rst      I_fpga_top.I_soc_top_s.I_t6551.RST_I
-`define fpga_uart_rx_full  I_fpga_top.I_soc_top_s.I_t6551.rx_data_reg_full
-`define fpga_uart_tx_idle  ((I_fpga_top.I_soc_top_s.I_t6551.I_t6551_tx.tx_state_reg == 1'b0) && I_fpga_top.I_soc_top_s.I_t6551.tx_data_reg_empty)
+`define fpga_uart_clk      I_fpga_top.I_soc_top.I_t6551.CLK_I
+`define fpga_uart_rst      I_fpga_top.I_soc_top.I_t6551.RST_I
+`define fpga_uart_rx_full  I_fpga_top.I_soc_top.I_t6551.rx_data_reg_full
+`define fpga_uart_tx_idle  ((I_fpga_top.I_soc_top.I_t6551.I_t6551_tx.tx_state_reg == 1'b0) && I_fpga_top.I_soc_top.I_t6551.tx_data_reg_empty)
 `define fpga_gpo_port      I_fpga_top.led_port
 
 module tb_fpga_top;

@@ -6,7 +6,7 @@ Turbo9 is a Verilog 2001 CPU/IP project for a pipelined 6809-compatible processo
 
 ## Build, Test, and Development Commands
 
-- `cd sim && ./run_iv_fpga.sh` builds and runs the FPGA stim bench (`tb_fpga_top`): boots `fpga_top` from its ROM, captures the UART console and uploads an S19. This is the simplest thing to run and the best starting point on an unfamiliar checkout. `--help` lists its handful of flags.
+- `cd sim && ./run_iv_fpga.sh` builds and runs the FPGA stim bench (`tb_fpga_top`): boots `fpga_top` from its ROM, captures the UART console and uploads an S19. This is the simplest thing to run and the best starting point on an unfamiliar checkout. `--dut=turbo9_gt` etc. picks the SoC variant (`TURBO9_FPGA_SOC_*` in `rtl/turbo9_rtl_config.vh`, default `turbo9_s`); `--help` lists the rest.
 - `cd sim && ./run_iv_dv.sh --test=tc_dv_dir_instr` compiles and runs one Icarus Verilog DV testcase. `--help` lists the test cases, defines and plusargs.
 - `cd sim && ./run_iv_dv.sh --regress -p=rand_itr=5` runs the curated regression list with five randomized iterations per test. Add `-d=TURBO9_TB_DUT_TURBO9_R` etc. to pick a DUT variant.
 - Verification after a change, in tiers:

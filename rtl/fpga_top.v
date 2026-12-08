@@ -41,6 +41,8 @@
 //   File header added
 // 12.06.2026 - Kevin Phillipson
 //   Include turbo9_rtl_config.vh
+// 12.07.2026 - Kevin Phillipson
+//   SoC variant picked by TURBO9_FPGA_SOC_* (turbo9_rtl_config.vh)
 //
 //////////////////////////////////////////////////////////////////////////////
 // [TURBO9_HEADER_END]
@@ -162,12 +164,25 @@ end
 //                                LOGIC
 /////////////////////////////////////////////////////////////////////////////
 
+// One instance name for every variant, so tb_fpga_top's paths never change.
+`ifdef TURBO9_FPGA_SOC_TURBO9
+soc_top
+`elsif TURBO9_FPGA_SOC_TURBO9_R
+soc_top_r
+`elsif TURBO9_FPGA_SOC_TURBO9_GT
+soc_top_gt
+`elsif TURBO9_FPGA_SOC_TURBO9_GTS
+soc_top_gts
+`elsif TURBO9_FPGA_SOC_TURBO9_GTR
+soc_top_gtr
+`else // TURBO9_FPGA_SOC_TURBO9_S (default)
 soc_top_s
+`endif
 #(
   .TURBO9_SOC_RAM_ADDR_WIDTH (16), // SoC RAM Address Width: 16=64KB
   .TURBO9_SOC_ROM_ADDR_WIDTH ( 9)  // SoC ROM Address Width:   9=512B
 )
-I_soc_top_s
+I_soc_top
 (
   // Inputs: Clock & Reset
   .HARD_RST_I (hard_rst_sync), // Hard Reset. Active high and synchronized to CLK_I

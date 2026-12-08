@@ -60,4 +60,14 @@
 //`define TURBO9_RTL_SIM_DEBUG        // Turns on debug strings in decode table verilog files
 //`define TURBO9_RTL_SIM_T6551_FAST   // Runs T6551 UART as fast as possible
 
+///////////////////// FPGA SoC Select
+//
+// Picks the SoC variant fpga_top instantiates. Set at most one, here or as a
+// project define; none set means Turbo9S.
+//`define TURBO9_FPGA_SOC_TURBO9      // soc_top:     8-bit bus
+//`define TURBO9_FPGA_SOC_TURBO9_R    // soc_top_r:   16-bit non-aligned bus
+//`define TURBO9_FPGA_SOC_TURBO9_GT   // soc_top_gt:  8-bit Harvard buses
+//`define TURBO9_FPGA_SOC_TURBO9_GTS  // soc_top_gts: 16-bit aligned Harvard buses
+//`define TURBO9_FPGA_SOC_TURBO9_GTR  // soc_top_gtr: 16-bit non-aligned Harvard buses
+
 `endif

@@ -70,6 +70,7 @@ NAME=$0
 ########################################## Defaults
 #
 DUMP=0
+DUT="turbo9_s"
 RUN_NAME=""
 SLOW_UART=0
 S19_FILE="../asm/hello_world.s19"
@@ -86,8 +87,12 @@ Examples:
   ${NAME}                              Boot and upload hello_world.s19
   ${NAME} --dump                       Same, plus a VCD waveform
   ${NAME} --s19=../asm/byte_sieve_6809.s19
+  ${NAME} --dut=turbo9_gtr --name=gtr  Same on the Turbo9GTR SoC
 
 Options:
+  --dut=NAME         SoC variant: turbo9, turbo9_s, turbo9_r, turbo9_gt,
+                     turbo9_gts or turbo9_gtr (default: ${DUT}). Sets
+                     TURBO9_FPGA_SOC_<NAME>, see turbo9_rtl_config.vh.
   --dump        -d   Dump ${TB}.vcd, the whole hierarchy (memory arrays
                      are not dumped). ~67 MB for hello_world.
   --s19=PATH    -s=  S19 image to upload over the UART
@@ -111,6 +116,7 @@ USAGE
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --dump|-d)        DUMP=1 ;;
+    --dut=*)          DUT="${1#*=}" ;;
     --slow-uart)      SLOW_UART=1 ;;
     --s19=*|-s=*)     S19_FILE="${1#*=}" ;;
     --name=*|-n=*)    RUN_NAME="${1#*=}" ;;
@@ -123,6 +129,15 @@ while [[ $# -gt 0 ]]; do
   esac
   shift
 done
+
+case "${DUT}" in
+  turbo9|turbo9_s|turbo9_r|turbo9_gt|turbo9_gts|turbo9_gtr) ;;
+  *)
+    echo "${NAME}: unknown --dut '${DUT}'" >&2
+    usage
+    exit 1
+    ;;
+esac
 
 ########################################## Resolve the S19 before we chdir
 #
@@ -137,11 +152,14 @@ if [[ ! -f "${S19_ABS}" ]]; then
   exit 1
 fi
 
-BOOT_HEX_ABS="$(realpath -m ../rtl/turbo9_boot_16bit.hex)"
-if [[ ! -f "${BOOT_HEX_ABS}" ]]; then
-  echo "${NAME}: boot ROM image not found: ../rtl/turbo9_boot_16bit.hex" >&2
-  exit 1
-fi
+BOOT_HEX_ABS=()
+for h in turbo9_boot turbo9_boot_16bit turbo9_boot_even turbo9_boot_odd; do
+  BOOT_HEX_ABS+=("$(realpath -m "../rtl/${h}.hex")")
+  if [[ ! -f "${BOOT_HEX_ABS[-1]}" ]]; then
+    echo "${NAME}: boot ROM image not found: ../rtl/${h}.hex" >&2
+    exit 1
+  fi
+done
 
 ########################################## Compile
 #
@@ -150,7 +168,7 @@ WORKDIR="${TB}"
 mkdir -p "${WORKDIR}"
 cd "${WORKDIR}" || exit 1
 
-DEFINE_FLAGS=()
+DEFINE_FLAGS=("-DTURBO9_FPGA_SOC_${DUT^^}")
 if [[ "${SLOW_UART}" -eq 0 ]]; then
   DEFINE_FLAGS+=("-DTURBO9_RTL_SIM_T6551_FAST")
 fi
@@ -171,9 +189,9 @@ echo "${NAME}: Compile OK for ${TB}"
 ########################################## Stage the memory images
 #
 # syncrom.v's ROM load is unconditional by design, and
-# $readmemh resolves relative to the simulator's CWD, so the boot image has to
+# $readmemh resolves relative to the simulator's CWD, so the boot images have to
 # sit right here.
-cp "${BOOT_HEX_ABS}" .
+cp "${BOOT_HEX_ABS[@]}" .
 
 cp "${S19_ABS}" .
 RUN_PLUSARGS=("+s19_file=$(basename "${S19_ABS}")")

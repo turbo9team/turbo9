@@ -77,6 +77,8 @@
 //   File header added
 // 12.06.2026 - Kevin Phillipson
 //   Recopied from rtl/soc_top.v: boot ROM overlay and hard/soft reset split
+// 12.07.2026 - Kevin Phillipson
+//   Write enables and ACIA read gated with STB, like soc_top_s
 //
 //////////////////////////////////////////////////////////////////////////////
 // [TURBO9_HEADER_END]
@@ -125,8 +127,10 @@ reg   [7:0] turbo9_rd_dat;
 wire        turbo9_stb;
 reg         turbo9_ack;
 wire        turbo9_we;
-reg         turbo9_we_reg;
-localparam  turbo9_we_rst = 1'b0;
+wire        turbo9_we_en = turbo9_we  & turbo9_stb;
+wire        turbo9_re_en = ~turbo9_we & turbo9_stb;
+reg         turbo9_re_en_reg;
+localparam  turbo9_re_en_rst = 1'b0;
 
 wire  [7:0] acia_data_rd_dat;
 wire  [7:0] acia_status_rd_dat;
@@ -194,15 +198,15 @@ generate
   always @(posedge CLK_I, posedge SOFT_RST_I) begin
 `endif
     if (SOFT_RST_I) begin
-      turbo9_adr_reg <= turbo9_adr_rst;
-      turbo9_ack     <= 1'b0;
-      turbo9_tgd_reg <= turbo9_tgd_rst;
-      turbo9_we_reg  <= turbo9_we_rst;
+      turbo9_adr_reg   <= turbo9_adr_rst;
+      turbo9_ack       <= 1'b0;
+      turbo9_tgd_reg   <= turbo9_tgd_rst;
+      turbo9_re_en_reg <= turbo9_re_en_rst;
     end else begin
-      turbo9_adr_reg <= turbo9_adr;
-      turbo9_ack     <= turbo9_stb;
-      turbo9_tgd_reg <= turbo9_tgd_o;
-      turbo9_we_reg  <= turbo9_we;
+      turbo9_adr_reg   <= turbo9_adr;
+      turbo9_ack       <= turbo9_stb;
+      turbo9_tgd_reg   <= turbo9_tgd_o;
+      turbo9_re_en_reg <= turbo9_re_en;
     end
   end
   //
@@ -211,10 +215,10 @@ generate
   assign mem_clk = ~CLK_I;
   //
   always @* begin
-    turbo9_adr_reg = turbo9_adr;
-    turbo9_ack     = turbo9_stb;
-    turbo9_tgd_reg = turbo9_tgd_o;
-    turbo9_we_reg  = turbo9_we;
+    turbo9_adr_reg   = turbo9_adr;
+    turbo9_ack       = turbo9_stb;
+    turbo9_tgd_reg   = turbo9_tgd_o;
+    turbo9_re_en_reg = turbo9_re_en;
   end
   //
   end
@@ -235,18 +239,18 @@ endgenerate
       8'hFF: begin
         case (turbo9_adr[7:0])
           /////////// FFFF - FF0A : RAM
-          default: ram_we             = turbo9_we;
+          default: ram_we             = turbo9_we_en;
           /////////// FF09 - FF00 : I/O Space
-          8'h09:   rom_enable_we      = turbo9_we;
-          8'h08:   clk_cnt_ctrl_wr_en = turbo9_we;
-          8'h02:   acia_data_wr_en    = turbo9_we;
-          8'h00:   gpo_port_we        = turbo9_we;
+          8'h09:   rom_enable_we      = turbo9_we_en;
+          8'h08:   clk_cnt_ctrl_wr_en = turbo9_we_en;
+          8'h02:   acia_data_wr_en    = turbo9_we_en;
+          8'h00:   gpo_port_we        = turbo9_we_en;
         endcase
       end
       //
       default: begin
         /////////// FEFF - 0000 : RAM
-        ram_we = turbo9_we;
+        ram_we = turbo9_we_en;
       end
       //
     endcase
@@ -375,7 +379,7 @@ endgenerate
           8'h03:   turbo9_rd_dat = acia_status_rd_dat;
           8'h02: begin
             turbo9_rd_dat   = acia_data_rd_dat;
-            acia_data_rd_en = ~turbo9_we_reg;
+            acia_data_rd_en = turbo9_re_en_reg;
           end
           8'h01:   turbo9_rd_dat = gpi_port_rd_dat;
           8'h00:   turbo9_rd_dat = gpo_port_rd_dat;

@@ -15,11 +15,10 @@ Everything else is secondary until further notice.
   Phase 2. Flush out DV and the FPGA flow for turbo9 and turbo9_s.
     Done 2026-12-07.
 
-  Phase 3. Bring turbo9_r, turbo9_gts, turbo9_gtr and their soc_top_*
-    wrappers up to parity (turbo9_r done 2026-12-07), then PARK them: frozen, not actively
-    maintained, not in the default regression. Carrying five variants in
-    parallel costs more than it returns right now, and the Harvard GT
-    variants raise ISA questions that are not settled yet.
+  Phase 3. Bring turbo9_r, turbo9_gt, turbo9_gts, turbo9_gtr and their
+    soc_top_* wrappers up to parity with turbo9 / turbo9_s. Done 2026-12-07.
+    All six pass DV and the S19 ROM boot; run_regress.sh covers them all,
+    run_regress_fast.sh stays turbo9 + turbo9_s.
 
   Phase 4. Interrupts.
 
@@ -58,11 +57,10 @@ Everything else is secondary until further notice.
     boot ROM output strings, and the GPO $01 handshake already catches a
     rejected image since the bootloader never calls the program.
 
-  turbo9_gts / turbo9_gtr DV is deliberately unwired. Both still use two
-    syncram_dp_8bit lanes, the old RST_I port list and no boot ROM, so
-    selecting one fails at compile (undefined dut_mem_word / dut_rom_enable).
-    Intentional while parked. Their blocks in turbo9_tb_config.vh carry a
-    PARKED note. See PHASE 3 for the way back.
+  The GT variants share one memory between their buses. Program fetch (PMEM)
+    reads port B of the same syncram_dp / syncrom_dp the data bus (DMEM)
+    writes through port A, so self-loaded code (S19 upload) runs. PMEM has no
+    I/O decode: fetching from FF00-FF09 returns memory, not peripherals.
 
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -80,19 +78,12 @@ Everything else is secondary until further notice.
 
 
 ///////////////////////////////////////////////////////////////////////////////
-// PHASE 3: PARKING
+// PHASE 3: VARIANT PARITY
 ///////////////////////////////////////////////////////////////////////////////
 
-  turbo9_gts / turbo9_gtr: do what soc_top_r got (see DONE). soc_top_s is
-    the golden model; copy it, then apply the variant's bus. GTS ends up
-    TURBO9_16BIT_ALIGNED (one wide syncram), GTR TURBO9_16BIT_UNALIGNED (two
-    syncram lanes). Their config blocks already carry those defines.
+  None open.
 
-  Delete rtl/syncram_8bit.v (unused since soc_top_r moved to syncram) and
-    rtl/syncram_dp_8bit.v once GTS/GTR are off it. Drop both from
-    tb/f.list.tb_dv_top.
-
-    Forward shape: TURBO9_16BIT_ALIGNED is a boolean and only works while
+  Forward shape: TURBO9_16BIT_ALIGNED is a boolean and only works while
     exactly one wide width exists. A second width would want a bytes-per-word
     count instead, with the back-door computed as word = addr >> log2(BPW),
     lane = addr[log2(BPW)-1:0], byte select (BPW-1-lane)*8 +: 8. Big-endian,
@@ -129,6 +120,7 @@ Per file:
                                               async (not ifdef'ed)
   gpo_port.v:                               Required, ifdef'ed
   soc_top.v:                                Wishbone bus regs, ifdef'ed
+  soc_top_gt.v:                             Wishbone bus regs, ifdef'ed
   soc_top_gtr.v:                            Wishbone bus regs, ifdef'ed
   soc_top_gts.v:                            Wishbone bus regs, ifdef'ed
   soc_top_r.v:                              Wishbone bus regs, ifdef'ed
@@ -146,6 +138,7 @@ Per file:
   turbo9_execute_stage.v:                   RST_I passthrough
   turbo9_fetch_queue.v:                     ifdef reset nothing
   turbo9_fetch_stage.v:                     ifdef everything needs reset
+  turbo9_gt.v:                              RST_I passthrough
   turbo9_gtr.v:                             RST_I passthrough
   turbo9_gts.v:                             RST_I passthrough
   turbo9_microsequencer.v:                  ifdef no reset: return_reg
@@ -164,6 +157,16 @@ Per file:
 ///////////////////////////////////////////////////////////////////////////////
 // DONE
 ///////////////////////////////////////////////////////////////////////////////
+
+  [2026-12-07] GT variants rebuilt from their shared-bus counterparts:
+    soc_top_gt (new) from soc_top, soc_top_gts from soc_top_s, soc_top_gtr
+    from soc_top_r, plus a new turbo9_gt CPU top (turbo9.v with separate
+    8-bit PMEM / DMEM wishbone wrappers, TYPE_TURBO9GT). Each keeps the
+    golden's memory map, I/O, HARD/SOFT reset and boot ROM on the data bus;
+    the program bus reads port B of syncram_dp / syncrom_dp. syncram_8bit.v
+    and syncram_dp_8bit.v deleted. tb_dv_top has one DUT instance for all
+    six, the old RST_I-only branch is gone. GT, GTS, GTR (and R) pass --regress
+    rand_itr=2 and tc_dv_run_s19. Phase 3 closed.
 
   [2026-12-07] soc_top_r rebuilt from soc_top_s: same ports, params, memory
     map, HARD/SOFT reset and boot ROM overlay, with turbo9_r's even/odd

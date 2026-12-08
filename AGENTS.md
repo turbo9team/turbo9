@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-Turbo9 is a Verilog 2001 CPU/IP project for a pipelined 6809-compatible processor. Core RTL lives in `rtl/`; top-level variants include `turbo9.v`, `turbo9_r.v`, `turbo9_gtr.v`, and matching `soc_top*.v` wrappers. uRTL source is in `rtl/urtl/`, while the C implementation of the uRTL assembler is in `urtl_asm_src/`. Verification code and file lists are in `tb/`; simulation launch scripts and GTKWave setup files are in `sim/`. Assembly programs and generated HEX/S19 images are in `asm/`. C benchmarks, libraries, and cross-compiler build directories are under `c_code/`. FPGA bitstreams are stored in `fpga/bit_files/`.
+Turbo9 is a Verilog 2001 CPU/IP project for a pipelined 6809-compatible processor. Core RTL lives in `rtl/`; top-level variants are `turbo9.v`, `turbo9_s.v`, `turbo9_r.v`, `turbo9_gt.v`, `turbo9_gts.v`, `turbo9_gtr.v`, and matching `soc_top*.v` wrappers. uRTL source is in `rtl/urtl/`, while the C implementation of the uRTL assembler is in `urtl_asm_src/`. Verification code and file lists are in `tb/`; simulation launch scripts and GTKWave setup files are in `sim/`. Assembly programs and generated HEX/S19 images are in `asm/`. C benchmarks, libraries, and cross-compiler build directories are under `c_code/`. FPGA bitstreams are stored in `fpga/bit_files/`.
 
 ## Build, Test, and Development Commands
 
@@ -59,7 +59,7 @@ Use Icarus Verilog for normal verification. Add new instruction-level tests as `
 
 The trap that remains is the other direction: a `case (test_case)` arm placed outside both marker blocks is silently excluded from the regression and from `--help`, so it simply never runs. When you add a testcase, put its arm inside the regression block (or the debug block if it is not regression-worthy), not merely somewhere in the `case`.
 
-Primary supported variants are `turbo9` and `turbo9_s`. `turbo9_r` is at DV parity and parked (not in the fast regression, run it with `-d=TURBO9_TB_DUT_TURBO9_R`). `turbo9_gts` and `turbo9_gtr` are being brought to parity and then parked. Do not invest effort maintaining parked variants unless asked. See `TODO.txt`.
+Primary supported variants are `turbo9` and `turbo9_s`; `run_regress_fast.sh` covers those two. `turbo9_r`, `turbo9_gt`, `turbo9_gts` and `turbo9_gtr` also pass DV. When a change touches a bus wrapper, a `soc_top*` or the shared memory models, also run the affected variant with `-d=TURBO9_TB_DUT_<VARIANT>`, or `run_regress.sh` for all six.
 
 ## Commit & Pull Request Guidelines
 

@@ -116,11 +116,10 @@ We addressed this challenge by developing uRTL, a novel toolset for systematical
   - Different bus configurations available:
     + Turbo9: 8-bit shared data/program bus
     + Turbo9S: 16-bit aligned shared data/program bus
-    + Turbo9R: 16-bit non-aligned shared data/program bus (parked)
-    + Turbo9GTS: 16-bit aligned dual data & program bus (parked)
-    + Turbo9GTR: 16-bit non-aligned dual data & program bus (parked)
-  - Turbo9 and Turbo9S are actively verified; parked variants are frozen
-    until they are brought back to parity (see [TODO.txt](TODO.txt)).
+    + Turbo9R: 16-bit non-aligned shared data/program bus
+    + Turbo9GT: 8-bit dual data & program bus
+    + Turbo9GTS: 16-bit aligned dual data & program bus
+    + Turbo9GTR: 16-bit non-aligned dual data & program bus
 
 * **Custom uRTL microcode assembler**
   - written in C

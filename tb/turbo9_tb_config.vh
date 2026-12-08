@@ -57,9 +57,11 @@
 `ifndef TURBO9_TB_DUT_TURBO9
 `ifndef TURBO9_TB_DUT_TURBO9_S
 `ifndef TURBO9_TB_DUT_TURBO9_R
+`ifndef TURBO9_TB_DUT_TURBO9_GT
 `ifndef TURBO9_TB_DUT_TURBO9_GTS
 `ifndef TURBO9_TB_DUT_TURBO9_GTR
   `define TURBO9_TB_DUT_TURBO9_S
+`endif
 `endif
 `endif
 `endif
@@ -78,8 +80,8 @@
   `define TURBO9_TB_MEM_LAST_ADDR  16'hFFFF
 `endif
 
-// Turbo9, Turbo9S and Turbo9R carry a boot ROM alongside their RAM. 9 bits =
-// 512 bytes, exactly the boot image (rtl/turbo9_boot*.hex).
+// Every SoC carries a boot ROM alongside its RAM. 9 bits = 512 bytes, exactly
+// the boot image (rtl/turbo9_boot*.hex).
 `ifndef TURBO9_TB_ROM_ADDR_WIDTH
   `define TURBO9_TB_ROM_ADDR_WIDTH 9
 `endif
@@ -119,32 +121,33 @@
 `define model_uart_rst      I_tb_dv_soc_top_model.I_t6551.RST_I
 `define model_uart_rx_full  I_tb_dv_soc_top_model.I_t6551.rx_data_reg_full
 
-`ifdef TURBO9_TB_DUT_TURBO9_GTR
-  // PARKED: see TODO.txt. Still on syncram_dp_8bit with no boot ROM, so it
-  // fails at compile on an undefined `dut_rom_enable. Move it onto
-  // syncram/syncrom lanes like soc_top_r.
-  `define TURBO9_TB_DUT_PARKED
-  `define TURBO9_16BIT_UNALIGNED
-  `define dut_mem_even      I_soc_top_gtr.I_even_syncram_8bit.ram
-  `define dut_mem_odd       I_soc_top_gtr.I_odd_syncram_8bit.ram
-  `define dut_cycle_cnt     I_soc_top_gtr.clk_cnt_rd_dat
-  `define dut_clk_cnt_ctrl  I_soc_top_gtr.clk_cnt_ctrl_dat
-  `define dut_uart_clk      I_soc_top_gtr.I_t6551.CLK_I
-  `define dut_uart_rst      I_soc_top_gtr.I_t6551.RST_I
-  `define dut_uart_rx_full  I_soc_top_gtr.I_t6551.rx_data_reg_full
+`ifdef TURBO9_TB_DUT_TURBO9_GT
+  `define dut_mem           I_soc_top_gt.I_syncram_dp.ram
+  `define dut_rom_enable    I_soc_top_gt.rom_enable_reg
+  `define dut_cycle_cnt     I_soc_top_gt.clk_cnt_rd_dat
+  `define dut_clk_cnt_ctrl  I_soc_top_gt.clk_cnt_ctrl_dat
+  `define dut_uart_clk      I_soc_top_gt.I_t6551.CLK_I
+  `define dut_uart_rst      I_soc_top_gt.I_t6551.RST_I
+  `define dut_uart_rx_full  I_soc_top_gt.I_t6551.rx_data_reg_full
 `elsif TURBO9_TB_DUT_TURBO9_GTS
-  // PARKED: see TODO.txt. Still on two syncram_dp_8bit lanes, so it fails
-  // at compile on an undefined `dut_mem_word. Move it onto one wide syncram
-  // like soc_top_s.
-  `define TURBO9_TB_DUT_PARKED
   `define TURBO9_16BIT_ALIGNED
-  `define dut_mem_even      I_soc_top_gts.I_even_syncram_8bit.ram
-  `define dut_mem_odd       I_soc_top_gts.I_odd_syncram_8bit.ram
+  `define dut_mem_word      I_soc_top_gts.I_syncram_dp.ram
+  `define dut_rom_enable    I_soc_top_gts.rom_enable_reg
   `define dut_cycle_cnt     I_soc_top_gts.clk_cnt_rd_dat
   `define dut_clk_cnt_ctrl  I_soc_top_gts.clk_cnt_ctrl_dat
   `define dut_uart_clk      I_soc_top_gts.I_t6551.CLK_I
   `define dut_uart_rst      I_soc_top_gts.I_t6551.RST_I
   `define dut_uart_rx_full  I_soc_top_gts.I_t6551.rx_data_reg_full
+`elsif TURBO9_TB_DUT_TURBO9_GTR
+  `define TURBO9_16BIT_UNALIGNED
+  `define dut_mem_even      I_soc_top_gtr.I_even_syncram_dp.ram
+  `define dut_mem_odd       I_soc_top_gtr.I_odd_syncram_dp.ram
+  `define dut_rom_enable    I_soc_top_gtr.rom_enable_reg
+  `define dut_cycle_cnt     I_soc_top_gtr.clk_cnt_rd_dat
+  `define dut_clk_cnt_ctrl  I_soc_top_gtr.clk_cnt_ctrl_dat
+  `define dut_uart_clk      I_soc_top_gtr.I_t6551.CLK_I
+  `define dut_uart_rst      I_soc_top_gtr.I_t6551.RST_I
+  `define dut_uart_rx_full  I_soc_top_gtr.I_t6551.rx_data_reg_full
 `elsif TURBO9_TB_DUT_TURBO9_R
   // Two 8-bit lanes, each with its own word address: even addresses live in
   // I_even_syncram, odd in I_odd_syncram, both indexed by addr[15:1].

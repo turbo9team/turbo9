@@ -329,36 +329,7 @@ module tb_dv_top;
   // DUT
   /////////////////////////////////////////////////////////////////////////////
 
-`ifdef TURBO9_TB_DUT_TURBO9_S
-  //
-  // Turbo9S and Turbo9 have RAM + boot-ROM widths and hard/soft reset. The
-  // parked variants keep the older uniform interface, in the `else below.
-  //
-  soc_top_s
-  #(
-    .TURBO9_SOC_RAM_ADDR_WIDTH  (`TURBO9_TB_MEM_ADDR_WIDTH),       // SoC RAM Address Width: 16=64KB
-    .TURBO9_SOC_ROM_ADDR_WIDTH  (`TURBO9_TB_ROM_ADDR_WIDTH),       // SoC ROM Address Width:  9=512B
-    .TURBO9_SOC_WB_PIPELINE_REG (`TURBO9_TB_SOC_WB_PIPELINE_REG),  // SoC WB Pipeline Registers: True=1, False=0
-    .TURBO9_CPU_WB_PIPELINE_REG (`TURBO9_TB_CPU_WB_PIPELINE_REG),  // CPU WB Pipeline Registers: True=1, False=0
-    .TURBO9_CPU_QUEUE_SIZE      (`TURBO9_TB_CPU_QUEUE_SIZE)        // CPU Fetch Queue Size: 6=Default, 4=Min, 7=Max
-  )
-  I_soc_top_s
-  (
-    // Inputs: Clock & Reset
-    .HARD_RST_I    (tb_rst_sync), // Hard Reset. Active high and synchronized to CLK_I
-    .SOFT_RST_I    (tb_rst_sync), // Soft Reset. Active high and synchronized to CLK_I
-    .CLK_I         (sysclk), // Clock
-    //
-    // Inputs
-    .RXD_PIN_I     (dut_uart_txd_pin),
-    .GPI_PORT_I    (8'h00),
-
-    // Outputs
-    .TXD_PIN_O     (dut_uart_rxd_pin),
-    .GPO_PORT_O    (dut_output_port)
-  );
-
-`elsif TURBO9_TB_DUT_TURBO9
+`ifdef TURBO9_TB_DUT_TURBO9
   soc_top
   #(
     .TURBO9_SOC_RAM_ADDR_WIDTH  (`TURBO9_TB_MEM_ADDR_WIDTH),       // SoC RAM Address Width: 16=64KB
@@ -383,13 +354,11 @@ module tb_dv_top;
     .GPO_PORT_O    (dut_output_port)
   );
 
-`else
+`elsif TURBO9_TB_DUT_PARKED
 `ifdef TURBO9_TB_DUT_TURBO9_GTR
   soc_top_gtr
-`elsif TURBO9_TB_DUT_TURBO9_GTS
+`else // TURBO9_TB_DUT_TURBO9_GTS
   soc_top_gts
-`else // TURBO9_TB_DUT_TURBO9_R
-  soc_top_r
 `endif
   #(
     .TURBO9_SOC_MEM_ADDR_WIDTH  (`TURBO9_TB_MEM_ADDR_WIDTH),       // SoC Memory Address Width: 16=64KB
@@ -399,10 +368,8 @@ module tb_dv_top;
   )
 `ifdef TURBO9_TB_DUT_TURBO9_GTR
   I_soc_top_gtr
-`elsif TURBO9_TB_DUT_TURBO9_GTS
+`else // TURBO9_TB_DUT_TURBO9_GTS
   I_soc_top_gts
-`else // TURBO9_TB_DUT_TURBO9_R
-  I_soc_top_r
 `endif
   (
     // Inputs: Clock & Reset
@@ -417,7 +384,45 @@ module tb_dv_top;
     .TXD_PIN_O     (dut_uart_rxd_pin),
     .GPO_PORT_O    (dut_output_port)
   );
-`endif // TURBO9_TB_DUT_TURBO9_S / TURBO9 / parked
+
+`else // TURBO9_TB_DUT_TURBO9_S (default) or TURBO9_TB_DUT_TURBO9_R
+  //
+  // Turbo9S, Turbo9R and Turbo9 have RAM + boot-ROM widths and hard/soft
+  // reset. The parked variants keep the older uniform interface, above.
+  //
+`ifdef TURBO9_TB_DUT_TURBO9_R
+  soc_top_r
+`else
+  soc_top_s
+`endif
+  #(
+    .TURBO9_SOC_RAM_ADDR_WIDTH  (`TURBO9_TB_MEM_ADDR_WIDTH),       // SoC RAM Address Width: 16=64KB
+    .TURBO9_SOC_ROM_ADDR_WIDTH  (`TURBO9_TB_ROM_ADDR_WIDTH),       // SoC ROM Address Width:  9=512B
+    .TURBO9_SOC_WB_PIPELINE_REG (`TURBO9_TB_SOC_WB_PIPELINE_REG),  // SoC WB Pipeline Registers: True=1, False=0
+    .TURBO9_CPU_WB_PIPELINE_REG (`TURBO9_TB_CPU_WB_PIPELINE_REG),  // CPU WB Pipeline Registers: True=1, False=0
+    .TURBO9_CPU_QUEUE_SIZE      (`TURBO9_TB_CPU_QUEUE_SIZE)        // CPU Fetch Queue Size: 6=Default, 4=Min, 7=Max
+  )
+`ifdef TURBO9_TB_DUT_TURBO9_R
+  I_soc_top_r
+`else
+  I_soc_top_s
+`endif
+  (
+    // Inputs: Clock & Reset
+    .HARD_RST_I    (tb_rst_sync), // Hard Reset. Active high and synchronized to CLK_I
+    .SOFT_RST_I    (tb_rst_sync), // Soft Reset. Active high and synchronized to CLK_I
+    .CLK_I         (sysclk), // Clock
+    //
+    // Inputs
+    .RXD_PIN_I     (dut_uart_txd_pin),
+    .GPI_PORT_I    (8'h00),
+
+    // Outputs
+    .TXD_PIN_O     (dut_uart_rxd_pin),
+    .GPO_PORT_O    (dut_output_port)
+  );
+
+`endif // TURBO9 / parked / TURBO9_S or _R
 
   tb_dv_uart_agent I_tb_dv_uart_agent_dut
   (

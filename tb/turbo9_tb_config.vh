@@ -78,8 +78,8 @@
   `define TURBO9_TB_MEM_LAST_ADDR  16'hFFFF
 `endif
 
-// Turbo9S only: it carries a boot ROM alongside its RAM. 9 bits = 512 bytes,
-// which is exactly the size of rtl/turbo9_boot_16bit.hex.
+// Turbo9, Turbo9S and Turbo9R carry a boot ROM alongside their RAM. 9 bits =
+// 512 bytes, exactly the boot image (rtl/turbo9_boot*.hex).
 `ifndef TURBO9_TB_ROM_ADDR_WIDTH
   `define TURBO9_TB_ROM_ADDR_WIDTH 9
 `endif
@@ -120,12 +120,11 @@
 `define model_uart_rx_full  I_tb_dv_soc_top_model.I_t6551.rx_data_reg_full
 
 `ifdef TURBO9_TB_DUT_TURBO9_GTR
-  // PARKED: see TODO.txt. The DV memory back-door is not wired for the two
-  // 8-bit lane arrays this variant still uses, so selecting it fails at
-  // compile on an undefined `dut_mem_word. Re-enable by moving it onto the
-  // generic syncram/syncrom with a definable width, at which point
-  // TURBO9_16BIT covers it like soc_top_s.
-  `define TURBO9_16BIT
+  // PARKED: see TODO.txt. Still on syncram_dp_8bit with no boot ROM, so it
+  // fails at compile on an undefined `dut_rom_enable. Move it onto
+  // syncram/syncrom lanes like soc_top_r.
+  `define TURBO9_TB_DUT_PARKED
+  `define TURBO9_16BIT_UNALIGNED
   `define dut_mem_even      I_soc_top_gtr.I_even_syncram_8bit.ram
   `define dut_mem_odd       I_soc_top_gtr.I_odd_syncram_8bit.ram
   `define dut_cycle_cnt     I_soc_top_gtr.clk_cnt_rd_dat
@@ -134,12 +133,11 @@
   `define dut_uart_rst      I_soc_top_gtr.I_t6551.RST_I
   `define dut_uart_rx_full  I_soc_top_gtr.I_t6551.rx_data_reg_full
 `elsif TURBO9_TB_DUT_TURBO9_GTS
-  // PARKED: see TODO.txt. The DV memory back-door is not wired for the two
-  // 8-bit lane arrays this variant still uses, so selecting it fails at
-  // compile on an undefined `dut_mem_word. Re-enable by moving it onto the
-  // generic syncram/syncrom with a definable width, at which point
-  // TURBO9_16BIT covers it like soc_top_s.
-  `define TURBO9_16BIT
+  // PARKED: see TODO.txt. Still on two syncram_dp_8bit lanes, so it fails
+  // at compile on an undefined `dut_mem_word. Move it onto one wide syncram
+  // like soc_top_s.
+  `define TURBO9_TB_DUT_PARKED
+  `define TURBO9_16BIT_ALIGNED
   `define dut_mem_even      I_soc_top_gts.I_even_syncram_8bit.ram
   `define dut_mem_odd       I_soc_top_gts.I_odd_syncram_8bit.ram
   `define dut_cycle_cnt     I_soc_top_gts.clk_cnt_rd_dat
@@ -148,14 +146,12 @@
   `define dut_uart_rst      I_soc_top_gts.I_t6551.RST_I
   `define dut_uart_rx_full  I_soc_top_gts.I_t6551.rx_data_reg_full
 `elsif TURBO9_TB_DUT_TURBO9_R
-  // PARKED: see TODO.txt. The DV memory back-door is not wired for the two
-  // 8-bit lane arrays this variant still uses, so selecting it fails at
-  // compile on an undefined `dut_mem_word. Re-enable by moving it onto the
-  // generic syncram/syncrom with a definable width, at which point
-  // TURBO9_16BIT covers it like soc_top_s.
-  `define TURBO9_16BIT
-  `define dut_mem_even      I_soc_top_r.I_even_syncram_8bit.ram
-  `define dut_mem_odd       I_soc_top_r.I_odd_syncram_8bit.ram
+  // Two 8-bit lanes, each with its own word address: even addresses live in
+  // I_even_syncram, odd in I_odd_syncram, both indexed by addr[15:1].
+  `define TURBO9_16BIT_UNALIGNED
+  `define dut_mem_even      I_soc_top_r.I_even_syncram.ram
+  `define dut_mem_odd       I_soc_top_r.I_odd_syncram.ram
+  `define dut_rom_enable    I_soc_top_r.rom_enable_reg
   `define dut_cycle_cnt     I_soc_top_r.clk_cnt_rd_dat
   `define dut_clk_cnt_ctrl  I_soc_top_r.clk_cnt_ctrl_dat
   `define dut_uart_clk      I_soc_top_r.I_t6551.CLK_I
@@ -170,13 +166,13 @@
   `define dut_uart_rst      I_soc_top.I_t6551.RST_I
   `define dut_uart_rx_full  I_soc_top.I_t6551.rx_data_reg_full
 `else // TURBO9_TB_DUT_TURBO9_S (default)
-  `define TURBO9_16BIT
+  `define TURBO9_16BIT_ALIGNED
   // soc_top_s holds a single RAM_BYTE_WIDTH=2 syncram, not the two 8-bit lane
-  // arrays the other 16-bit variants use, so its back-door takes a word index
+  // arrays soc_top_r uses, so its back-door takes a word index
   // plus a byte-lane select. Even addresses are the high byte: syncram lane 1
   // is bits [15:8], and turbo9_wr_dat[15:8] is what feeds the even-address
   // peripherals. read_dut_mem8/write_dut_mem8 in tb_dv_lib.v slice it, keyed
-  // off TURBO9_16BIT alone: one wide word here, flat bytes for plain turbo9.
+  // off TURBO9_16BIT_ALIGNED: one wide word here, flat bytes for plain turbo9.
   `define dut_mem_word      I_soc_top_s.I_syncram.ram
   `define dut_rom_word      I_soc_top_s.I_syncrom.rom
   `define dut_rom_enable    I_soc_top_s.rom_enable_reg

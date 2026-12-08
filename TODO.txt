@@ -16,7 +16,7 @@ Everything else is secondary until further notice.
     Done 2026-12-07.
 
   Phase 3. Bring turbo9_r, turbo9_gts, turbo9_gtr and their soc_top_*
-    wrappers up to parity, then PARK them: frozen, not actively
+    wrappers up to parity (turbo9_r done 2026-12-07), then PARK them: frozen, not actively
     maintained, not in the default regression. Carrying five variants in
     parallel costs more than it returns right now, and the Harvard GT
     variants raise ISA questions that are not settled yet.
@@ -58,13 +58,11 @@ Everything else is secondary until further notice.
     boot ROM output strings, and the GPO $01 handshake already catches a
     rejected image since the bootloader never calls the program.
 
-  turbo9_r / turbo9_gts / turbo9_gtr DV is deliberately unwired. The memory
-    back-door in tb_dv_lib.v keys off TURBO9_16BIT alone, meaning "one wide
-    word", which is soc_top_s. Those three still use two 8-bit lane arrays and
-    still define dut_mem_even / dut_mem_odd, which nothing reads any more, so
-    selecting one fails at compile on an undefined dut_mem_word. Intentional
-    while parked. Their blocks in turbo9_tb_config.vh carry a PARKED note. See
-    PHASE 3 for the way back.
+  turbo9_gts / turbo9_gtr DV is deliberately unwired. Both still use two
+    syncram_dp_8bit lanes, the old RST_I port list and no boot ROM, so
+    selecting one fails at compile (undefined dut_mem_word / dut_rom_enable).
+    Intentional while parked. Their blocks in turbo9_tb_config.vh carry a
+    PARKED note. See PHASE 3 for the way back.
 
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -85,18 +83,21 @@ Everything else is secondary until further notice.
 // PHASE 3: PARKING
 ///////////////////////////////////////////////////////////////////////////////
 
-  To re-enable DV on the parked variants: move them onto the generic
-    syncram/syncrom with a definable width, drop the dut_mem_even /
-    dut_mem_odd defines, and TURBO9_16BIT covers them the same way it covers
-    soc_top_s.
+  turbo9_gts / turbo9_gtr: do what soc_top_r got (see DONE). soc_top_s is
+    the golden model; copy it, then apply the variant's bus. GTS ends up
+    TURBO9_16BIT_ALIGNED (one wide syncram), GTR TURBO9_16BIT_UNALIGNED (two
+    syncram lanes). Their config blocks already carry those defines.
 
-    Forward shape: TURBO9_16BIT is a boolean and only works while exactly one
-    wide width exists. If turbo9_r becomes a 32-bit bus there will be two, so
-    it should become a bytes-per-word count instead, with the back-door
-    computed as word = addr >> log2(BPW), lane = addr[log2(BPW)-1:0], byte
-    select (BPW-1-lane)*8 +: 8. Big-endian, and degenerates correctly to the
-    flat 8-bit case at BPW=1, which would also retire the separate dut_mem
-    path.
+  Delete rtl/syncram_8bit.v (unused since soc_top_r moved to syncram) and
+    rtl/syncram_dp_8bit.v once GTS/GTR are off it. Drop both from
+    tb/f.list.tb_dv_top.
+
+    Forward shape: TURBO9_16BIT_ALIGNED is a boolean and only works while
+    exactly one wide width exists. A second width would want a bytes-per-word
+    count instead, with the back-door computed as word = addr >> log2(BPW),
+    lane = addr[log2(BPW)-1:0], byte select (BPW-1-lane)*8 +: 8. Big-endian,
+    and degenerates correctly to the flat 8-bit case at BPW=1, which would
+    also retire the separate dut_mem path.
 
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -163,6 +164,17 @@ Per file:
 ///////////////////////////////////////////////////////////////////////////////
 // DONE
 ///////////////////////////////////////////////////////////////////////////////
+
+  [2026-12-07] soc_top_r rebuilt from soc_top_s: same ports, params, memory
+    map, HARD/SOFT reset and boot ROM overlay, with turbo9_r's even/odd
+    buses on two 8-bit syncram + two 8-bit syncrom lanes
+    (turbo9_boot_even/odd.hex). DV back-door define split:
+    TURBO9_16BIT -> TURBO9_16BIT_ALIGNED (soc_top_s, one wide word) plus
+    TURBO9_16BIT_UNALIGNED (soc_top_r, dut_mem_even/_odd). tb_dv_top puts R
+    on the S instance; GTS/GTR select the old one via TURBO9_TB_DUT_PARKED.
+    run_iv_dv.sh copies the even/odd hex into run dirs. R passes
+    --regress rand_itr=2 and tc_dv_run_s19 (real ROM boot). R stays out of
+    run_regress_fast.sh: parked, run it with -d=TURBO9_TB_DUT_TURBO9_R.
 
   [2026-12-07] run_iv_fpga.sh --name=NAME runs in sim/tb_fpga_top.NAME, so
     runs can go in parallel (e.g. fast + --slow-uart) without clobbering.

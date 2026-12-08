@@ -59,7 +59,7 @@ Use Icarus Verilog for normal verification. Add new instruction-level tests as `
 
 The trap that remains is the other direction: a `case (test_case)` arm placed outside both marker blocks is silently excluded from the regression and from `--help`, so it simply never runs. When you add a testcase, put its arm inside the regression block (or the debug block if it is not regression-worthy), not merely somewhere in the `case`.
 
-Primary supported variants are `turbo9` and `turbo9_s`. `turbo9_r`, `turbo9_gts` and `turbo9_gtr` are being brought to parity and then parked, so do not invest effort maintaining them unless asked. See `TODO.txt`.
+Primary supported variants are `turbo9` and `turbo9_s`. `turbo9_r` is at DV parity and parked (not in the fast regression, run it with `-d=TURBO9_TB_DUT_TURBO9_R`). `turbo9_gts` and `turbo9_gtr` are being brought to parity and then parked. Do not invest effort maintaining parked variants unless asked. See `TODO.txt`.
 
 ## Commit & Pull Request Guidelines
 

@@ -2,8 +2,8 @@
 //                            Turbo9 TODO / Strategy
 ///////////////////////////////////////////////////////////////////////////////
 
-Primary supported variants are turbo9 and turbo9_s.
-Everything else is secondary until further notice.
+Primary supported variants are turbo9 and turbo9_s. turbo9_r, turbo9_gt,
+turbo9_gts and turbo9_gtr are supported too and covered by run_regress.sh.
 
 
 ///////////////////////////////////////////////////////////////////////////////

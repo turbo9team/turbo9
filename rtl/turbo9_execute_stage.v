@@ -63,6 +63,9 @@ module turbo9_execute_stage
   input   [15:0] DEC_EXE_NXT_PC_I,
   output         DEC_EXE_NEW_PC_WR_EN_O,
   output  [15:0] DEC_EXE_NEW_PC_O,
+  output         DEC_EXE_CCR_I_NXT_O,
+  output         DEC_EXE_CCR_F_NXT_O,
+  output         DEC_EXE_NMI_MSK_NXT_O,
 
   // Micro-Op
   input    [3:0] DEC_EXE_UOP_DATA_ALU_A_SEL_I,
@@ -109,6 +112,7 @@ module turbo9_execute_stage
 wire         ra_ccr_wr_en;
 wire   [7:0] ra_ccr_wr_data;
 wire   [7:0] ra_ccr_rd_data;
+wire         ra_s_wr_en;
 
 wire  [15:0] data_alu_a;
 wire  [15:0] data_alu_b;
@@ -179,6 +183,7 @@ wire  [15:0] dmem_rd_data_reg;
     .INSTR_DIRECT_EN_I         (DEC_EXE_UOP_DIRECT_EN_I           ),
     //                                                          
     // CCR to Register Array                                    
+    .RA_S_WR_EN_O              (ra_s_wr_en                        ),
     .RA_CCR_WR_EN_O            (ra_ccr_wr_en                      ),
     .RA_CCR_WR_DATA_O          (ra_ccr_wr_data                    ),
     .RA_CCR_RD_DATA_I          (ra_ccr_rd_data                    )
@@ -244,12 +249,16 @@ wire  [15:0] dmem_rd_data_reg;
     .DATA_ALU_SAU_DONE_I      (data_alu_sau_done                ),
     //                       
     // Register Array        
+    .RA_S_WR_EN_I             (ra_s_wr_en                       ),
     .RA_CCR_WR_EN_I           (ra_ccr_wr_en                     ),
     .RA_CCR_WR_DATA_I         (ra_ccr_wr_data                   ),
     .RA_CCR_RD_DATA_O         (ra_ccr_rd_data                   ),
     //                                                
     // Outputs                                        
     .CCR_FLAGS_O              (ccr_flags                        ),
+    .CCR_I_NXT_O              (DEC_EXE_CCR_I_NXT_O              ),
+    .CCR_F_NXT_O              (DEC_EXE_CCR_F_NXT_O              ),
+    .NMI_MSK_NXT_O            (DEC_EXE_NMI_MSK_NXT_O            ),
     .MICRO_SEQ_COND_O         (DEC_EXE_MICRO_SEQ_COND_O         )
   );
 

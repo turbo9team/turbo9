@@ -61,6 +61,11 @@ module turbo9_uop_generator
   input          MICRO_SEQ_COND_I,
   input          NEXT_INSTR_ACK_I,
 
+  // Interrupt Control
+  input          CCR_I_NXT_I,
+  input          CCR_F_NXT_I,
+  input          NMI_MSK_NXT_I,
+
   // Instruction Queue
   //input    [7:0] QUEUE_D2_I,
   input    [7:0] QUEUE_D1_I,
@@ -110,6 +115,11 @@ module turbo9_uop_generator
 /////////////////////////////////////////////////////////////////////////////
 
 wire   [7:0] microcode_adr;   
+
+//////////////////////////////////////// Interrupt Control
+//
+wire         interrupt_req;
+wire  [15:0] interrupt_vec;
 
 //////////////////////////////////////// Microcode Control Vector Micro-Op Fields
 //
@@ -242,6 +252,29 @@ localparam   uop_jump_table_b_rst = 8'h00;
     .MICROCYCLE_START_O       (MICROCYCLE_START_O            ),
     .MICROCODE_ADR_O          (microcode_adr                 ),
     .EXECUTE_NEXT_INSTR_O     (NEXT_INSTR_REQ_O              )
+  );
+
+  //////////////////////////////////////// Interrupt Control
+  //
+  // Pins and ACK are tied off until the boundary logic and uRTL routine land.
+  turbo9_interrupt_ctrl I_turbo9_interrupt_ctrl
+  (
+    // Inputs: Clock & Reset
+    .RST_I                    (RST_I                         ),
+    .CLK_I                    (CLK_I                         ),
+    .STALL_MICROCYCLE_I       (STALL_MICROCYCLE_I            ),
+    // Inputs: Interrupt pins
+    .IRQ_I                    (1'b0                          ),
+    .FIRQ_I                   (1'b0                          ),
+    .NMI_I                    (1'b0                          ),
+    // Inputs: CPU state
+    .CCR_I_NXT_I              (CCR_I_NXT_I                   ),
+    .CCR_F_NXT_I              (CCR_F_NXT_I                   ),
+    .NMI_MSK_NXT_I            (NMI_MSK_NXT_I                 ),
+    .INTERRUPT_ACK_I          (1'b0                          ),
+    // Outputs
+    .INTERRUPT_REQ_O          (interrupt_req                 ),
+    .INTERRUPT_VEC_O          (interrupt_vec                 )
   );
 
   //////////////////////////////////////// Microcode

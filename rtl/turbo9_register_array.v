@@ -88,6 +88,7 @@ module turbo9_register_array
   input               INSTR_DIRECT_EN_I,
   //
   // CCR to Register Array
+  output              RA_S_WR_EN_O,
   output              RA_CCR_WR_EN_O,
   output        [7:0] RA_CCR_WR_DATA_O,
   input         [7:0] RA_CCR_RD_DATA_I
@@ -128,35 +129,48 @@ localparam ADDR_OFFSET_SEL_D         = 4'b0111;
 localparam ADDR_OFFSET_SEL_IDATA     = 4'b1000;
 
 
+reg    [7:0] a_nxt;
 reg    [7:0] a_reg;
 localparam   a_rst = 8'h00;
 
+reg    [7:0] b_nxt;
 reg    [7:0] b_reg;
 localparam   b_rst = 8'h00;
 
+reg   [15:0] x_nxt;
 reg   [15:0] x_reg;
 localparam   x_rst = 16'h0000;
 
+reg   [15:0] y_nxt;
 reg   [15:0] y_reg;
 localparam   y_rst = 16'h0000;
 
+reg   [15:0] u_nxt;
 reg   [15:0] u_reg;
 localparam   u_rst = 16'h0000;
 
+reg   [15:0] s_nxt;
 reg   [15:0] s_reg;
 localparam   s_rst = 16'h0000;
 
+reg   [15:0] pc_nxt;
 reg   [15:0] pc_reg;
 localparam   pc_rst = 16'h0000;
 
+reg    [7:0] dpr_nxt;
 reg    [7:0] dpr_reg;
 localparam   dpr_rst = 8'h00;
 
+reg   [15:0] ea_nxt;
 reg   [15:0] ea_reg;
 localparam   ea_rst = 16'h0000;
 
+reg          new_pc_wr_en_nxt;
 reg          new_pc_wr_en_reg;
 localparam   new_pc_wr_en_rst = 1'b0;
+
+reg          ra_s_wr_en;
+reg          ra_ccr_wr_en;
 
 wire [15:0] zero_u16 = 16'h0000;
 wire [15:0] pos1_u16 = 16'h0001;   
@@ -184,9 +198,79 @@ wire [15:0] instr_data  = (INSTR_DIRECT_EN_I) ? {dpr_reg, INSTR_DATA_I[7:0]} :
                                                 INSTR_DATA_I;
 
 /////////////////////////////////////////////////////////////////////////////
+ 
+/////////////////////////////////////////////////////////////////////////////
+//                              WRITE LOGIC
+/////////////////////////////////////////////////////////////////////////////
+//
+always @* begin
+  
+  // Defaults 
+  a_nxt   = a_reg;
+  b_nxt   = b_reg;
+  x_nxt   = x_reg;
+  y_nxt   = y_reg;
+  u_nxt   = u_reg;
+  s_nxt   = s_reg;
+  pc_nxt  = pc_reg;
+  dpr_nxt = dpr_reg;
+  ea_nxt  = ea_reg;
+ 
+  //Write Enables
+  ra_s_wr_en       = 1'b0;
+  ra_ccr_wr_en     = 1'b0;
+  new_pc_wr_en_nxt = new_pc_wr_en_reg;
+  
+  // A & D Register
+  if      (DATA_ALU_WR_SEL_I  == A) a_nxt = DATA_ALU_Y_I[ 7:0];
+  else if (DATA_ALU_WR_SEL_I  == D) a_nxt = DATA_ALU_Y_I[15:8];
+//else if (ADDR_ALU_REG_SEL_I == A) a_nxt = ADDR_ALU_Y_I[ 7:0]; // INFO: REDUCE_LOGIC: Not used
+//else if (ADDR_ALU_REG_SEL_I == D) a_nxt = ADDR_ALU_Y_I[15:8]; // INFO: REDUCE_LOGIC: Not used
+  
+  // B & D Register                 
+  if      (DATA_ALU_WR_SEL_I  == B) b_nxt = DATA_ALU_Y_I[ 7:0];
+  else if (DATA_ALU_WR_SEL_I  == D) b_nxt = DATA_ALU_Y_I[ 7:0];
+//else if (ADDR_ALU_REG_SEL_I == B) b_nxt = ADDR_ALU_Y_I[ 7:0]; // INFO: REDUCE_LOGIC: Not used
+//else if (ADDR_ALU_REG_SEL_I == D) b_nxt = ADDR_ALU_Y_I[ 7:0]; // INFO: REDUCE_LOGIC: Not used
+  
+  // X Register                     
+  if      (DATA_ALU_WR_SEL_I  == X) x_nxt = DATA_ALU_Y_I;
+  else if (ADDR_ALU_REG_SEL_I == X) x_nxt = ADDR_ALU_Y_I;
+  
+  // Y Register                     
+  if      (DATA_ALU_WR_SEL_I  == Y) y_nxt = DATA_ALU_Y_I;
+  else if (ADDR_ALU_REG_SEL_I == Y) y_nxt = ADDR_ALU_Y_I;
+  
+  // U Register                     
+  if      (DATA_ALU_WR_SEL_I  == U) u_nxt = DATA_ALU_Y_I;
+  else if (ADDR_ALU_REG_SEL_I == U) u_nxt = ADDR_ALU_Y_I;
+  
+  // S Register                     
+  if      (DATA_ALU_WR_SEL_I  == S) begin s_nxt = DATA_ALU_Y_I; ra_s_wr_en = 1'b1; end
+  else if (ADDR_ALU_REG_SEL_I == S) begin s_nxt = ADDR_ALU_Y_I; ra_s_wr_en = 1'b1; end
+  
+  // PC Register
+  if      (NXT_PC_WR_EN_I)           begin pc_nxt = NXT_PC_I;     new_pc_wr_en_nxt = 1'b0; end
+  else if (DATA_ALU_WR_SEL_I  == PC) begin pc_nxt = DATA_ALU_Y_I; new_pc_wr_en_nxt = 1'b1; end // FIXME could register new_pc_wr_en_reg one stage earlier
+//else if (ADDR_ALU_REG_SEL_I == PC) begin pc_nxt = ADDR_ALU_Y_I; new_pc_wr_en_nxt = 1'b1; end ://PC is never written from ADDR_ALU // INFO: REDUCE_LOGIC: Not used
+                                
+  // DPR Register
+  if      (DATA_ALU_WR_SEL_I  == DPR) dpr_nxt = DATA_ALU_Y_I[ 7:0];
+//else if (ADDR_ALU_REG_SEL_I == DPR) dpr_nxt = ADDR_ALU_Y_I[ 7:0]; // INFO: REDUCE_LOGIC: Not used
+  
+  // EA Register                     
+  if      (ADDR_ALU_EA_WR_EN_I)      ea_nxt = ADDR_ALU_EA_I;
+  else if (DATA_ALU_WR_SEL_I  == EA) ea_nxt = DATA_ALU_Y_I;
+//else if (ADDR_ALU_REG_SEL_I == EA) ea_nxt = ADDR_ALU_Y_I; // INFO: REDUCE_LOGIC: Not used
+
+  if      (DATA_ALU_WR_SEL_I == CCR)  ra_ccr_wr_en = 1'b1;
+
+end
+/////////////////////////////////////////////////////////////////////////////
+ 
 
 /////////////////////////////////////////////////////////////////////////////
-//                                LOGIC
+//                              REGISTERS
 /////////////////////////////////////////////////////////////////////////////
 //
 `ifdef TURBO9_RTL_SYNC_RESET
@@ -221,76 +305,24 @@ always @(posedge CLK_I, posedge RST_I) begin
 `endif
     //
   end else begin
-
     if (~STALL_MICROCYCLE_I) begin
       //
-      // A & D Register
-      if        (DATA_ALU_WR_SEL_I   == A)  a_reg <= DATA_ALU_Y_I[ 7:0];
-      else   if (DATA_ALU_WR_SEL_I   == D)  a_reg <= DATA_ALU_Y_I[15:8];
-    //else   if (ADDR_ALU_REG_SEL_I == A) a_reg <= ADDR_ALU_Y_I[ 7:0]; // INFO: REDUCE_LOGIC: Not used
-    //else   if (ADDR_ALU_REG_SEL_I == D) a_reg <= ADDR_ALU_Y_I[15:8]; // INFO: REDUCE_LOGIC: Not used
-      else                               a_reg <= a_reg;
-      //                                
-      // B & D Register                 
-      if        (DATA_ALU_WR_SEL_I   == B)  b_reg <= DATA_ALU_Y_I[ 7:0];
-      else   if (DATA_ALU_WR_SEL_I   == D)  b_reg <= DATA_ALU_Y_I[ 7:0];
-    //else   if (ADDR_ALU_REG_SEL_I == B) b_reg <= ADDR_ALU_Y_I[ 7:0]; // INFO: REDUCE_LOGIC: Not used
-    //else   if (ADDR_ALU_REG_SEL_I == D) b_reg <= ADDR_ALU_Y_I[ 7:0]; // INFO: REDUCE_LOGIC: Not used
-      else                               b_reg <= b_reg;
-      //                                
-      // X Register                     
-      if        (DATA_ALU_WR_SEL_I  == X)  x_reg <= DATA_ALU_Y_I;
-      else   if (ADDR_ALU_REG_SEL_I == X) x_reg <= ADDR_ALU_Y_I;
-      else                               x_reg <= x_reg;
-      //                                
-      // Y Register                     
-      if        (DATA_ALU_WR_SEL_I  == Y)  y_reg <= DATA_ALU_Y_I;
-      else   if (ADDR_ALU_REG_SEL_I == Y) y_reg <= ADDR_ALU_Y_I;
-      else                               y_reg <= y_reg;
-      //                                
-      // U Register                     
-      if        (DATA_ALU_WR_SEL_I  == U)  u_reg <= DATA_ALU_Y_I;
-      else   if (ADDR_ALU_REG_SEL_I == U) u_reg <= ADDR_ALU_Y_I;
-      else                               u_reg <= u_reg;
-      //                                
-      // S Register                     
-      if        (DATA_ALU_WR_SEL_I  == S)  s_reg <= DATA_ALU_Y_I;
-      else   if (ADDR_ALU_REG_SEL_I == S) s_reg <= ADDR_ALU_Y_I;
-      else                               s_reg <= s_reg;
-      //
-      // PC Register
-      if (NXT_PC_WR_EN_I) begin
-        pc_reg      <= NXT_PC_I;
-        new_pc_wr_en_reg  <= 1'b0;
-      end else if (DATA_ALU_WR_SEL_I == PC) begin   // FIXME could register new_pc_wr_en_reg one stage earlier
-        pc_reg      <= DATA_ALU_Y_I;
-        new_pc_wr_en_reg  <= 1'b1;
-    //end else if (ADDR_ALU_REG_SEL_I == PC) begin
-    //  pc_reg      <= ADDR_ALU_Y_I; //PC is never written from ADDR_ALU // INFO: REDUCE_LOGIC: Not used
-    //  new_pc_wr_en_reg  <= 1'b1;
-      end else begin
-        pc_reg      <= pc_reg;
-        new_pc_wr_en_reg  <= new_pc_wr_en_reg;
-      end
-      //                                 
-      // DPR Register
-    //if (data_alu_wr_sel  == DPR)  dpr_reg <= DATA_ALU_Y_I[ 7:0]; // INFO: REDUCE_LOGIC: Not used
-      if        (DATA_ALU_WR_SEL_I  == DPR)  dpr_reg <= DATA_ALU_Y_I[ 7:0];
-    //else if   (ADDR_ALU_REG_SEL_I == DPR) dpr_reg <= ADDR_ALU_Y_I[ 7:0]; // INFO: REDUCE_LOGIC: Not used
-      else                                 dpr_reg <= dpr_reg;
-      //                                 
-      // EA Register                     
-      if        (ADDR_ALU_EA_WR_EN_I)      ea_reg <= ADDR_ALU_EA_I;
-      else   if (DATA_ALU_WR_SEL_I  == EA)   ea_reg <= DATA_ALU_Y_I;
-      //else   if (ADDR_ALU_REG_SEL_I == EA)  ea_reg <= ADDR_ALU_Y_I; // INFO: REDUCE_LOGIC: Not used
-      else                                 ea_reg <= ea_reg;
+      a_reg <= a_nxt;
+      b_reg <= b_nxt;
+      x_reg <= x_nxt;
+      y_reg <= y_nxt;
+      u_reg <= u_nxt;
+      s_reg <= s_nxt;
+      pc_reg <= pc_nxt;
+      new_pc_wr_en_reg <= new_pc_wr_en_nxt;
+      dpr_reg <= dpr_nxt;
+      ea_reg <= ea_nxt;
       //
     end
- 
   end
 end
 /////////////////////////////////////////////////////////////////////////////
- 
+
 
 /////////////////////////////////////////////////////////////////////////////
 //                             ASSIGN OUTPUTS
@@ -399,7 +431,8 @@ assign DATA_ALU_SAU_ABXY_O[15: 0] = y_reg;
 
 // CCR Write Data
 assign RA_CCR_WR_DATA_O = DATA_ALU_Y_I[7:0];
-assign RA_CCR_WR_EN_O   = (DATA_ALU_WR_SEL_I == CCR);
+assign RA_CCR_WR_EN_O   = ra_ccr_wr_en;
+assign RA_S_WR_EN_O     = ra_s_wr_en;
 
 assign REGISTER_ARRAY_READY_O = ((ADDR_ALU_REG_SEL_I == DMEM_RD) |   // FIXME Optimize this logic
                                  (DATA_ALU_A_SEL_I   == DMEM_RD) |

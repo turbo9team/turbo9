@@ -188,13 +188,12 @@ ctrl_vec_begin cv_CCR_OP 4
   OP_oooooooo  EQU $0 ; = 4'h0,
   OP_oooooXoo  EQU $1 ; = 4'h1,
   OP_ooooXXXX  EQU $2 ; = 4'h2,
-  OP_oooooXoX  EQU $3 ; = 4'h3,
-  OP_ooooXXXo  EQU $4 ; = 4'h4,
-  OP_ooXoXXXX  EQU $5 ; = 4'h5,
-  OP_ooooXXoX  EQU $6 ; = 4'h6,
-  OP_1ooooooo  EQU $7 ; = 4'h7,
-  OP_o1o1oooo  EQU $8 ; = 4'h8,
-  OP_XXXXXXXX  EQU $9 ; = 4'h9
+  OP_ooooXXXo  EQU $3 ; = 4'h3,
+  OP_ooXoXXXX  EQU $4 ; = 4'h4,
+  OP_ooooXXoX  EQU $5 ; = 4'h5,
+  OP_Xooooooo  EQU $6 ; = 4'h6,
+  OP_oXoXoooo  EQU $7 ; = 4'h7,
+  OP_XXXXXXXX  EQU $8 ; = 4'h8
 ctrl_vec_end
 ; /////////////////////////////////////////
 

@@ -301,25 +301,23 @@ Use Count:
      OP_oooooooo (0) | 0 (default) (equate not used!) 
      OP_oooooXoo (1) |# 1
      OP_ooooXXXX (2) |######### 9
-     OP_oooooXoX (3) | 0 (equate not used!) 
-     OP_ooooXXXo (4) |########## 10
-     OP_ooXoXXXX (5) |## 2
-     OP_ooooXXoX (6) |### 3
-     OP_1ooooooo (7) |# 1
-     OP_o1o1oooo (8) |# 1
-     OP_XXXXXXXX (9) |######## 8
+     OP_ooooXXXo (3) |########## 10
+     OP_ooXoXXXX (4) |## 2
+     OP_ooooXXoX (5) |### 3
+     OP_Xooooooo (6) |# 1
+     OP_oXoXoooo (7) |# 1
+     OP_XXXXXXXX (8) |######## 8
 
 Decode Use Count:
      OP_oooooooo (0) | 0 (default) (equate not used!) 
      OP_oooooXoo (1) | 0 (equate not used!) 
      OP_ooooXXXX (2) | 0 (equate not used!) 
-     OP_oooooXoX (3) | 0 (equate not used!) 
-     OP_ooooXXXo (4) | 0 (equate not used!) 
-     OP_ooXoXXXX (5) | 0 (equate not used!) 
-     OP_ooooXXoX (6) | 0 (equate not used!) 
-     OP_1ooooooo (7) | 0 (equate not used!) 
-     OP_o1o1oooo (8) | 0 (equate not used!) 
-     OP_XXXXXXXX (9) | 0 (equate not used!) 
+     OP_ooooXXXo (3) | 0 (equate not used!) 
+     OP_ooXoXXXX (4) | 0 (equate not used!) 
+     OP_ooooXXoX (5) | 0 (equate not used!) 
+     OP_Xooooooo (6) | 0 (equate not used!) 
+     OP_oXoXoooo (7) | 0 (equate not used!) 
+     OP_XXXXXXXX (8) | 0 (equate not used!) 
 
 
 +==========================================================================================================+

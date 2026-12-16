@@ -63,6 +63,9 @@ module turbo9_decode_stage
   output [15:0] DEC_EXE_NXT_PC_O,
   input         DEC_EXE_NEW_PC_WR_EN_I,
   input  [15:0] DEC_EXE_NEW_PC_I,
+  input         DEC_EXE_CCR_I_NXT_I,
+  input         DEC_EXE_CCR_F_NXT_I,
+  input         DEC_EXE_NMI_MSK_NXT_I,
   // 
   // Micro-Op
   output  [3:0] DEC_EXE_UOP_DATA_ALU_A_SEL_O,
@@ -262,6 +265,11 @@ turbo9_uop_generator I_turbo9_uop_generator
   .STALL_MICROCYCLE_I          (stall_microcycle                 ),
   .MICRO_SEQ_COND_I            (DEC_EXE_MICRO_SEQ_COND_I         ),
   .NEXT_INSTR_ACK_I            (next_instr_ack                   ),
+
+  // Interrupt Control
+  .CCR_I_NXT_I                 (DEC_EXE_CCR_I_NXT_I              ),
+  .CCR_F_NXT_I                 (DEC_EXE_CCR_F_NXT_I              ),
+  .NMI_MSK_NXT_I               (DEC_EXE_NMI_MSK_NXT_I            ),
 
   // Instruction Queue
   //.QUEUE_D2_I                  (FET_DEC_REG_QUEUE_D2_I           ),

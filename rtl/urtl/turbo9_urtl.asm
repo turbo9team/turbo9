@@ -1609,7 +1609,7 @@ SWI:
   
   STACK_PUSH      ZERO  ; Prime the decode pipeline!
 
-  CCR_OP_W        OP_1ooooooo ; Set E
+  CCR_OP_W        OP_Xooooooo ; Set E
   micro_op_end
   
 SWI_LOOP:
@@ -1632,7 +1632,7 @@ SWI_LOOP:
   ADDR_PASS       IDATA ; SWI vector
   DMEM_LOAD_W
   
-  CCR_OP_W        OP_o1o1oooo ; Set I & F
+  CCR_OP_W        OP_oXoXoooo ; Set I & F
 
   JUMP            JMP
   micro_op_end

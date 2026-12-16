@@ -64,15 +64,20 @@ module turbo9_ccr // Down on the corner, out in the street.
   input         IDX_INDIRECT_EN_I,
   input         DATA_WIDTH_I,
               
+  input   [1:0] INTERRUPT_FLAGS_I,
   input   [4:0] DATA_ALU_FLAGS_I,
   input         DATA_ALU_SAU_DONE_I,
                                 
+  input         RA_S_WR_EN_I,
   input         RA_CCR_WR_EN_I,
   input   [7:0] RA_CCR_WR_DATA_I,
   output  [7:0] RA_CCR_RD_DATA_O,
                      
   // Outputs
   output  [4:0] CCR_FLAGS_O,
+  output        CCR_F_NXT_O,
+  output        CCR_I_NXT_O,
+  output        NMI_MSK_NXT_O,
   output reg    MICRO_SEQ_COND_O
                                   
 );
@@ -87,13 +92,17 @@ module turbo9_ccr // Down on the corner, out in the street.
 localparam  OP_oooooooo = 4'h0;
 localparam  OP_oooooXoo = 4'h1;
 localparam  OP_ooooXXXX = 4'h2;
-localparam  OP_oooooXoX = 4'h3;
-localparam  OP_ooooXXXo = 4'h4;
-localparam  OP_ooXoXXXX = 4'h5;
-localparam  OP_ooooXXoX = 4'h6;
-localparam  OP_1ooooooo = 4'h7;
-localparam  OP_o1o1oooo = 4'h8;
-localparam  OP_XXXXXXXX = 4'h9;
+localparam  OP_ooooXXXo = 4'h3;
+localparam  OP_ooXoXXXX = 4'h4;
+localparam  OP_ooooXXoX = 4'h5;
+localparam  OP_Xooooooo = 4'h6;
+localparam  OP_oXoXoooo = 4'h7;
+localparam  OP_XXXXXXXX = 4'h8; // CCR_OP_I[3] is one hot decoded
+
+localparam  IF_11o1oooo = 2'h0; 
+localparam  IF_1oo1oooo = 2'h1;
+localparam  IF_01o1oooo = 2'h2;
+localparam  IF_1ooooooo = 2'h3;
 
 //////////////////////////////////////// MICRO_SEQ_COND_SEL_I defines
 //
@@ -137,14 +146,16 @@ wire    alu_n;       // Negative
 wire    alu_h;       // Half Carry
 wire    masked_h;    // Half Carry masked for 16bit operations
                     
-reg     c_reg;       // Carry
-reg     v_reg;       // Overflow
-reg     z_reg;       // Zero
-reg     n_reg;       // Negative
-reg     i_reg;       // IRQ Interrupt Mask
-reg     h_reg;       // Half Carry
-reg     f_reg;       // Fast Interrupt Mask
-reg     e_reg;       // Entire State on Stack
+reg     c_reg, c_nxt;       // Carry
+reg     v_reg, v_nxt;       // Overflow
+reg     z_reg, z_nxt;       // Zero
+reg     n_reg, n_nxt;       // Negative
+reg     i_reg, i_nxt;       // IRQ Interrupt Mask
+reg     h_reg, h_nxt;       // Half Carry
+reg     f_reg, f_nxt;       // Fast Interrupt Mask
+reg     e_reg, e_nxt;       // Entire State on Stack
+reg     nmi_msk_reg;        // NMI Mask (not in CC, not stacked)
+wire    nmi_msk_nxt;
                    
 //
 ////////////////////////////////////////
@@ -168,6 +179,164 @@ assign masked_h = DATA_WIDTH_I ? alu_h : h_reg; // masked for 16bit operations
 //
 ////////////////////////////////////////
 
+//////////////////////////////////////// Condition Code Register Logic
+//
+always @* begin
+
+  // Defaults
+  c_nxt =  c_reg;
+  v_nxt =  v_reg;
+  z_nxt =  z_reg;
+  n_nxt =  n_reg;
+  i_nxt =  i_reg;
+  h_nxt =  h_reg;
+  f_nxt =  f_reg;
+  e_nxt =  e_reg;
+
+  if (CCR_OP_I[3] & RA_CCR_WR_EN_I) begin // OP_XXXXXXXX one hot  FIXME: push this logic into the decode stage
+    c_nxt =  RA_CCR_WR_DATA_I[0];
+    v_nxt =  RA_CCR_WR_DATA_I[1];
+    z_nxt =  RA_CCR_WR_DATA_I[2];
+    n_nxt =  RA_CCR_WR_DATA_I[3];
+    i_nxt =  RA_CCR_WR_DATA_I[4];
+    h_nxt =  RA_CCR_WR_DATA_I[5];
+    f_nxt =  RA_CCR_WR_DATA_I[6];
+    e_nxt =  RA_CCR_WR_DATA_I[7];
+  end else begin 
+    //unique case (CCR_OP_I) // TODO: optimize logic
+    case ({1'b0, CCR_OP_I[2:0]})
+      OP_oooooooo : begin
+        // c_nxt =  alu_c;
+        // v_nxt =  alu_v;
+        // z_nxt =  alu_z;
+        // n_nxt =  alu_n;
+        // i_nxt =  1'b0;
+        // h_nxt =  masked_h;
+        // f_nxt =  1'b0;
+        // e_nxt =  1'b0;
+      end
+      OP_oooooXoo : begin
+        // c_nxt =  alu_c;
+        // v_nxt =  alu_v;
+        z_nxt =  alu_z;
+        // n_nxt =  alu_n;
+        // i_nxt =  1'b0;
+        // h_nxt =  masked_h;
+        // f_nxt =  1'b0;
+        // e_nxt =  1'b0;
+      end
+      OP_ooooXXXX : begin
+        c_nxt =  alu_c;
+        v_nxt =  alu_v;
+        z_nxt =  alu_z;
+        n_nxt =  alu_n;
+        // i_nxt =  1'b0;
+        // h_nxt =  masked_h;
+        // f_nxt =  1'b0;
+        // e_nxt =  1'b0;
+      end
+      OP_ooooXXXo : begin
+        // c_nxt =  alu_c;
+        v_nxt =  alu_v;
+        z_nxt =  alu_z;
+        n_nxt =  alu_n;
+        // i_nxt =  1'b0;
+        // h_nxt =  masked_h;
+        // f_nxt =  1'b0;
+        // e_nxt =  1'b0;
+      end
+      OP_ooXoXXXX : begin
+        c_nxt =  alu_c;
+        v_nxt =  alu_v;
+        z_nxt =  alu_z;
+        n_nxt =  alu_n;
+        // i_nxt =  1'b0;
+        h_nxt = masked_h;
+        // f_nxt =  1'b0;
+        // e_nxt =  1'b0;
+      end
+      OP_ooooXXoX : begin
+        c_nxt =  alu_c;
+        // v_nxt =  alu_v;
+        z_nxt =  alu_z;
+        n_nxt =  alu_n;
+        // i_nxt =  1'b0;
+        // h_nxt =  masked_h;
+        // f_nxt =  1'b0;
+        // e_nxt =  1'b0;
+      end
+      OP_Xooooooo : begin
+        case (INTERRUPT_FLAGS_I)
+          IF_11o1oooo : begin
+            // i_nxt =  1'b0;
+            // h_nxt =  masked_h;
+            // f_nxt =  1'b0;
+            e_nxt =  1'b1;
+          end
+          IF_1oo1oooo : begin
+            // i_nxt =  1'b0;
+            // h_nxt =  masked_h;
+            // f_nxt =  1'b0;
+            e_nxt =  1'b1;
+          end
+          IF_01o1oooo : begin
+            // i_nxt =  1'b0;
+            // h_nxt =  masked_h;
+            // f_nxt =  1'b0;
+            e_nxt =  1'b0;
+          end
+          default : begin // IF_1ooooooo : begin
+            // i_nxt =  1'b0;
+            // h_nxt =  masked_h;
+            // f_nxt =  1'b0;
+            e_nxt =  1'b1;
+          end
+        endcase
+      end
+      default : begin // OP_oXoXoooo : begin
+        case (INTERRUPT_FLAGS_I)
+          IF_11o1oooo : begin
+            i_nxt =  1'b1;
+            // h_nxt =  masked_h;
+            f_nxt =  1'b1;
+            // e_nxt =  1'b1;
+          end
+          IF_1oo1oooo : begin
+            i_nxt =  1'b1;
+            // h_nxt =  masked_h;
+            // f_nxt =  1'b1;
+            // e_nxt =  1'b1;
+          end
+          IF_01o1oooo : begin
+            i_nxt =  1'b1;
+            // h_nxt =  masked_h;
+            f_nxt =  1'b1;
+            // e_nxt =  1'b0;
+          end
+          default : begin // IF_1ooooooo : begin
+            // i_nxt =  1'b1;
+            // h_nxt =  masked_h;
+            // f_nxt =  1'b1;
+            // e_nxt =  1'b1;
+          end
+        endcase
+      end
+    endcase
+  end
+end
+//
+////////////////////////////////////////
+
+
+//////////////////////////////////////// NMI Mask
+//
+// Same polarity as I/F (1 = masked). Set by reset, cleared by the first
+// write to S, never set again.
+assign nmi_msk_nxt = nmi_msk_reg & ~RA_S_WR_EN_I;
+//
+////////////////////////////////////////
+
+
 //////////////////////////////////////// Condition Code Register
 //
 `ifdef TURBO9_RTL_SYNC_RESET
@@ -186,6 +355,7 @@ always @(posedge CLK_I, posedge RST_I) begin
     // h_reg <=  1'b0;        // INFO: RESET_NO
     f_reg <=  1'b1;           // INFO: RESET_YES 1 -> CCR(F)
     // e_reg <=  1'b0;        // INFO: RESET_NO
+    nmi_msk_reg <=  1'b1;     // INFO: RESET_YES 1 -> NMI masked
 `else
     c_reg <=  1'b0;
     v_reg <=  1'b0;
@@ -195,115 +365,20 @@ always @(posedge CLK_I, posedge RST_I) begin
     h_reg <=  1'b0;
     f_reg <=  1'b1;
     e_reg <=  1'b0;
+    nmi_msk_reg <=  1'b1;
 `endif
     //
   end else begin
     if (STALL_MICROCYCLE_I == 1'b0) begin
-      //unique case (CCR_OP_I) // TODO: optimize logic
-      case (CCR_OP_I)
-        OP_oooooooo : begin
-          // c_reg <=  alu_c;
-          // v_reg <=  alu_v;
-          // z_reg <=  alu_z;
-          // n_reg <=  alu_n;
-          // i_reg <=  1'b0;
-          // h_reg <=  masked_h;
-          // f_reg <=  1'b0;
-          // e_reg <=  1'b0;
-        end
-        OP_oooooXoo : begin
-          // c_reg <=  alu_c;
-          // v_reg <=  alu_v;
-          z_reg <=  alu_z;
-          // n_reg <=  alu_n;
-          // i_reg <=  1'b0;
-          // h_reg <=  masked_h;
-          // f_reg <=  1'b0;
-          // e_reg <=  1'b0;
-        end
-        OP_ooooXXXX : begin
-          c_reg <=  alu_c;
-          v_reg <=  alu_v;
-          z_reg <=  alu_z;
-          n_reg <=  alu_n;
-          // i_reg <=  1'b0;
-          // h_reg <=  masked_h;
-          // f_reg <=  1'b0;
-          // e_reg <=  1'b0;
-        end
-        OP_oooooXoX : begin
-          c_reg <=  alu_c;
-          //v_reg <=  alu_v;
-          z_reg <=  alu_z;
-          //n_reg <=  alu_n;
-          // i_reg <=  1'b0;
-          //h_reg <=  masked_h;
-          // f_reg <=  1'b0;
-          // e_reg <=  1'b0;
-        end
-        OP_ooooXXXo : begin
-          // c_reg <=  alu_c;
-          v_reg <=  alu_v;
-          z_reg <=  alu_z;
-          n_reg <=  alu_n;
-          // i_reg <=  1'b0;
-          // h_reg <=  masked_h;
-          // f_reg <=  1'b0;
-          // e_reg <=  1'b0;
-        end
-        OP_ooXoXXXX : begin
-          c_reg <=  alu_c;
-          v_reg <=  alu_v;
-          z_reg <=  alu_z;
-          n_reg <=  alu_n;
-          // i_reg <=  1'b0;
-          h_reg <= masked_h;
-          // f_reg <=  1'b0;
-          // e_reg <=  1'b0;
-        end
-        OP_ooooXXoX : begin
-          c_reg <=  alu_c;
-          // v_reg <=  alu_v;
-          z_reg <=  alu_z;
-          n_reg <=  alu_n;
-          // i_reg <=  1'b0;
-          // h_reg <=  masked_h;
-          // f_reg <=  1'b0;
-          // e_reg <=  1'b0;
-        end
-        OP_1ooooooo : begin
-          // c_reg <=  alu_c;
-          // v_reg <=  alu_v;
-          // z_reg <=  alu_z;
-          // n_reg <=  alu_n;
-          // i_reg <=  1'b0;
-          // h_reg <=  masked_h;
-          // f_reg <=  1'b0;
-          e_reg <=  1'b1;
-        end
-        OP_o1o1oooo : begin
-          // c_reg <=  alu_c;
-          // v_reg <=  alu_v;
-          // z_reg <=  alu_z;
-          // n_reg <=  alu_n;
-          i_reg <=  1'b1;
-          // h_reg <=  masked_h;
-          f_reg <=  1'b1;
-          // e_reg <=  1'b1;
-        end
-        OP_XXXXXXXX : begin // FIXME: push this logic into the decode stage
-          if (RA_CCR_WR_EN_I) begin
-              c_reg <=  RA_CCR_WR_DATA_I[0];
-              v_reg <=  RA_CCR_WR_DATA_I[1];
-              z_reg <=  RA_CCR_WR_DATA_I[2];
-              n_reg <=  RA_CCR_WR_DATA_I[3];
-              i_reg <=  RA_CCR_WR_DATA_I[4];
-              h_reg <=  RA_CCR_WR_DATA_I[5];
-              f_reg <=  RA_CCR_WR_DATA_I[6];
-              e_reg <=  RA_CCR_WR_DATA_I[7];
-          end 
-        end
-      endcase
+      c_reg <=  c_nxt;
+      v_reg <=  v_nxt;
+      z_reg <=  z_nxt;
+      n_reg <=  n_nxt;
+      i_reg <=  i_nxt;
+      h_reg <=  h_nxt;
+      f_reg <=  f_nxt;
+      e_reg <=  e_nxt;
+      nmi_msk_reg <=  nmi_msk_nxt;
     end
   end
 end
@@ -401,6 +476,10 @@ assign CCR_FLAGS_O[3] = n_reg;
 assign CCR_FLAGS_O[2] = z_reg;
 assign CCR_FLAGS_O[1] = v_reg;
 assign CCR_FLAGS_O[0] = c_reg;
+
+assign CCR_F_NXT_O = f_nxt;
+assign CCR_I_NXT_O = i_nxt;
+assign NMI_MSK_NXT_O = nmi_msk_nxt;
 
 /////////////////////////////////////////////////////////////////////////////
 

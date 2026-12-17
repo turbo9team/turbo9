@@ -108,19 +108,24 @@
   // 16 by 16 signed integer divide
   //
   // X = D / X
-  //     X input when div_by_0 or overflow
+  //     spec: unchanged when div_by_0, undefined on overflow
+  //     Turbo9 behavior subject to change: X input on overflow
   //
   // D = remainder
-  //     D input when div_by_0 or overflow
+  //     spec: unchanged when div_by_0, undefined on overflow
+  //     Turbo9 behavior subject to change: D input on overflow
   //
   // N = MSB of quotient
-  //     MSB of X input when div_by_0 or overflow (HC12 undefined)
+  //     spec: undefined when div_by_0 or overflow
+  //     Turbo9 behavior subject to change: MSB of X input
   //
   // Z = 1 if quotient = 0x0000
-  //     1 if X input = 0x0000, when div_by_0 or overflow (HC12 undefined)
+  //     spec: undefined when div_by_0 or overflow
+  //     Turbo9 behavior subject to change: 1 if X input = 0x0000
   //
   // V = 1 on overflow, which only happens for 0x8000 / 0xFFFF = +32768
-  //     1 when div_by_0 (HC12 undefined)
+  //     spec: undefined when div_by_0
+  //     Turbo9 behavior subject to change: 1
   //
   // C = 1 if divisor = 0x0000
 
@@ -136,13 +141,16 @@
   //     D input when div_by_0 or overflow
   //
   // N = MSB of quotient
-  //     MSB of Y input when div_by_0 or overflow (HC12 undefined)
+  //     spec: undefined when div_by_0 or overflow
+  //     Turbo9 behavior subject to change: MSB of Y input
   //
   // Z = 1 if quotient = 0x0000
-  //     1 if Y input = 0x0000, when div_by_0 or overflow (HC12 undefined)
+  //     spec: undefined when div_by_0 or overflow
+  //     Turbo9 behavior subject to change: 1 if Y input = 0x0000
   //
   // V = 1 if quotient > 0x7FFF (+32767) or < 0x8000 (-32768)
-  //     1 when div_by_0 (HC12 undefined)
+  //     spec: undefined when div_by_0
+  //     Turbo9 behavior subject to change: 1
   //
   // C = 1 if divisor = 0x0000
   
@@ -158,13 +166,16 @@
   //     D input when div_by_0 or overflow
   //
   // N = MSB of quotient
-  //     MSB of Y input when div_by_0 or overflow (HC12 undefined)
+  //     spec: undefined when div_by_0 or overflow
+  //     Turbo9 behavior subject to change: MSB of Y input
   //
   // Z = 1 if quotient = 0x0000
-  //     1 if Y input = 0x0000, when div_by_0 or overflow (HC12 undefined)
+  //     spec: undefined when div_by_0 or overflow
+  //     Turbo9 behavior subject to change: 1 if Y input = 0x0000
   //
   // V = 1 if quotient > 0xFFFF
-  //     1 when div_by_0 (HC12 undefined)
+  //     spec: undefined when div_by_0
+  //     Turbo9 behavior subject to change: 1
   //
   // C = 1 if divisor = 0x0000
   
@@ -177,12 +188,12 @@
   //     0xFFFF when div_by_0
   //
   // D = remainder
-  //     D input when div_by_0 (HC12 undefined)
+  //     spec: undefined when div_by_0
+  //     Turbo9 behavior subject to change: D input
   //
   // N = unaffected
   //
-  // Z = 1 if quotient = 0x0000
-  //     0 when div_by_0
+  // Z = 1 if quotient = 0x0000 (0 when div_by_0)
   //
   // V = 0
   //
@@ -198,12 +209,12 @@
   //     0xFFFF when div_by_0 or overflow
   //
   // D = remainder
-  //     D input when div_by_0 or overflow (HC12 undefined)
+  //     spec: undefined when div_by_0 or overflow
+  //     Turbo9 behavior subject to change: D input
   //
   // N = unaffected
   //
-  // Z = 1 if quotient = 0x0000
-  //     0 when div_by_0 or overflow
+  // Z = 1 if quotient = 0x0000 (0 when div_by_0 or overflow)
   //
   // V = 1 if X <= D (overflow)
   //

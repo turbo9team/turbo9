@@ -31,15 +31,14 @@ operations off the critical timing path.
 
 ## Instructions
 
-Every instruction lists all four of N, Z, V and C. Where the HC11/HC12
-leaves a result undefined, this spec does too. Software must not rely on
-those values. Each such instruction then lists what the Turbo9 does today
-under "Turbo9 behavior subject to change".
+Every instruction lists its results and all four of N, Z, V and C. Where
+the HC11/HC12 leaves a result undefined, the spec line says so and
+software must not rely on it. The line under it gives what the Turbo9
+does today, which may change.
 
 ### MUL: 8 by 8 unsigned multiply
 
-    D = A * B
-
+- D = A * B
 - N = unaffected
 - Z = 1 if the product is $0000
 - V = unaffected
@@ -47,8 +46,7 @@ under "Turbo9 behavior subject to change".
 
 ### EMUL: 16 by 16 unsigned multiply
 
-    Y:D = D * Y
-
+- Y:D = D * Y
 - N = MSB of the product (Y bit 15)
 - Z = 1 if the product is $0000_0000
 - V = unaffected
@@ -56,8 +54,7 @@ under "Turbo9 behavior subject to change".
 
 ### EMULS: 16 by 16 signed multiply
 
-    Y:D = D * Y    (two's complement)
-
+- Y:D = D * Y (two's complement)
 - N = MSB of the product (Y bit 15)
 - Z = 1 if the product is $0000_0000
 - V = unaffected
@@ -65,84 +62,74 @@ under "Turbo9 behavior subject to change".
 
 ### IDIV: 16 by 16 unsigned integer divide
 
-    X = D / X
-    D = remainder
-
-On divide-by-zero, X = $FFFF and D is undefined.
-
+- X = D / X ($FFFF on divide-by-zero)
+- D = remainder
+  - spec: undefined on divide-by-zero
+  - Turbo9 behavior subject to change: D input
 - N = unaffected
-- Z = 1 if the quotient is $0000 (so 0 on divide-by-zero)
+- Z = 1 if the quotient is $0000 (0 on divide-by-zero)
 - V = 0
 - C = 1 if the divisor is $0000
 
-Turbo9 behavior subject to change: on divide-by-zero, D is unchanged.
-
 ### FDIV: 16 by 16 unsigned fractional divide
 
-    X = D / X    (0.16 = 0.16 / 16.0)
-    D = remainder
-
-On divide-by-zero or overflow, X = $FFFF and D is undefined.
-
+- X = D / X, 0.16 = 0.16 / 16.0 ($FFFF on divide-by-zero or overflow)
+- D = remainder
+  - spec: undefined on divide-by-zero or overflow
+  - Turbo9 behavior subject to change: D input
 - N = unaffected
-- Z = 1 if the quotient is $0000 (so 0 on divide-by-zero or overflow)
+- Z = 1 if the quotient is $0000 (0 on divide-by-zero or overflow)
 - V = 1 if X <= D (overflow: the quotient would not fit in 0.16)
 - C = 1 if the divisor is $0000
 
-Turbo9 behavior subject to change: on divide-by-zero or overflow, D is
-unchanged.
-
 ### EDIV: 32 by 16 unsigned integer divide
 
-    Y = Y:D / X
-    D = remainder
-
-On divide-by-zero or overflow, Y and D are unchanged.
-
-- N = MSB of the quotient; undefined on divide-by-zero or overflow
-- Z = 1 if the quotient is $0000; undefined on divide-by-zero or
-  overflow
-- V = 1 if the quotient is greater than $FFFF; undefined on
-  divide-by-zero
+- Y = Y:D / X (unchanged on divide-by-zero or overflow)
+- D = remainder (unchanged on divide-by-zero or overflow)
+- N = MSB of the quotient
+  - spec: undefined on divide-by-zero or overflow
+  - Turbo9 behavior subject to change: MSB of the Y input
+- Z = 1 if the quotient is $0000
+  - spec: undefined on divide-by-zero or overflow
+  - Turbo9 behavior subject to change: 1 if the Y input is $0000
+- V = 1 if the quotient is greater than $FFFF
+  - spec: undefined on divide-by-zero
+  - Turbo9 behavior subject to change: 1
 - C = 1 if the divisor is $0000
-
-Turbo9 behavior subject to change: on divide-by-zero or overflow, N and
-Z reflect the Y input. V = 1 on divide-by-zero.
 
 ### EDIVS: 32 by 16 signed integer divide
 
-    Y = Y:D / X    (two's complement)
-    D = remainder  (sign of the dividend)
-
-On divide-by-zero or overflow, Y and D are unchanged.
-
-- N = MSB of the quotient; undefined on divide-by-zero or overflow
-- Z = 1 if the quotient is $0000; undefined on divide-by-zero or
-  overflow
-- V = 1 if the quotient is outside -32768 to +32767; undefined on
-  divide-by-zero
+- Y = Y:D / X, two's complement (unchanged on divide-by-zero or overflow)
+- D = remainder, sign of the dividend (unchanged on divide-by-zero or overflow)
+- N = MSB of the quotient
+  - spec: undefined on divide-by-zero or overflow
+  - Turbo9 behavior subject to change: MSB of the Y input
+- Z = 1 if the quotient is $0000
+  - spec: undefined on divide-by-zero or overflow
+  - Turbo9 behavior subject to change: 1 if the Y input is $0000
+- V = 1 if the quotient is outside -32768 to +32767
+  - spec: undefined on divide-by-zero
+  - Turbo9 behavior subject to change: 1
 - C = 1 if the divisor is $0000
-
-Turbo9 behavior subject to change: on divide-by-zero or overflow, N and
-Z reflect the Y input. V = 1 on divide-by-zero.
 
 ### IDIVS: 16 by 16 signed integer divide
 
-    X = D / X      (two's complement)
-    D = remainder  (sign of the dividend)
-
-On divide-by-zero, X and D are unchanged. After overflow, X and D are
-undefined.
-
-- N = MSB of the quotient; undefined on divide-by-zero or overflow
-- Z = 1 if the quotient is $0000; undefined on divide-by-zero or
-  overflow
-- V = 1 on overflow, which only happens for $8000 / $FFFF = +32768;
-  undefined on divide-by-zero
+- X = D / X (two's complement)
+  - spec: unchanged on divide-by-zero, undefined on overflow
+  - Turbo9 behavior subject to change: X input on overflow
+- D = remainder (sign of the dividend)
+  - spec: unchanged on divide-by-zero, undefined on overflow
+  - Turbo9 behavior subject to change: D input on overflow
+- N = MSB of the quotient
+  - spec: undefined on divide-by-zero or overflow
+  - Turbo9 behavior subject to change: MSB of the X input
+- Z = 1 if the quotient is $0000
+  - spec: undefined on divide-by-zero or overflow
+  - Turbo9 behavior subject to change: 1 if the X input is $0000
+- V = 1 on overflow, which only happens for $8000 / $FFFF = +32768
+  - spec: undefined on divide-by-zero
+  - Turbo9 behavior subject to change: 1
 - C = 1 if the divisor is $0000
-
-Turbo9 behavior subject to change: on divide-by-zero or overflow, X and
-D are unchanged, N and Z reflect the X input, and V = 1.
 
 ## Timing
 

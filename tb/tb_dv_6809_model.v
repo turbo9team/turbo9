@@ -460,16 +460,16 @@ module tb_dv_6809_model
             //     D input when div_by_0 or overflow
             //
             // N = MSB of quotient
-            //     spec: undefined when div_by_0 or overflow
-            //     Turbo9 behavior subject to change: MSB of Y input
+            //     Turbo9/HC12 Spec: undefined when div_by_0 or overflow
+            //     Turbo9 Behavior: MSB of Y input (subject to change)
             //
             // Z = 1 if quotient = 0x0000
-            //     spec: undefined when div_by_0 or overflow
-            //     Turbo9 behavior subject to change: 1 if Y input = 0x0000
+            //     Turbo9/HC12 Spec: undefined when div_by_0 or overflow
+            //     Turbo9 Behavior: 1 if Y input = 0x0000 (subject to change)
             //
             // V = 1 if quotient > 0x7FFF (+32767) or < 0x8000 (-32768)
-            //     spec: undefined when div_by_0
-            //     Turbo9 behavior subject to change: 1
+            //     Turbo9/HC12 Spec: undefined when div_by_0
+            //     Turbo9 Behavior: 1 (subject to change)
             //
             // C = 1 if divisor = 0x0000
             //
@@ -496,24 +496,24 @@ module tb_dv_6809_model
             // 16 by 16 signed integer divide
             //
             // X = D / X
-            //     spec: unchanged when div_by_0, undefined on overflow
-            //     Turbo9 behavior subject to change: X input on overflow
+            //     Turbo9/HC12 Spec: div_by_0 unchanged, overflow undefined
+            //     Turbo9 Behavior: X input on overflow (subject to change)
             //
             // D = remainder
-            //     spec: unchanged when div_by_0, undefined on overflow
-            //     Turbo9 behavior subject to change: D input on overflow
+            //     Turbo9/HC12 Spec: div_by_0 unchanged, overflow undefined
+            //     Turbo9 Behavior: D input on overflow (subject to change)
             //
             // N = MSB of quotient
-            //     spec: undefined when div_by_0 or overflow
-            //     Turbo9 behavior subject to change: MSB of X input
+            //     Turbo9/HC12 Spec: undefined when div_by_0 or overflow
+            //     Turbo9 Behavior: MSB of X input (subject to change)
             //
             // Z = 1 if quotient = 0x0000
-            //     spec: undefined when div_by_0 or overflow
-            //     Turbo9 behavior subject to change: 1 if X input = 0x0000
+            //     Turbo9/HC12 Spec: undefined when div_by_0 or overflow
+            //     Turbo9 Behavior: 1 if X input = 0x0000 (subject to change)
             //
             // V = 1 on overflow, which only happens for 0x8000 / 0xFFFF = +32768
-            //     spec: undefined when div_by_0
-            //     Turbo9 behavior subject to change: 1
+            //     Turbo9/HC12 Spec: undefined when div_by_0
+            //     Turbo9 Behavior: 1 (subject to change)
             //
             // C = 1 if divisor = 0x0000
             //
@@ -546,16 +546,16 @@ module tb_dv_6809_model
             //     D input when div_by_0 or overflow
             //
             // N = MSB of quotient
-            //     spec: undefined when div_by_0 or overflow
-            //     Turbo9 behavior subject to change: MSB of Y input
+            //     Turbo9/HC12 Spec: undefined when div_by_0 or overflow
+            //     Turbo9 Behavior: MSB of Y input (subject to change)
             //
             // Z = 1 if quotient = 0x0000
-            //     spec: undefined when div_by_0 or overflow
-            //     Turbo9 behavior subject to change: 1 if Y input = 0x0000
+            //     Turbo9/HC12 Spec: undefined when div_by_0 or overflow
+            //     Turbo9 Behavior: 1 if Y input = 0x0000 (subject to change)
             //
             // V = 1 if quotient > 0xFFFF
-            //     spec: undefined when div_by_0
-            //     Turbo9 behavior subject to change: 1
+            //     Turbo9/HC12 Spec: undefined when div_by_0
+            //     Turbo9 Behavior: 1 (subject to change)
             //
             // C = 1 if divisor = 0x0000
             //
@@ -592,8 +592,8 @@ module tb_dv_6809_model
             //     0xFFFF when div_by_0 or overflow
             //
             // D = remainder
-            //     spec: undefined when div_by_0 or overflow
-            //     Turbo9 behavior subject to change: D input
+            //     Turbo9/HC12 Spec: undefined when div_by_0 or overflow
+            //     Turbo9 Behavior: D input (subject to change)
             //
             // N = unaffected
             //
@@ -905,8 +905,8 @@ module tb_dv_6809_model
         //     0xFFFF when div_by_0
         //
         // D = remainder
-        //     spec: undefined when div_by_0
-        //     Turbo9 behavior subject to change: D input
+        //     Turbo9/HC12 Spec: undefined when div_by_0
+        //     Turbo9 Behavior: D input (subject to change)
         //
         // N = unaffected
         //

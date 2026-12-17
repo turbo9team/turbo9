@@ -465,8 +465,8 @@ module tb_dv_6809_model
             // Z = 1 if quotient = 0x0000
             //     1 if unchanged Y = 0x0000, when div_by_0 or overflow (HC12 undefined)
             //
-            // V = 1 if quotient > 0x7FFF (+32767) or 0x8000 (-32768)
-            //     0 when div_by_0 (HC12 undefined)
+            // V = 1 if quotient > 0x7FFF (+32767) or < 0x8000 (-32768)
+            //     1 when div_by_0 (HC12 undefined)
             //
             // C = 1 if divisor = 0x0000
             //
@@ -479,7 +479,7 @@ module tb_dv_6809_model
               `cc_c = (data32_b == 32'h0000);
               `cc_v = ($signed(data32_y) > 32767) | ($signed(data32_y) < -32768) | `cc_c;
               //
-              if (~(`cc_c || `cc_v)) begin // if div-by-zero or overflow
+              if (~(`cc_c || `cc_v)) begin // if no div-by-zero or overflow
                 `y = data32_y[15:0];
                 data32_y = $signed(data32_a) % $signed(data32_b);
                 `d = data32_y[15:0];
@@ -504,7 +504,7 @@ module tb_dv_6809_model
             // Z = 1 if quotient = 0x0000
             //     1 if unchanged X = 0x0000, when div_by_0 or overflow (HC12 undefined)
             //
-            // V = 1 if quotient > 0x7FFF (+32767) or 0x8000 (-32768)
+            // V = 1 on overflow, which only happens for 0x8000 / 0xFFFF = +32768
             //     1 when div_by_0 (HC12 undefined)
             //
             // C = 1 if divisor = 0x0000
@@ -518,7 +518,7 @@ module tb_dv_6809_model
               `cc_c = (data32_b == 32'h0000);
               `cc_v = (($signed(data32_y) > 32767) | ($signed(data32_y) < -32768) | `cc_c);
               //
-              if (~(`cc_c || `cc_v)) begin // if div-by-zero or overflow
+              if (~(`cc_c || `cc_v)) begin // if no div-by-zero or overflow
                 `x = data32_y[15:0];
                 data32_y = $signed(data32_a) % $signed(data32_b);
                 `d = data32_y[15:0];
@@ -578,15 +578,15 @@ module tb_dv_6809_model
             // 0.16 = 0.16 / 16.0
             //
             // X = D / X 
-            //     0xFFFF when div_by_0
+            //     0xFFFF when div_by_0 or overflow
             //
             // D = remainder
-            //     D input when div_by_0 (HC12 undefined)
+            //     D input when div_by_0 or overflow (HC12 undefined)
             //
             // Z = 1 if quotient = 0x0000
-            //     0 when div_by_0
+            //     0 when div_by_0 or overflow
             //
-            // V = 1 if X <= D
+            // V = 1 if X <= D (overflow)
             //
             // C = 1 if divisor = 0x0000
             //

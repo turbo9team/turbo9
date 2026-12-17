@@ -95,12 +95,12 @@
   //     D input when div_by_0 or overflow
   //
   // N = MSB of quotient
-  //     MSB of Y input when div_by_0 or overflow (HC12 undefined)
+  //     MSB of X input when div_by_0 or overflow (HC12 undefined)
   //
   // Z = 1 if quotient = 0x0000
-  //     1 if Y input  = 0x0000, when div_by_0 or overflow (HC12 undefined)
+  //     1 if X input  = 0x0000, when div_by_0 or overflow (HC12 undefined)
   //
-  // V = 1 if quotient > 0x7FFF (+32767) or 0x8000 (-32768)
+  // V = 1 on overflow, which only happens for 0x8000 / 0xFFFF = +32768
   //     1 when div_by_0 (HC12 undefined)
   //
   // C = 1 if divisor = 0x0000
@@ -152,15 +152,15 @@
   // 0.16 = 0.16 / 16.0
   //
   // X = D / X 
-  //     0xFFFF when div_by_0
+  //     0xFFFF when div_by_0 or overflow
   //
   // D = remainder
-  //     D input when div_by_0 (HC12 undefined)
+  //     D input when div_by_0 or overflow (HC12 undefined)
   //
   // Z = 1 if quotient = 0x0000
-  //     0 when div_by_0
+  //     0 when div_by_0 or overflow
   //
-  // V = 1 if X <= D
+  // V = 1 if X <= D (overflow)
   //
   // C = 1 if divisor = 0x0000
  

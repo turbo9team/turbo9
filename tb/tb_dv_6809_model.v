@@ -451,19 +451,19 @@ module tb_dv_6809_model
 
             ///////////////////////////////////////////// EDIVS
             //
-            // 32 by 16 signed integer divide 
+            // 32 by 16 signed integer divide
             //
             // Y = Y:D / X
-            //     Y unchanged when div_by_0 or overflow
+            //     Y input when div_by_0 or overflow
             //
             // D = remainder
-            //     D unchanged when div_by_0 or overflow
+            //     D input when div_by_0 or overflow
             //
             // N = MSB of quotient
-            //     MSB of unchanged Y when div_by_0 or overflow (HC12 undefined)
+            //     MSB of Y input when div_by_0 or overflow (HC12 undefined)
             //
             // Z = 1 if quotient = 0x0000
-            //     1 if unchanged Y = 0x0000, when div_by_0 or overflow (HC12 undefined)
+            //     1 if Y input = 0x0000, when div_by_0 or overflow (HC12 undefined)
             //
             // V = 1 if quotient > 0x7FFF (+32767) or < 0x8000 (-32768)
             //     1 when div_by_0 (HC12 undefined)
@@ -490,19 +490,19 @@ module tb_dv_6809_model
 
             ///////////////////////////////////////////// IDIVS
             //
-            // 16 by 16 signed integer divide 
+            // 16 by 16 signed integer divide
             //
             // X = D / X
-            //     X unchanged when div_by_0 or overflow
+            //     X input when div_by_0 or overflow
             //
             // D = remainder
-            //     D unchanged when div_by_0 or overflow
+            //     D input when div_by_0 or overflow
             //
             // N = MSB of quotient
-            //     MSB of unchanged X when div_by_0 or overflow (HC12 undefined)
+            //     MSB of X input when div_by_0 or overflow (HC12 undefined)
             //
             // Z = 1 if quotient = 0x0000
-            //     1 if unchanged X = 0x0000, when div_by_0 or overflow (HC12 undefined)
+            //     1 if X input = 0x0000, when div_by_0 or overflow (HC12 undefined)
             //
             // V = 1 on overflow, which only happens for 0x8000 / 0xFFFF = +32768
             //     1 when div_by_0 (HC12 undefined)
@@ -529,7 +529,7 @@ module tb_dv_6809_model
   
             ///////////////////////////////////////////// EDIV
             //
-            // 32 by 16 unsigned integer divide 
+            // 32 by 16 unsigned integer divide
             //
             // Y = Y:D / X
             //     Y input when div_by_0 or overflow
@@ -541,7 +541,7 @@ module tb_dv_6809_model
             //     MSB of Y input when div_by_0 or overflow (HC12 undefined)
             //
             // Z = 1 if quotient = 0x0000
-            //     1 if Y input  = 0x0000, when div_by_0 or overflow (HC12 undefined)
+            //     1 if Y input = 0x0000, when div_by_0 or overflow (HC12 undefined)
             //
             // V = 1 if quotient > 0xFFFF
             //     1 when div_by_0 (HC12 undefined)
@@ -577,11 +577,13 @@ module tb_dv_6809_model
             // 16 by 16 unsigned fractional divide
             // 0.16 = 0.16 / 16.0
             //
-            // X = D / X 
+            // X = D / X
             //     0xFFFF when div_by_0 or overflow
             //
             // D = remainder
             //     D input when div_by_0 or overflow (HC12 undefined)
+            //
+            // N = unaffected
             //
             // Z = 1 if quotient = 0x0000
             //     0 when div_by_0 or overflow
@@ -815,11 +817,13 @@ module tb_dv_6809_model
         //
         // Y:D = D * Y
         //
-        // N   = MSB of product
-        //    
-        // Z   = 1 if product = 0x0000_0000
-        //    
-        // C   = bit 15 of product
+        // N = MSB of product
+        //
+        // Z = 1 if product = 0x0000_0000
+        //
+        // V = unaffected
+        //
+        // C = bit 15 of product
         //
         8'h14 : // EMUL (inh)
         begin 
@@ -842,11 +846,13 @@ module tb_dv_6809_model
         //
         // Y:D = D * Y
         //
-        // N   = MSB of product
-        //    
-        // Z   = 1 if product = 0x0000_0000
-        //    
-        // C   = bit 15 of product
+        // N = MSB of product
+        //
+        // Z = 1 if product = 0x0000_0000
+        //
+        // V = unaffected
+        //
+        // C = bit 15 of product
         //
         8'h15 : // EMULS (inh)
         begin 
@@ -889,6 +895,8 @@ module tb_dv_6809_model
         //
         // D = remainder
         //     D input when div_by_0 (HC12 undefined)
+        //
+        // N = unaffected
         //
         // Z = 1 if quotient = 0x0000
         //     0 when div_by_0
@@ -1139,6 +1147,19 @@ module tb_dv_6809_model
         end
 
         ///////////////////////////////////////////// MUL
+        //
+        // 8 by 8 unsigned multiply
+        //
+        // D = A * B
+        //
+        // N = unaffected
+        //
+        // Z = 1 if product = 0x0000
+        //
+        // V = unaffected
+        //
+        // C = bit 7 of product (B bit 7)
+        //
         8'h3D : // MUL (inh)
         begin 
           bus_cycles += 11;

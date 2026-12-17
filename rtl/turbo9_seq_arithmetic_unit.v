@@ -60,17 +60,34 @@
 //////////////////////////////////////////////////////////////////////////////
 
   
+  ///////////////////////////////////////////// MUL
+  //
+  // 8 by 8 unsigned multiply
+  //
+  // D = A * B
+  //
+  // N = unaffected
+  //
+  // Z = 1 if product = 0x0000
+  //
+  // V = unaffected
+  //
+  // C = bit 7 of product (B bit 7)
+
+
   ///////////////////////////////////////////// EMUL
   //
   // 16 by 16 unsigned integer multiply
   //
   // Y:D = D * Y
   //
-  // N   = MSB of product
-  //    
-  // Z   = 1 if product = 0x0000_0000
-  //    
-  // C   = bit 15 of product
+  // N = MSB of product
+  //
+  // Z = 1 if product = 0x0000_0000
+  //
+  // V = unaffected
+  //
+  // C = bit 15 of product
 
   ///////////////////////////////////////////// EMULS
   //
@@ -78,15 +95,17 @@
   //
   // Y:D = D * Y
   //
-  // N   = MSB of product
-  //    
-  // Z   = 1 if product = 0x0000_0000
-  //    
-  // C   = bit 15 of product
+  // N = MSB of product
+  //
+  // Z = 1 if product = 0x0000_0000
+  //
+  // V = unaffected
+  //
+  // C = bit 15 of product
 
   ///////////////////////////////////////////// IDIVS
   //
-  // 16 by 16 signed integer divide 
+  // 16 by 16 signed integer divide
   //
   // X = D / X
   //     X input when div_by_0 or overflow
@@ -98,17 +117,17 @@
   //     MSB of X input when div_by_0 or overflow (HC12 undefined)
   //
   // Z = 1 if quotient = 0x0000
-  //     1 if X input  = 0x0000, when div_by_0 or overflow (HC12 undefined)
+  //     1 if X input = 0x0000, when div_by_0 or overflow (HC12 undefined)
   //
   // V = 1 on overflow, which only happens for 0x8000 / 0xFFFF = +32768
   //     1 when div_by_0 (HC12 undefined)
   //
   // C = 1 if divisor = 0x0000
-  
 
-  ///////////////////////////////////////////// EDIV
+
+  ///////////////////////////////////////////// EDIVS
   //
-  // 32 by 16 unsigned integer divide 
+  // 32 by 16 signed integer divide
   //
   // Y = Y:D / X
   //     Y input when div_by_0 or overflow
@@ -120,7 +139,29 @@
   //     MSB of Y input when div_by_0 or overflow (HC12 undefined)
   //
   // Z = 1 if quotient = 0x0000
-  //     1 if Y input  = 0x0000, when div_by_0 or overflow (HC12 undefined)
+  //     1 if Y input = 0x0000, when div_by_0 or overflow (HC12 undefined)
+  //
+  // V = 1 if quotient > 0x7FFF (+32767) or < 0x8000 (-32768)
+  //     1 when div_by_0 (HC12 undefined)
+  //
+  // C = 1 if divisor = 0x0000
+  
+
+  ///////////////////////////////////////////// EDIV
+  //
+  // 32 by 16 unsigned integer divide
+  //
+  // Y = Y:D / X
+  //     Y input when div_by_0 or overflow
+  //
+  // D = remainder
+  //     D input when div_by_0 or overflow
+  //
+  // N = MSB of quotient
+  //     MSB of Y input when div_by_0 or overflow (HC12 undefined)
+  //
+  // Z = 1 if quotient = 0x0000
+  //     1 if Y input = 0x0000, when div_by_0 or overflow (HC12 undefined)
   //
   // V = 1 if quotient > 0xFFFF
   //     1 when div_by_0 (HC12 undefined)
@@ -138,6 +179,8 @@
   // D = remainder
   //     D input when div_by_0 (HC12 undefined)
   //
+  // N = unaffected
+  //
   // Z = 1 if quotient = 0x0000
   //     0 when div_by_0
   //
@@ -151,11 +194,13 @@
   // 16 by 16 unsigned fractional divide
   // 0.16 = 0.16 / 16.0
   //
-  // X = D / X 
+  // X = D / X
   //     0xFFFF when div_by_0 or overflow
   //
   // D = remainder
   //     D input when div_by_0 or overflow (HC12 undefined)
+  //
+  // N = unaffected
   //
   // Z = 1 if quotient = 0x0000
   //     0 when div_by_0 or overflow

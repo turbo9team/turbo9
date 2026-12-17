@@ -31,14 +31,18 @@ operations off the critical timing path.
 
 ## Instructions
 
+Every instruction lists all four of N, Z, V and C. "HC12 undefined"
+marks a case where the HC12 leaves the result undefined and the Turbo9
+defines it.
+
 ### MUL: 8 by 8 unsigned multiply
 
     D = A * B
 
+- N = unaffected
 - Z = 1 if the product is $0000
+- V = unaffected
 - C = bit 7 of the product (B bit 7), so B can be rounded into A
-
-N and V are unaffected (standard 6809 behavior).
 
 ### EMUL: 16 by 16 unsigned multiply
 
@@ -46,80 +50,87 @@ N and V are unaffected (standard 6809 behavior).
 
 - N = MSB of the product (Y bit 15)
 - Z = 1 if the product is $0000_0000
+- V = unaffected
 - C = bit 15 of the product (D bit 15)
-
-V is unaffected.
 
 ### EMULS: 16 by 16 signed multiply
 
     Y:D = D * Y    (two's complement)
 
-Flags are the same as EMUL.
+- N = MSB of the product (Y bit 15)
+- Z = 1 if the product is $0000_0000
+- V = unaffected
+- C = bit 15 of the product (D bit 15)
 
 ### IDIV: 16 by 16 unsigned integer divide
 
     X = D / X
     D = remainder
 
-- Z = 1 if the quotient is $0000
+On divide-by-zero: X = $FFFF, D is unchanged (HC12 undefined).
+
+- N = unaffected
+- Z = 1 if the quotient is $0000; 0 on divide-by-zero
 - V = 0
 - C = 1 if the divisor is $0000
-
-On divide-by-zero: X = $FFFF, D is unchanged (undefined on the HC12),
-and Z = 0. N is unaffected.
 
 ### FDIV: 16 by 16 unsigned fractional divide
 
     X = D / X    (0.16 = 0.16 / 16.0)
     D = remainder
 
-- Z = 1 if the quotient is $0000
+On divide-by-zero or overflow: X = $FFFF, D is unchanged (HC12
+undefined).
+
+- N = unaffected
+- Z = 1 if the quotient is $0000; 0 on divide-by-zero or overflow
 - V = 1 if X <= D (overflow: the quotient would not fit in 0.16)
 - C = 1 if the divisor is $0000
-
-On divide-by-zero or overflow: X = $FFFF, D is unchanged (indeterminate
-on the HC11/HC12), and Z = 0. N is unaffected.
 
 ### EDIV: 32 by 16 unsigned integer divide
 
     Y = Y:D / X
     D = remainder
 
-- N = MSB of the quotient
-- Z = 1 if the quotient is $0000
-- V = 1 if the quotient is greater than $FFFF
-- C = 1 if the divisor is $0000
+On divide-by-zero or overflow: Y and D are unchanged.
 
-On divide-by-zero or overflow, Y and D are unchanged. N and Z then
-reflect the Y input, and V = 1 on divide-by-zero. The HC12 leaves N, Z
-and V undefined in these cases.
+- N = MSB of the quotient; MSB of the Y input on divide-by-zero or
+  overflow (HC12 undefined)
+- Z = 1 if the quotient is $0000; 1 if the Y input is $0000 on
+  divide-by-zero or overflow (HC12 undefined)
+- V = 1 if the quotient is greater than $FFFF; 1 on divide-by-zero
+  (HC12 undefined)
+- C = 1 if the divisor is $0000
 
 ### EDIVS: 32 by 16 signed integer divide
 
     Y = Y:D / X    (two's complement)
-    D = remainder
+    D = remainder  (sign of the dividend)
 
-- N = MSB of the quotient
-- Z = 1 if the quotient is $0000
-- V = 1 if the quotient is outside -32768 to +32767
+On divide-by-zero or overflow: Y and D are unchanged.
+
+- N = MSB of the quotient; MSB of the Y input on divide-by-zero or
+  overflow (HC12 undefined)
+- Z = 1 if the quotient is $0000; 1 if the Y input is $0000 on
+  divide-by-zero or overflow (HC12 undefined)
+- V = 1 if the quotient is outside -32768 to +32767; 1 on
+  divide-by-zero (HC12 undefined)
 - C = 1 if the divisor is $0000
-
-The remainder takes the sign of the dividend. Divide-by-zero and
-overflow behave the same as EDIV.
 
 ### IDIVS: 16 by 16 signed integer divide
 
-    X = D / X    (two's complement)
-    D = remainder
+    X = D / X      (two's complement)
+    D = remainder  (sign of the dividend)
 
-- N = MSB of the quotient
-- Z = 1 if the quotient is $0000
-- V = 1 on overflow, which only happens for $8000 / $FFFF = +32768
+On divide-by-zero or overflow: X and D are unchanged.
+
+- N = MSB of the quotient; MSB of the X input on divide-by-zero or
+  overflow (HC12 undefined)
+- Z = 1 if the quotient is $0000; 1 if the X input is $0000 on
+  divide-by-zero or overflow (HC12 undefined)
+- V = 1 on overflow, which only happens for $8000 / $FFFF = +32768;
+  1 on divide-by-zero (HC12 undefined)
 - C = 1 if the divisor is $0000
-
-The remainder takes the sign of the dividend. On divide-by-zero or
-overflow, X and D are unchanged and N and Z reflect the X input. V = 1
-on divide-by-zero. The HC12 leaves N, Z and V undefined in these cases.
 
 ## Timing
 

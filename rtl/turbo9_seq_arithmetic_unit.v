@@ -117,15 +117,17 @@
   //
   // N = MSB of quotient
   //     Turbo9/HC12 Spec: undefined when div_by_0 or overflow
-  //     Turbo9 Behavior: MSB of X input (subject to change)
+  //     Turbo9 Behavior: MSB of X input when div_by_0 or overflow
+  //                      (subject to change)
   //
   // Z = 1 if quotient = 0x0000
   //     Turbo9/HC12 Spec: undefined when div_by_0 or overflow
-  //     Turbo9 Behavior: 1 if X input = 0x0000 (subject to change)
+  //     Turbo9 Behavior: 1 if X input = 0x0000 when div_by_0 or overflow
+  //                      (subject to change)
   //
   // V = 1 on overflow, which only happens for 0x8000 / 0xFFFF = +32768
   //     Turbo9/HC12 Spec: undefined when div_by_0
-  //     Turbo9 Behavior: 1 (subject to change)
+  //     Turbo9 Behavior: 1 when div_by_0 (subject to change)
   //
   // C = 1 if divisor = 0x0000
 
@@ -142,15 +144,17 @@
   //
   // N = MSB of quotient
   //     Turbo9/HC12 Spec: undefined when div_by_0 or overflow
-  //     Turbo9 Behavior: MSB of Y input (subject to change)
+  //     Turbo9 Behavior: MSB of Y input when div_by_0 or overflow
+  //                      (subject to change)
   //
   // Z = 1 if quotient = 0x0000
   //     Turbo9/HC12 Spec: undefined when div_by_0 or overflow
-  //     Turbo9 Behavior: 1 if Y input = 0x0000 (subject to change)
+  //     Turbo9 Behavior: 1 if Y input = 0x0000 when div_by_0 or overflow
+  //                      (subject to change)
   //
   // V = 1 if quotient > 0x7FFF (+32767) or < 0x8000 (-32768)
   //     Turbo9/HC12 Spec: undefined when div_by_0
-  //     Turbo9 Behavior: 1 (subject to change)
+  //     Turbo9 Behavior: 1 when div_by_0 (subject to change)
   //
   // C = 1 if divisor = 0x0000
   
@@ -167,15 +171,17 @@
   //
   // N = MSB of quotient
   //     Turbo9/HC12 Spec: undefined when div_by_0 or overflow
-  //     Turbo9 Behavior: MSB of Y input (subject to change)
+  //     Turbo9 Behavior: MSB of Y input when div_by_0 or overflow
+  //                      (subject to change)
   //
   // Z = 1 if quotient = 0x0000
   //     Turbo9/HC12 Spec: undefined when div_by_0 or overflow
-  //     Turbo9 Behavior: 1 if Y input = 0x0000 (subject to change)
+  //     Turbo9 Behavior: 1 if Y input = 0x0000 when div_by_0 or overflow
+  //                      (subject to change)
   //
   // V = 1 if quotient > 0xFFFF
   //     Turbo9/HC12 Spec: undefined when div_by_0
-  //     Turbo9 Behavior: 1 (subject to change)
+  //     Turbo9 Behavior: 1 when div_by_0 (subject to change)
   //
   // C = 1 if divisor = 0x0000
   
@@ -189,7 +195,7 @@
   //
   // D = remainder
   //     Turbo9/HC12 Spec: undefined when div_by_0
-  //     Turbo9 Behavior: D input (subject to change)
+  //     Turbo9 Behavior: D input when div_by_0 (subject to change)
   //
   // N = unaffected
   //
@@ -210,7 +216,7 @@
   //
   // D = remainder
   //     Turbo9/HC12 Spec: undefined when div_by_0 or overflow
-  //     Turbo9 Behavior: D input (subject to change)
+  //     Turbo9 Behavior: D input when div_by_0 or overflow (subject to change)
   //
   // N = unaffected
   //

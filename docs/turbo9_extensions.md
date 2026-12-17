@@ -71,8 +71,8 @@ may change.
 
 - X = $FFFF on divide-by-zero
 - D on divide-by-zero
-  - Turbo9/HC12 Spec: undefined
-  - Turbo9 Behavior: D input (subject to change)
+  - Turbo9/HC12 Spec: undefined on divide-by-zero
+  - Turbo9 Behavior: D input on divide-by-zero (subject to change)
 - N = unaffected
 - Z = 1 if the quotient is $0000 (0 on divide-by-zero)
 - V = 0
@@ -85,8 +85,8 @@ may change.
 
 - X = $FFFF on divide-by-zero or overflow
 - D on divide-by-zero or overflow
-  - Turbo9/HC12 Spec: undefined
-  - Turbo9 Behavior: D input (subject to change)
+  - Turbo9/HC12 Spec: undefined on divide-by-zero or overflow
+  - Turbo9 Behavior: D input on divide-by-zero or overflow (subject to change)
 - N = unaffected
 - Z = 1 if the quotient is $0000 (0 on divide-by-zero or overflow)
 - V = 1 if X <= D (overflow: the quotient would not fit in 0.16)
@@ -100,13 +100,15 @@ may change.
 - Y and D are unchanged on divide-by-zero or overflow
 - N = MSB of the quotient
   - Turbo9/HC12 Spec: undefined on divide-by-zero or overflow
-  - Turbo9 Behavior: MSB of the Y input (subject to change)
+  - Turbo9 Behavior: MSB of the Y input on divide-by-zero or overflow
+      (subject to change)
 - Z = 1 if the quotient is $0000
   - Turbo9/HC12 Spec: undefined on divide-by-zero or overflow
-  - Turbo9 Behavior: 1 if the Y input is $0000 (subject to change)
+  - Turbo9 Behavior: 1 if the Y input is $0000 on divide-by-zero or overflow
+      (subject to change)
 - V = 1 if the quotient is greater than $FFFF
   - Turbo9/HC12 Spec: undefined on divide-by-zero
-  - Turbo9 Behavior: 1 (subject to change)
+  - Turbo9 Behavior: 1 on divide-by-zero (subject to change)
 - C = 1 if the divisor is $0000
 
 ### EDIVS: 32 by 16 signed integer divide
@@ -117,13 +119,15 @@ may change.
 - Y and D are unchanged on divide-by-zero or overflow
 - N = MSB of the quotient
   - Turbo9/HC12 Spec: undefined on divide-by-zero or overflow
-  - Turbo9 Behavior: MSB of the Y input (subject to change)
+  - Turbo9 Behavior: MSB of the Y input on divide-by-zero or overflow
+      (subject to change)
 - Z = 1 if the quotient is $0000
   - Turbo9/HC12 Spec: undefined on divide-by-zero or overflow
-  - Turbo9 Behavior: 1 if the Y input is $0000 (subject to change)
+  - Turbo9 Behavior: 1 if the Y input is $0000 on divide-by-zero or overflow
+      (subject to change)
 - V = 1 if the quotient is outside -32768 to +32767
   - Turbo9/HC12 Spec: undefined on divide-by-zero
-  - Turbo9 Behavior: 1 (subject to change)
+  - Turbo9 Behavior: 1 on divide-by-zero (subject to change)
 - C = 1 if the divisor is $0000
 
 ### IDIVS: 16 by 16 signed integer divide
@@ -133,17 +137,19 @@ may change.
 
 - X and D are unchanged on divide-by-zero
 - X and D on overflow
-  - Turbo9/HC12 Spec: undefined
-  - Turbo9 Behavior: unchanged (subject to change)
+  - Turbo9/HC12 Spec: undefined on overflow
+  - Turbo9 Behavior: unchanged on overflow (subject to change)
 - N = MSB of the quotient
   - Turbo9/HC12 Spec: undefined on divide-by-zero or overflow
-  - Turbo9 Behavior: MSB of the X input (subject to change)
+  - Turbo9 Behavior: MSB of the X input on divide-by-zero or overflow
+      (subject to change)
 - Z = 1 if the quotient is $0000
   - Turbo9/HC12 Spec: undefined on divide-by-zero or overflow
-  - Turbo9 Behavior: 1 if the X input is $0000 (subject to change)
+  - Turbo9 Behavior: 1 if the X input is $0000 on divide-by-zero or overflow
+      (subject to change)
 - V = 1 on overflow, which only happens for $8000 / $FFFF = +32768
   - Turbo9/HC12 Spec: undefined on divide-by-zero
-  - Turbo9 Behavior: 1 (subject to change)
+  - Turbo9 Behavior: 1 on divide-by-zero (subject to change)
 - C = 1 if the divisor is $0000
 
 ## Timing

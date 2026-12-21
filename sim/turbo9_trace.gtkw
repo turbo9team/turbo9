@@ -19,7 +19,7 @@
 [sst_vpaned_height] 228
 @22
 tb_dv_top.I_soc_top.I_turbo9.I_turbo9_execute_stage.I_turbo9_register_array.pc_reg[15:0]
-tb_dv_top.I_soc_top.I_turbo9.I_turbo9_decode_stage.I_turbo9_instr_format_decode.QUEUE_D0_I[7:0]
+tb_dv_top.I_soc_top.I_turbo9.I_turbo9_decode_stage.I_turbo9_instr_pre_decode.QUEUE_D0_I[7:0]
 [color] 5
 tb_dv_top.I_soc_top.I_turbo9.I_turbo9_execute_stage.I_turbo9_register_array.s_reg[15:0]
 tb_dv_top.I_soc_top.I_turbo9.I_turbo9_execute_stage.I_turbo9_register_array.x_reg[15:0]

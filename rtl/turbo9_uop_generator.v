@@ -81,6 +81,8 @@ module turbo9_uop_generator
   input   [3:0] INSTR_AR_SEL_I,
   input   [7:0] INSTR_JUMP_TABLE_A_I,
   input   [7:0] INSTR_JUMP_TABLE_B_I,
+  input   [3:0] INSTR_DATA_ALU_SAU_OP_I,
+  input   [3:0] INSTR_BRANCH_SEL_I,
 
   // Micro-Op
   output  [2:0] UOP_MICRO_SEQ_OP_O,
@@ -199,7 +201,6 @@ wire        cv_data_alu_sau_en;
 reg         uop_data_alu_sau_en_reg;
 localparam  uop_data_alu_sau_en_rst = 1'b0;
 
-wire  [3:0] data_alu_sau_op;
 reg   [3:0] uop_data_alu_sau_op_reg;
 localparam  uop_data_alu_sau_op_rst = 4'h0;
 
@@ -211,7 +212,6 @@ wire        stack_done;
 reg         uop_stack_done_reg;
 localparam  uop_stack_done_rst = 1'b0;
 
-wire  [3:0] branch_sel;
 reg   [3:0] uop_branch_sel_reg;
 localparam  uop_branch_sel_rst = 1'b0;
 
@@ -337,7 +337,6 @@ localparam   uop_jump_table_b_rst = 8'h00;
     .DATA_ALU_A_SEL_O         (data_alu_a_sel       ),
     .DATA_ALU_B_SEL_O         (data_alu_b_sel       ),
     .DATA_ALU_WR_SEL_O        (data_alu_wr_sel      ),
-    .DATA_ALU_SAU_OP          (data_alu_sau_op      ),
     //
     // Address ALU 
     .ADDR_ALU_REG_SEL_O       (addr_alu_reg_sel     ),
@@ -348,7 +347,6 @@ localparam   uop_jump_table_b_rst = 8'h00;
     //
     // Other
     .DMEM_OP                  (dmem_op              ),
-    .BRANCH_SEL_O             (branch_sel           ),
     .IDX_INDIRECT_EN_O        (idx_indirect_en      ),
     .STACK_DONE_O             (stack_done           )
   );
@@ -441,16 +439,16 @@ always @(posedge CLK_I, posedge RST_I) begin
       uop_dmem_op_reg               <= dmem_op;
       uop_data_width_reg            <= data_width;
       uop_data_alu_sau_en_reg       <= cv_data_alu_sau_en;
-      uop_idx_indirect_en_reg       <= idx_indirect_en;
       uop_stack_done_reg            <= stack_done;
-      uop_branch_sel_reg            <= branch_sel;
       //
       if (NEXT_INSTR_ACK_I) begin
         //
         uop_data_reg            <= INSTR_DATA_I;
         uop_direct_en_reg       <= INSTR_DIRECT_EN_I;
         uop_jump_table_b_reg    <= INSTR_JUMP_TABLE_B_I;
-        uop_data_alu_sau_op_reg <= data_alu_sau_op;
+        uop_data_alu_sau_op_reg <= INSTR_DATA_ALU_SAU_OP_I;
+        uop_branch_sel_reg      <= INSTR_BRANCH_SEL_I;
+        uop_idx_indirect_en_reg <= idx_indirect_en;
         //
       end
     end

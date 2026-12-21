@@ -236,7 +236,7 @@ LD_INDEXED:
   
   SET_DATA_WIDTH  W_R1_OR_IND
 
-  ADDR_INX_OR_LOAD_IND
+  ADDR_INX_OR_LOAD_IND ; JTA word only (postbyte read live)
   DMEM_LOAD_W ; LOAD_IND can override
 
   IF              NOT_INDIRECT
@@ -284,7 +284,7 @@ ST_INDEXED:
   
   SET_DATA_WIDTH  W_R1_OR_IND
 
-  ADDR_INX_OR_LOAD_IND
+  ADDR_INX_OR_LOAD_IND ; JTA word only (postbyte read live)
 
   IF              NOT_INDIRECT
   JUMP_TABLE_B

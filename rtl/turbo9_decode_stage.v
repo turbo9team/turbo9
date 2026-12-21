@@ -127,6 +127,8 @@ wire         instr_inh_en;
 wire   [3:0] instr_r1_sel;
 wire   [3:0] instr_r2_sel;
 wire   [3:0] instr_ar_sel;
+wire   [3:0] instr_data_alu_sau_op;
+wire   [3:0] instr_branch_sel;
 
 reg          fet_dec_load_pc;
 
@@ -230,27 +232,29 @@ end
 /////////////////////////////////////////////////////////////////////////////
 //
 
-turbo9_instr_format_decode I_turbo9_instr_format_decode
+turbo9_instr_pre_decode I_turbo9_instr_pre_decode
 (
   // Instruction Queue
-  .QUEUE_D3_I            (FET_DEC_REG_QUEUE_D3_I ),
-  .QUEUE_D2_I            (FET_DEC_REG_QUEUE_D2_I ),
-  .QUEUE_D1_I            (FET_DEC_REG_QUEUE_D1_I ),
-  .QUEUE_D0_I            (FET_DEC_REG_QUEUE_D0_I ),
-  .PAGE_SEL_I            (page_sel_reg           ),
+  .QUEUE_D3_I              (FET_DEC_REG_QUEUE_D3_I ),
+  .QUEUE_D2_I              (FET_DEC_REG_QUEUE_D2_I ),
+  .QUEUE_D1_I              (FET_DEC_REG_QUEUE_D1_I ),
+  .QUEUE_D0_I              (FET_DEC_REG_QUEUE_D0_I ),
+  .PAGE_SEL_I              (page_sel_reg           ),
 
   // Instruction Length
-  .INSTR_LEN_O           (instr_len              ),
+  .INSTR_LEN_O             (instr_len              ),
                                                  
   // Decoded Instruction                         
-  .INSTR_DATA_O          (instr_data             ),
-  .INSTR_DIRECT_EN_O     (instr_direct_en        ),
-  .INSTR_INH_EN_O        (instr_inh_en           ),
-  .INSTR_R1_SEL_O        (instr_r1_sel           ),
-  .INSTR_R2_SEL_O        (instr_r2_sel           ),
-  .INSTR_AR_SEL_O        (instr_ar_sel           ),
-  .INSTR_JUMP_TABLE_A_O  (jump_table_a           ),
-  .INSTR_JUMP_TABLE_B_O  (jump_table_b           )
+  .INSTR_DATA_O            (instr_data             ),
+  .INSTR_DIRECT_EN_O       (instr_direct_en        ),
+  .INSTR_INH_EN_O          (instr_inh_en           ),
+  .INSTR_R1_SEL_O          (instr_r1_sel           ),
+  .INSTR_R2_SEL_O          (instr_r2_sel           ),
+  .INSTR_AR_SEL_O          (instr_ar_sel           ),
+  .INSTR_JUMP_TABLE_A_O    (jump_table_a           ),
+  .INSTR_JUMP_TABLE_B_O    (jump_table_b           ),
+  .INSTR_DATA_ALU_SAU_OP_O (instr_data_alu_sau_op  ),
+  .INSTR_BRANCH_SEL_O      (instr_branch_sel       )
 );
 
 turbo9_uop_generator I_turbo9_uop_generator
@@ -286,6 +290,8 @@ turbo9_uop_generator I_turbo9_uop_generator
   .INSTR_AR_SEL_I              (instr_ar_sel                     ),
   .INSTR_JUMP_TABLE_A_I        (jump_table_a                     ),
   .INSTR_JUMP_TABLE_B_I        (jump_table_b                     ),
+  .INSTR_DATA_ALU_SAU_OP_I     (instr_data_alu_sau_op            ),
+  .INSTR_BRANCH_SEL_I          (instr_branch_sel                 ),
 
   // Micro-Op
   .UOP_MICRO_SEQ_OP_O          (                                 ),

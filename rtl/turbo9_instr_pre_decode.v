@@ -48,7 +48,7 @@
 /////////////////////////////////////////////////////////////////////////////
 `include "turbo9_rtl_config.vh"
 
-module turbo9_instr_format_decode
+module turbo9_instr_pre_decode
 (
   input         [7:0] QUEUE_D3_I,
   input         [7:0] QUEUE_D2_I,
@@ -63,7 +63,9 @@ module turbo9_instr_format_decode
   output        [3:0] INSTR_R2_SEL_O,
   output reg    [3:0] INSTR_AR_SEL_O,
   output reg    [7:0] INSTR_JUMP_TABLE_A_O,
-  output reg    [7:0] INSTR_JUMP_TABLE_B_O
+  output reg    [7:0] INSTR_JUMP_TABLE_B_O,
+  output        [3:0] INSTR_DATA_ALU_SAU_OP_O,
+  output        [3:0] INSTR_BRANCH_SEL_O
 );
 
 /////////////////////////////////////////////////////////////////////////////
@@ -71,7 +73,38 @@ module turbo9_instr_format_decode
 /////////////////////////////////////////////////////////////////////////////
 
 
-// Instruction Data
+///////////////////// Page Decoding
+wire  page1_en  = ~PAGE_SEL_I[1] & ~PAGE_SEL_I[0]; // no prebyte
+wire  page2_en  =  PAGE_SEL_I[1] & ~PAGE_SEL_I[0]; // prebyte = $10
+wire  page3_en  =  PAGE_SEL_I[1] &  PAGE_SEL_I[0]; // prebyte = $11
+
+
+///////////////////// SAU_OP_I defines
+// opcode[3:0] | (Page2_en<<1)
+// Page1
+localparam SAU_EMUL  = 4'b0100; // 4 opcode = $14
+localparam SAU_EMULS = 4'b0101; // 5 opcode = $15
+localparam SAU_IDIV  = 4'b1000; // 8 opcode = $18
+localparam SAU_DAA   = 4'b1001; // 9 opcode = $19
+localparam SAU_MUL   = 4'b1101; // D opcode = $3D
+// Page2
+localparam SAU_EDIV  = 4'b0110; // 6 opcode = $1014
+localparam SAU_EDIVS = 4'b0111; // 7 opcode = $1015
+localparam SAU_IDIVS = 4'b1010; // A opcode = $1018
+localparam SAU_FDIV  = 4'b1011; // B opcode = $1019
+localparam SAU_CPY   = 4'b1111; // F opcode = $101F
+
+
+///////////////////// Sequential Arithmetic Unit Decoding
+assign INSTR_DATA_ALU_SAU_OP_O = {QUEUE_D0_I[3:2],page2_en,QUEUE_D0_I[0]} ; // INFO: Partial decode
+
+
+///////////////////// Branch Pointer Decoding
+assign INSTR_BRANCH_SEL_O = (QUEUE_D0_I[7:4] == 4'h2) ? QUEUE_D0_I[3:0] :
+                                                        4'b0000         ; // LBRA LBSR BSR
+
+
+///////////////////// Instruction Data
 `ifdef TURBO9_RTL_USE_X
 wire [15:0] instr_data_x       = {8'hxx               , 8'hxx           }; //INFO: REDUCE_LOGIC
 `else

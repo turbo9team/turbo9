@@ -45,7 +45,7 @@
 ../../rtl/turbo9_fetch_queue.v
 
 ../../rtl/turbo9_decode_stage.v
-../../rtl/turbo9_instr_format_decode.v
+../../rtl/turbo9_instr_pre_decode.v
 ../../rtl/turbo9_urtl_decode_pg1_AR.v 
 ../../rtl/turbo9_urtl_decode_pg1_JTA.v
 ../../rtl/turbo9_urtl_decode_pg1_JTB.v

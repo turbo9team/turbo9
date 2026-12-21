@@ -65,7 +65,7 @@ module turbo9_reg_addr_ctrl
   input        [7:0] QUEUE_D0_I,
   input        [1:0] PAGE_SEL_I,
 
-  // Instrution Decoded Controls
+  // Instruction Decoded Controls
   input              INSTR_INH_EN_I,
   input        [3:0] INSTR_R1_SEL_I,
   input        [3:0] INSTR_R2_SEL_I,
@@ -85,7 +85,6 @@ module turbo9_reg_addr_ctrl
   output  reg  [3:0] DATA_ALU_A_SEL_O,
   output  reg  [3:0] DATA_ALU_B_SEL_O,
   output  reg  [3:0] DATA_ALU_WR_SEL_O,
-  output       [3:0] DATA_ALU_SAU_OP,
 
   // Address ALU 
   output  reg  [3:0] ADDR_ALU_REG_SEL_O,
@@ -96,7 +95,6 @@ module turbo9_reg_addr_ctrl
 
   // Other
   output  reg  [1:0] DMEM_OP,
-  output  reg  [3:0] BRANCH_SEL_O,
   output             IDX_INDIRECT_EN_O,
   output             STACK_DONE_O
 );
@@ -104,26 +102,6 @@ module turbo9_reg_addr_ctrl
 /////////////////////////////////////////////////////////////////////////////
 //                             INTERNAL SIGNALS
 /////////////////////////////////////////////////////////////////////////////
-
-///////////////////// SAU_OP_I defines
-//
-///////////////////// SAU_OP_I defines
-// opcode[3:0] | (Page2_en<<1)
-// Page1
-localparam SAU_EMUL  = 4'b0100; // 4 opcode = $14
-localparam SAU_EMULS = 4'b0101; // 5 opcode = $15
-localparam SAU_IDIV  = 4'b1000; // 8 opcode = $18
-localparam SAU_DAA   = 4'b1001; // 9 opcode = $19
-localparam SAU_MUL   = 4'b1101; // D opcode = $3D
-// Page2
-localparam SAU_EDIV  = 4'b0110; // 6 opcode = $1014
-localparam SAU_EDIVS = 4'b0111; // 7 opcode = $1015
-localparam SAU_IDIVS = 4'b1010; // A opcode = $1018
-localparam SAU_FDIV  = 4'b1011; // B opcode = $1019
-localparam SAU_CPY   = 4'b1111; // F opcode = $101F
-//
-//assign DATA_ALU_SAU_OP = (page2_en) ? {QUEUE_D1_I[3:2],page2_en,QUEUE_D1_I[0]} : // INFO: Partial decode
-//                                      {QUEUE_D0_I[3:2],page2_en,QUEUE_D0_I[0]} ; // INFO: Partial decode
 
 
 //////////////////////////////////////// CV_DMEM_OP_I defines
@@ -245,15 +223,13 @@ localparam  OFFSET_SEL_DONT_CARE = 4'b0000;
 localparam  EQU_REG = 1'b0;
 localparam  EQU_SUM = 1'b1;
 
+// INFO: indexed_en/idx_ind_en decode QUEUE_D1_I live (not held). Valid
+// only in the JTA word (ACK cycle); later it is the next instr's byte.
+reg         indexed_en;
+reg         idx_ind_en;
+reg         rr1_wr2_en;
 
-reg [7:0] opcode;
-reg [7:0] idx_postbyte;
-reg       indexed_en;
-reg       idx_ind_en;
-reg       rr1_wr2_en;
 
-
-reg [7:0]   stk_postbyte;
 reg [7:0]   stk_postbyte_msk;
 reg [7:0]   stk_postbyte_nxt;
 reg [7:0]   stk_postbyte_reg;
@@ -267,12 +243,6 @@ reg  [3:0]  stk_wr_sel_reg;
 localparam  stk_wr_sel_rst = 4'h0;
 
 reg         stack_done;
-
-reg         page1_en;
-reg         page2_en;
-reg         page3_en;
-
-assign DATA_ALU_SAU_OP = {opcode[3:2],page2_en,opcode[0]} ; // INFO: Partial decode
 
 //////////////////////////////////////// Instruction Decoded Fields
 //
@@ -330,7 +300,7 @@ end
 always @* begin
   case (CV_DATA_WIDTH_SEL_I)
     W_R1          : DATA_WIDTH_O = instr_r1_sel[3];
-    W_R1_OR_IND   : DATA_WIDTH_O = (idx_ind_en) ? WIDTH_16 : instr_r1_sel[3];
+    W_R1_OR_IND   : DATA_WIDTH_O = (idx_ind_en) ? WIDTH_16 : instr_r1_sel[3]; // INFO: live, see idx_ind_en
     W_STACK_REG   : DATA_WIDTH_O = stk_a_sel_reg[3];
     W_16          : DATA_WIDTH_O = WIDTH_16;
     default       : DATA_WIDTH_O = WIDTH_8; // W_16
@@ -339,7 +309,7 @@ end
 
 // Decode DMEM_OP
 always @* begin
-  if (idx_ind_en) begin
+  if (idx_ind_en) begin // INFO: live, see idx_ind_en
     DMEM_OP = DMEM_OP_RD;
   end else if (instr_inh_en) begin
     DMEM_OP = DMEM_OP_IDLE;
@@ -375,14 +345,14 @@ always @* begin
       rr1_wr2_en = 1'b1;
     end
     //
-    default : begin // 2'b00 (INDEXED)
-      if ((idx_postbyte[7] == 1'b1) && (idx_postbyte[3:2] == 2'b11)) begin
-        case (idx_postbyte[1])
+    default : begin // 2'b00 INDEXED, JTA word only (see indexed_en)
+      if ((QUEUE_D1_I[7] == 1'b1) && (QUEUE_D1_I[3:2] == 2'b11)) begin
+        case (QUEUE_D1_I[1])
           1'b0    : ADDR_ALU_REG_SEL_O = PC;
           default : ADDR_ALU_REG_SEL_O = ZERO; // 1'b1
         endcase
       end else begin
-        case (idx_postbyte[6:5])
+        case (QUEUE_D1_I[6:5])
           2'b00   : ADDR_ALU_REG_SEL_O = X;
           2'b01   : ADDR_ALU_REG_SEL_O = Y;
           2'b10   : ADDR_ALU_REG_SEL_O = U;
@@ -390,7 +360,7 @@ always @* begin
         endcase
       end
       indexed_en = 1'b1;
-      idx_ind_en = ((idx_postbyte[7] == 1'b1) && (idx_postbyte[4] == 1'b1)); // Index Indirect Decoding
+      idx_ind_en = ((QUEUE_D1_I[7] == 1'b1) && (QUEUE_D1_I[4] == 1'b1)); // Index Indirect Decoding
     end
   endcase
 end
@@ -401,9 +371,9 @@ always @* begin
   // Defaults
   ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_ZERO;
 
-  if (indexed_en) begin
-    if (idx_postbyte[7] == 1'b1) begin
-      case (idx_postbyte[3:0]) // TODO optimize undefined
+  if (indexed_en) begin // INFO: live, see indexed_en
+    if (QUEUE_D1_I[7] == 1'b1) begin
+      case (QUEUE_D1_I[3:0]) // TODO optimize undefined
         4'b0000 : ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_POS1;  
         4'b0001 : ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_POS2;
         4'b0010 : ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_NEG1; 
@@ -454,15 +424,15 @@ always @* begin
   ADDR_ALU_EA_OP_O     = EQU_REG; // EA = Pass REG
   ADDR_ALU_Y_OP_O      = EQU_REG; // REG not updated
 
-  if (indexed_en) begin
+  if (indexed_en) begin // INFO: live, see indexed_en
     //
     ADDR_ALU_EA_WR_EN_O = 1'b1; // Write EA for all indexed addressing
     //
-    if ((idx_postbyte[7] == 1'b1) && (idx_postbyte[3:2] == 2'b00)) begin
+    if ((QUEUE_D1_I[7] == 1'b1) && (QUEUE_D1_I[3:2] == 2'b00)) begin
       //
       ADDR_ALU_Y_OP_O  = EQU_SUM; // Update Reg, Pre or Post
       //
-      case (idx_postbyte[1])
+      case (QUEUE_D1_I[1])
         1'b0    : ADDR_ALU_EA_OP_O = EQU_REG; // POST
         default : ADDR_ALU_EA_OP_O = EQU_SUM; // PRE 1'b1
       endcase
@@ -489,34 +459,6 @@ always @* begin
   end
 end
 
-// Branch Pointer Decoding
-always @* begin
-  if (opcode[7:4] == 4'h2) begin
-    BRANCH_SEL_O = opcode[3:0];
-  end else begin
-    BRANCH_SEL_O = 4'b0000; // LBRA LBSR BSR
-  end
-end
-
-// Sequential Arithmetic Unit Decoding
-//
-// DAA  19  0001_1001
-// MUL  3D  0011_1101
-//
-
-/////////////////////////////////////////////////////////////////////////////
-//                       Prebyte Logic 
-/////////////////////////////////////////////////////////////////////////////
-// Select Page 1, 2 or 3 Decoding
-always @* begin
-  opcode        = QUEUE_D0_I;
-  idx_postbyte  = QUEUE_D1_I;
-  stk_postbyte  = QUEUE_D1_I;
-  page1_en      = ~PAGE_SEL_I[1];
-  page2_en      =  PAGE_SEL_I[1] & ~PAGE_SEL_I[0];
-  page3_en      =  PAGE_SEL_I[1] &  PAGE_SEL_I[0];
-end
-//
 /////////////////////////////////////////////////////////////////////////////
 
 
@@ -580,12 +522,12 @@ end
 always @* begin
   if (NEXT_INSTR_ACK_I) begin 
     if (QUEUE_D0_I[3] == 1'b0) begin // INFO: Partial decode for PSHS,PULS,PSHU,PULU opcode
-      stk_postbyte_nxt = stk_postbyte;
+      stk_postbyte_nxt = QUEUE_D1_I;
     end else begin
       stk_postbyte_nxt = 8'hFF;
     end
     //
-    stack_done = (stk_postbyte == 8'h00);
+    stack_done = (QUEUE_D1_I == 8'h00);
   end else begin
     stk_postbyte_nxt = stk_postbyte_reg;
     //
@@ -671,14 +613,14 @@ bit1 A
 bit0 CCR
 
                    postbyte_exg
-EXG       'h1E     stk_postbyte                  // bit[7:4] = src, bit[3:0] = des
-TFR       'h1F     stk_postbyte                  // bit[7:4] = src, bit[3:0] = des
+EXG       'h1E     QUEUE_D1_I stk_postbyte     // bit[7:4] = src, bit[3:0] = des
+TFR       'h1F     QUEUE_D1_I stk_postbyte     // bit[7:4] = src, bit[3:0] = des
                   
                    postbyte_stk
-PSHS      'h34     stk_postbyte                  // push bit7 -> bit0
-PULS      'h35     stk_postbyte                  // pull bit0 -> bit7
-PSHU      'h36     stk_postbyte                  // push bit7 -> bit0
-PULU      'h37     stk_postbyte                  // pull bit0 -> bit7
+PSHS      'h34     QUEUE_D1_I stk_postbyte     // push bit7 -> bit0
+PULS      'h35     QUEUE_D1_I stk_postbyte     // pull bit0 -> bit7
+PSHU      'h36     QUEUE_D1_I stk_postbyte     // push bit7 -> bit0
+PULU      'h37     QUEUE_D1_I stk_postbyte     // pull bit0 -> bit7
 
 BSR       'h8D     8'h80                       // push, PC
 JSR (dir) 'h9D     8'h80                       // push, PC
@@ -704,7 +646,7 @@ RESET     '3E
                                        
 24   0010 0100                          
 37   0011 0111                         
-     001? 01?? PSHS,PULS,PSHU,PULU (stk_postbyte)
+     001? 01?? PSHS,PULS,PSHU,PULU (QUEUE_D1_I stk_postbyte)
                                        
 08   0000 1000                          
 3B   0011 1011                         
@@ -712,7 +654,7 @@ RESET     '3E
                                        
 0C   0000 1100                          
 1F   0001 1111                         
-     000? 11?? EXG,TFR (stk_postbyte)
+     000? 11?? EXG,TFR (QUEUE_D1_I stk_postbyte)
                                        
 2C   0010 1100                          
 3F   0011 1111                         

@@ -127,6 +127,7 @@ wire  [3:0] dec_exe_uop_branch_sel;
 wire [15:0] dec_exe_uop_data;
 wire        dec_exe_uop_direct_en;
 wire        dec_exe_uop_stack_done;
+wire  [1:0] dec_exe_uop_interrupt_flags;
 
 wire        dec_exe_stall_microcycle;
 wire        dec_exe_dmem_op_ready;
@@ -227,6 +228,7 @@ wire        dec_exe_nmi_msk_nxt;
     .DEC_EXE_UOP_DATA_O                  (dec_exe_uop_data               ),
     .DEC_EXE_UOP_DIRECT_EN_O             (dec_exe_uop_direct_en          ),
     .DEC_EXE_UOP_STACK_DONE_O            (dec_exe_uop_stack_done         ),
+    .DEC_EXE_UOP_INTERRUPT_FLAGS_O       (dec_exe_uop_interrupt_flags    ),
 
     // Fetch/Decode Interface
     .FET_DEC_PC_O                        (fet_dec_pc                     ),
@@ -287,6 +289,7 @@ wire        dec_exe_nmi_msk_nxt;
     .DEC_EXE_UOP_IDX_INDIRECT_EN_I       (dec_exe_uop_idx_indirect_en    ),
     .DEC_EXE_UOP_BRANCH_SEL_I            (dec_exe_uop_branch_sel         ),
     .DEC_EXE_UOP_STACK_DONE_I            (dec_exe_uop_stack_done         ),
+    .DEC_EXE_UOP_INTERRUPT_FLAGS_I       (dec_exe_uop_interrupt_flags    ),
     //
     // Data Memory Interface
     .DMEM_DAT_O                          (DMEM_DAT_O                     ),

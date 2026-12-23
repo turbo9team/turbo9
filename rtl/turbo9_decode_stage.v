@@ -89,6 +89,7 @@ module turbo9_decode_stage
   output [15:0] DEC_EXE_UOP_DATA_O,
   output        DEC_EXE_UOP_DIRECT_EN_O,
   output        DEC_EXE_UOP_STACK_DONE_O,
+  output  [1:0] DEC_EXE_UOP_INTERRUPT_FLAGS_O,
 
   // Fetch/Decode Interface
   output [15:0] FET_DEC_PC_O,
@@ -129,6 +130,8 @@ wire   [3:0] instr_r2_sel;
 wire   [3:0] instr_ar_sel;
 wire   [3:0] instr_data_alu_sau_op;
 wire   [3:0] instr_branch_sel;
+wire   [1:0] instr_interrupt_flags;
+wire   [7:0] instr_stk_postbyte;
 
 reg          fet_dec_load_pc;
 
@@ -254,7 +257,9 @@ turbo9_instr_pre_decode I_turbo9_instr_pre_decode
   .INSTR_JUMP_TABLE_A_O    (jump_table_a           ),
   .INSTR_JUMP_TABLE_B_O    (jump_table_b           ),
   .INSTR_DATA_ALU_SAU_OP_O (instr_data_alu_sau_op  ),
-  .INSTR_BRANCH_SEL_O      (instr_branch_sel       )
+  .INSTR_BRANCH_SEL_O      (instr_branch_sel       ),
+  .INSTR_INTERRUPT_FLAGS_O (instr_interrupt_flags  ),
+  .INSTR_STK_POSTBYTE_O    (instr_stk_postbyte     )
 );
 
 turbo9_uop_generator I_turbo9_uop_generator
@@ -292,6 +297,8 @@ turbo9_uop_generator I_turbo9_uop_generator
   .INSTR_JUMP_TABLE_B_I        (jump_table_b                     ),
   .INSTR_DATA_ALU_SAU_OP_I     (instr_data_alu_sau_op            ),
   .INSTR_BRANCH_SEL_I          (instr_branch_sel                 ),
+  .INSTR_INTERRUPT_FLAGS_I     (instr_interrupt_flags            ),
+  .INSTR_STK_POSTBYTE_I        (instr_stk_postbyte               ),
 
   // Micro-Op
   .UOP_MICRO_SEQ_OP_O          (                                 ),
@@ -317,7 +324,8 @@ turbo9_uop_generator I_turbo9_uop_generator
   .UOP_DATA_O                  (DEC_EXE_UOP_DATA_O               ),
   .UOP_DIRECT_EN_O             (DEC_EXE_UOP_DIRECT_EN_O          ),
   .UOP_JUMP_TABLE_B_O          (                                 ),
-  .UOP_STACK_DONE_O            (DEC_EXE_UOP_STACK_DONE_O         )
+  .UOP_STACK_DONE_O            (DEC_EXE_UOP_STACK_DONE_O         ),
+  .UOP_INTERRUPT_FLAGS_O       (DEC_EXE_UOP_INTERRUPT_FLAGS_O    )
 );
 //
 /////////////////////////////////////////////////////////////////////////////

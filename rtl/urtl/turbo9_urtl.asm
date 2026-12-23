@@ -79,20 +79,66 @@
 ; EXAMPLE:
 ; decode pg1_JTA ABX $3A ; ABX(inh)
 
-
-
   ORG  $00
-RESET:
-  ; R1 is reset to PC
-  ; R2 is reset to DMEM_RD
 
+; //////////////////////////////////////////// RESET / SWI / INTERRUPT
+; //
+INTERRUPT:
+  ; For RESET:
+  ;   R1 is reset to PC
+  ;   R2 is reset to DMEM_RD
+  ;   IDATA is reset to $FFFE
+
+  decode pg1_JTA INTERRUPT  $3F ; SWI
+  decode pg1_AR  S          $3F ; SWI
+  decode pg1_R1  PC         $3F ; SWI
+  decode pg1_R2  DMEM_RD    $3F ; SWI
+
+  decode pg2_JTA INTERRUPT  $3F ; SWI2
+  decode pg2_AR  S          $3F ; SWI2
+  decode pg2_R1  PC         $3F ; SWI2
+  decode pg2_R2  DMEM_RD    $3F ; SWI2
+
+  decode pg3_JTA INTERRUPT  $3F ; SWI3
+  decode pg3_AR  S          $3F ; SWI3
+  decode pg3_R1  PC         $3F ; SWI3
+  decode pg3_R2  DMEM_RD    $3F ; SWI3
+
+  STACK_PUSH      ZERO  ; Prime the decode pipeline!
+
+  CCR_OP_W        OP_Xooooooo ; Set E per INTERRUPT_FLAGS
+
+  IF              STACK_DONE
+  JUMP            INTERRUPT_GO_VEC
+  micro_op_end
+
+INTERRUPT_LOOP:
+  DATA_PASS_A     STACK_REG
+
+  SET_DATA_WIDTH  W_STACK_REG
+
+  STACK_PUSH      AR
+  DMEM_STORE_W
+
+  IF              STACK_NEXT
+  JUMP            INTERRUPT_LOOP
+  micro_op_end
+
+  ; R1 is PC
+  ; R2 is DMEM_RD
+
+INTERRUPT_GO_VEC:
   SET_DATA_WIDTH  W_16
 
-  STACK_PUSH      ZERO ; a cute way of creating EA=$FFFE
+  ADDR_PASS       IDATA ; Interrupt vector
   DMEM_LOAD_W
+
+  CCR_OP_W        OP_oXoXoooo ; Set I & F per INTERRUPT_FLAGS
 
   JUMP            JMP
   micro_op_end
+
+
 
 ; ////////////////////////////////////////////////////////////////////////////
 ;                           LOAD ADDRESSING MODES
@@ -1598,44 +1644,6 @@ PSH_LOOP:
   JUMP_TABLE_A_NEXT_PC
   micro_op_end
 
-
-; //////////////////////////////////////////// SWI
-; //
-SWI:
-  decode pg1_JTA SWI      $3F ; SWI
-  decode pg1_AR  S        $3F ; SWI
-  decode pg1_R1  PC       $3F ; SWI
-  decode pg1_R2  DMEM_RD  $3F ; SWI
-  
-  STACK_PUSH      ZERO  ; Prime the decode pipeline!
-
-  CCR_OP_W        OP_Xooooooo ; Set E
-  micro_op_end
-  
-SWI_LOOP:
-  DATA_PASS_A     STACK_REG
-  
-  SET_DATA_WIDTH  W_STACK_REG
-
-  STACK_PUSH      AR
-  DMEM_STORE_W
-
-  IF              STACK_NEXT
-  JUMP            SWI_LOOP
-  micro_op_end
-
-  ; R1 is PC
-  ; R2 is DMEM_RD
-
-  SET_DATA_WIDTH  W_16
-
-  ADDR_PASS       IDATA ; SWI vector
-  DMEM_LOAD_W
-  
-  CCR_OP_W        OP_oXoXoooo ; Set I & F
-
-  JUMP            JMP
-  micro_op_end
 
 
 

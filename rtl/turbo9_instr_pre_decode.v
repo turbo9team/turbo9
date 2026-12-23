@@ -65,18 +65,23 @@ module turbo9_instr_pre_decode
   output reg    [7:0] INSTR_JUMP_TABLE_A_O,
   output reg    [7:0] INSTR_JUMP_TABLE_B_O,
   output        [3:0] INSTR_DATA_ALU_SAU_OP_O,
-  output        [3:0] INSTR_BRANCH_SEL_O
+  output        [3:0] INSTR_BRANCH_SEL_O,
+  output        [1:0] INSTR_INTERRUPT_FLAGS_O,
+  output        [7:0] INSTR_STK_POSTBYTE_O
 );
 
 /////////////////////////////////////////////////////////////////////////////
 //                             INTERNAL SIGNALS
 /////////////////////////////////////////////////////////////////////////////
 
+localparam   page_sel_1 = 2'b00;
+localparam   page_sel_2 = 2'b10;
+localparam   page_sel_3 = 2'b11;
 
 ///////////////////// Page Decoding
-wire  page1_en  = ~PAGE_SEL_I[1] & ~PAGE_SEL_I[0]; // no prebyte
-wire  page2_en  =  PAGE_SEL_I[1] & ~PAGE_SEL_I[0]; // prebyte = $10
-wire  page3_en  =  PAGE_SEL_I[1] &  PAGE_SEL_I[0]; // prebyte = $11
+wire  page1_en  = (PAGE_SEL_I == page_sel_1); // no prebyte
+wire  page2_en  = (PAGE_SEL_I == page_sel_2); // prebyte = $10
+wire  page3_en  = (PAGE_SEL_I == page_sel_3); // prebyte = $11
 
 
 ///////////////////// SAU_OP_I defines
@@ -103,6 +108,38 @@ assign INSTR_DATA_ALU_SAU_OP_O = {QUEUE_D0_I[3:2],page2_en,QUEUE_D0_I[0]} ; // I
 assign INSTR_BRANCH_SEL_O = (QUEUE_D0_I[7:4] == 4'h2) ? QUEUE_D0_I[3:0] :
                                                         4'b0000         ; // LBRA LBSR BSR
 
+///////////////////// SWI CWAI SYNC Decoding
+localparam  IF_11o1oooo = 2'h0;
+localparam  IF_1oo1oooo = 2'h1;
+localparam  IF_01o1oooo = 2'h2;
+localparam  IF_1ooooooo = 2'h3;
+
+// Instr  INTERRUPT_FLAGS  IDATA       Opcode  Length  Page
+// -----  ---------------  ----------  ------  ------  ----
+// SWI    IF_11o1oooo      FFFA        $3F     1       pg1
+// SWI2   IF_1ooooooo      FFF4        $103F   1       pg2
+// SWI3   IF_1ooooooo      FFF2        $113F   1       pg3
+// CWAI   IF_1ooooooo      #imm        $3C     2       pg1
+// SYNC   IF_1ooooooo      don't care  $13     1       pg1
+
+// SWI Partial Decode
+// 8'bxxxx_111x of 8'b0011_1111
+// Lower two rows of opcode map
+assign INSTR_INTERRUPT_FLAGS_O = ((QUEUE_D0_I[3:1] == 3'b111) && page1_en) ? IF_11o1oooo : // INFO: Partial decode
+                                                                             IF_1ooooooo ;
+
+///////////////////// Stack Postbyte Decoding
+assign INSTR_STK_POSTBYTE_O = (QUEUE_D0_I[3] == 1'b0) ? QUEUE_D1_I : // INFO: Partial decode PSHS,PULS,PSHU,PULU
+                                                        8'hFF      ;
+
+//
+/////////////////////////////////////////////////////////////////////////////
+
+
+/////////////////////////////////////////////////////////////////////////////
+//                       INSTRUCTION FORMAT DECODE
+/////////////////////////////////////////////////////////////////////////////
+//
 
 ///////////////////// Instruction Data
 `ifdef TURBO9_RTL_USE_X
@@ -116,7 +153,9 @@ wire [15:0] instr_data_u16     = {QUEUE_D1_I          , QUEUE_D2_I      }; // in
 wire [15:0] instr_data_idx_s05 = {{11{QUEUE_D1_I[4]}} , QUEUE_D1_I[4:0] }; // instr_data_idx_s05
 wire [15:0] instr_data_idx_s08 = {{8{QUEUE_D2_I[7]}}  , QUEUE_D2_I      }; // instr_data_idx_s08
 wire [15:0] instr_data_idx_s16 = {QUEUE_D2_I          , QUEUE_D3_I      }; // instr_data_idx_s16
-wire [15:0] swi_vector_u16     = {16'hFFFA                              }; // swi_vector_u16
+wire [15:0] swi_vector_u16     = (page3_en) ? 16'hFFF2 : // SWI3
+                                 (page2_en) ? 16'hFFF4 : // SWI2
+                                              16'hFFFA ; // SWI
 
 localparam   len_1 = 3'h1;
 localparam   len_2 = 3'h2;
@@ -133,9 +172,6 @@ localparam   dir_x = 1'b0;
 
 localparam   inh_1 = 1'b1;
 localparam   inh_0 = 1'b0;
-
-localparam   page_sel_2 = 2'b10;
-localparam   page_sel_3 = 2'b11;
 
 
 ////////////////// i_format
@@ -649,7 +685,7 @@ always @* begin
       INSTR_AR_SEL_O       = pg2_ar;
     end
     //
-    default : begin // Page 1 Instructions
+    default : begin // page_sel_1 Page 1 Instructions
       INSTR_JUMP_TABLE_A_O = pg1_jta;
       INSTR_JUMP_TABLE_B_O = pg1_jtb;
       instr_r1_sel         = pg1_r1;

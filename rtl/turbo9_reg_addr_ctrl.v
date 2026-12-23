@@ -62,7 +62,6 @@ module turbo9_reg_addr_ctrl
   // Instruction Queue
   //input        [7:0] QUEUE_D2_I,
   input        [7:0] QUEUE_D1_I,
-  input        [7:0] QUEUE_D0_I,
   input        [1:0] PAGE_SEL_I,
 
   // Instruction Decoded Controls
@@ -70,6 +69,7 @@ module turbo9_reg_addr_ctrl
   input        [3:0] INSTR_R1_SEL_I,
   input        [3:0] INSTR_R2_SEL_I,
   input        [3:0] INSTR_AR_SEL_I,
+  input        [7:0] INSTR_STK_POSTBYTE_I,
 
   // Control Vector Register Selects
   input        [2:0] CV_DATA_WIDTH_SEL_I,
@@ -233,7 +233,7 @@ reg         rr1_wr2_en;
 reg [7:0]   stk_postbyte_msk;
 reg [7:0]   stk_postbyte_nxt;
 reg [7:0]   stk_postbyte_reg;
-localparam  stk_postbyte_rst = 8'h00;
+localparam  stk_postbyte_rst = 8'h00; // Required for RESET
 
 reg  [3:0]  stk_a_sel_nxt;
 reg  [3:0]  stk_a_sel_reg;
@@ -271,7 +271,7 @@ localparam   instr_ar_sel_rst = 4'b0000;
 // Decode DATA_ALU_A_SEL_O
 always @* begin
   case (CV_DATA_ALU_A_SEL_I[3:2]) // INFO: Partial decode 
-    2'b00   : DATA_ALU_A_SEL_O = stk_a_sel_reg;
+    2'b00   : DATA_ALU_A_SEL_O = stk_a_sel_reg; // TODO: Maybe move this to DATA_ALU_B_SEL_O?
     2'b01   : DATA_ALU_A_SEL_O = instr_r2_sel;
     2'b10   : DATA_ALU_A_SEL_O = instr_r1_sel;
     default : DATA_ALU_A_SEL_O = CV_DATA_ALU_A_SEL_I; // 2'b11
@@ -474,7 +474,7 @@ always @(posedge CLK_I, posedge RST_I) begin
   if (RST_I) begin
     //
 `ifdef TURBO9_RTL_MIN_RESET 
-    //instr_inh_en_reg      <= instr_inh_en_rst;    // INFO: RESET_NO
+    instr_inh_en_reg      <= instr_inh_en_rst;      // INFO: RESET_YES
     instr_r1_sel_reg      <= instr_r1_sel_rst;      // INFO: RESET_YES
     instr_r2_sel_reg      <= instr_r2_sel_rst;      // INFO: RESET_YES
     //instr_ar_sel_reg      <= instr_ar_sel_rst;    // INFO: RESET_NO
@@ -520,14 +520,10 @@ end
 /////////////////////////////////////////////////////////////////////////////
 //
 always @* begin
-  if (NEXT_INSTR_ACK_I) begin 
-    if (QUEUE_D0_I[3] == 1'b0) begin // INFO: Partial decode for PSHS,PULS,PSHU,PULU opcode
-      stk_postbyte_nxt = QUEUE_D1_I;
-    end else begin
-      stk_postbyte_nxt = 8'hFF;
-    end
+  if (NEXT_INSTR_ACK_I) begin
+    stk_postbyte_nxt = INSTR_STK_POSTBYTE_I;
     //
-    stack_done = (QUEUE_D1_I == 8'h00);
+    stack_done = (INSTR_STK_POSTBYTE_I == 8'h00);
   end else begin
     stk_postbyte_nxt = stk_postbyte_reg;
     //
@@ -536,14 +532,9 @@ always @* begin
 end                
 
 always @* begin
-  //Defaults
+  // Defaults
   stk_postbyte_msk   = 8'b1111_1111;
-`ifdef TURBO9_RTL_USE_X
-  stk_a_sel_nxt   = 4'hx; //INFO: REDUCE_LOGIC
-`else
-  stk_a_sel_nxt   = 4'h0;
-`endif
-
+  //
   if (CV_STACK_OP_I[0]) begin // INFO: Partial Decode STACK_OP_PULL! // TODO maybe seperate this logic
          if (stk_postbyte_nxt[0]) begin stk_postbyte_msk[0] = 1'b0; stk_a_sel_nxt =  CCR;                       end
     else if (stk_postbyte_nxt[1]) begin stk_postbyte_msk[1] = 1'b0; stk_a_sel_nxt =  A;                         end
@@ -562,8 +553,11 @@ always @* begin
     else if (stk_postbyte_nxt[2]) begin stk_postbyte_msk[2] = 1'b0; stk_a_sel_nxt =  B;                         end
     else if (stk_postbyte_nxt[1]) begin stk_postbyte_msk[1] = 1'b0; stk_a_sel_nxt =  A;                         end
     else if (stk_postbyte_nxt[0]) begin stk_postbyte_msk[0] = 1'b0; stk_a_sel_nxt =  CCR;                       end
+  end else begin // STACK_OP_IDLE
+    // Preserve stk_a_sel_reg across idle stack microcycles.
+    stk_postbyte_msk = 8'b1111_1111;
+    stk_a_sel_nxt    = stk_a_sel_reg;
   end
-
 end
 
 
@@ -575,9 +569,9 @@ always @(posedge CLK_I, posedge RST_I) begin
   if (RST_I) begin
     //
 `ifdef TURBO9_RTL_MIN_RESET 
-    //stk_postbyte_reg  <= stk_postbyte_rst; // INFO: RESET_NO
-    //stk_a_sel_reg     <= stk_a_sel_rst;    // INFO: RESET_NO
-    //stk_wr_sel_reg    <= stk_wr_sel_rst;   // INFO: RESET_NO
+    stk_postbyte_reg  <= stk_postbyte_rst; // INFO: RESET_YES reset to 8'h00 so we don't push anything on RESET
+    //stk_a_sel_reg     <= stk_a_sel_rst;  // INFO: RESET_NO
+    //stk_wr_sel_reg    <= stk_wr_sel_rst; // INFO: RESET_NO
 `else
     stk_postbyte_reg  <= stk_postbyte_rst;
     stk_a_sel_reg     <= stk_a_sel_rst;

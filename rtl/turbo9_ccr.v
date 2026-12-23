@@ -351,9 +351,9 @@ always @(posedge CLK_I, posedge RST_I) begin
     // v_reg <=  1'b0;        // INFO: RESET_NO
     // z_reg <=  1'b0;        // INFO: RESET_NO
     // n_reg <=  1'b0;        // INFO: RESET_NO
-    i_reg <=  1'b1;           // INFO: RESET_YES 1 -> CCR(I)
+    // i_reg <=  1'b1;        // INFO: RESET_NO
     // h_reg <=  1'b0;        // INFO: RESET_NO
-    f_reg <=  1'b1;           // INFO: RESET_YES 1 -> CCR(F)
+    // f_reg <=  1'b1;        // INFO: RESET_NO
     // e_reg <=  1'b0;        // INFO: RESET_NO
     nmi_msk_reg <=  1'b1;     // INFO: RESET_YES 1 -> NMI masked
 `else

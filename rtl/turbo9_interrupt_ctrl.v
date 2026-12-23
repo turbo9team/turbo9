@@ -64,14 +64,31 @@ module turbo9_interrupt_ctrl
   input         NMI_I,
 
   // Inputs: CPU state
-  input         CCR_I_NXT_I,        // next-state CC I bit (ccr.v)
-  input         CCR_F_NXT_I,        // next-state CC F bit (ccr.v)
-  input         NMI_MSK_NXT_I,      // next-state NMI mask (ccr.v)
-  input         INTERRUPT_ACK_I,    // ACK from uRTL micro_op interrupt handler
+  input         CCR_I_NXT_I,              // next-state CC I bit (ccr.v)
+  input         CCR_F_NXT_I,              // next-state CC F bit (ccr.v)
+  input         NMI_MSK_NXT_I,            // next-state NMI mask (ccr.v)
+  input   [1:0] INSTR_INTERRUPT_FLAGS_I,  // flags from instr_pre_decode
+  input  [15:0] INSTR_IDATA_I,            // IDATA from instr_pre_decode
+  input   [3:0] INSTR_AR_SEL_I,           // AR from instr_pre_decode
+  input   [3:0] INSTR_R1_SEL_I,           // R1 from instr_pre_decode
+  input   [3:0] INSTR_R2_SEL_I,           // R2 from instr_pre_decode
+  input         INSTR_INH_EN_I,           // INH_EN from instr_pre_decode
+  input         INSTR_DIRECT_EN_I,        // DIRECT_EN from instr_pre_decode
+  input   [7:0] INSTR_STK_POSTBYTE_I,     // stack postbyte from instr_pre_decode
+  input   [7:0] INSTR_JUMP_TABLE_A_I,     // JTA from instr_pre_decode
+  input         INTERRUPT_ACK_I,          // ACK from uRTL micro_op interrupt handler
 
   // Outputs
-  output        INTERRUPT_REQ_O,    // REQ to decode stage
-  output [15:0] INTERRUPT_VEC_O     // VEC to decode stage
+  output            INTERRUPT_REQ_O,          // REQ to decode stage
+  output reg [15:0] INTERRUPT_IDATA_O,        // IDATA to uop_data_reg
+  output reg  [3:0] INTERRUPT_AR_SEL_O,       // AR to reg_addr_ctrl
+  output reg  [3:0] INTERRUPT_R1_SEL_O,       // R1 to reg_addr_ctrl
+  output reg  [3:0] INTERRUPT_R2_SEL_O,       // R2 to reg_addr_ctrl
+  output reg        INTERRUPT_INH_EN_O,       // INH_EN to reg_addr_ctrl
+  output reg        INTERRUPT_DIRECT_EN_O,    // DIRECT_EN to uop_direct_en_reg
+  output reg  [7:0] INTERRUPT_STK_POSTBYTE_O, // stack postbyte to reg_addr_ctrl
+  output reg  [7:0] INTERRUPT_JUMP_TABLE_A_O, // JTA to microsequencer
+  output reg  [1:0] INTERRUPT_FLAGS_O         // flags to uop_interrupt_flags_reg
 );
 
 /////////////////////////////////////////////////////////////////////////////
@@ -80,7 +97,6 @@ module turbo9_interrupt_ctrl
 
 //////////////////////////////////////// Interrupt types
 //
-localparam  RST_VEC  = 16'hFFFE;
 localparam  NMI_VEC  = 16'hFFFC;
 localparam  SWI_VEC  = 16'hFFFA;
 localparam  IRQ_VEC  = 16'hFFF8;
@@ -88,8 +104,33 @@ localparam  FIRQ_VEC = 16'hFFF6;
 localparam  SWI2_VEC = 16'hFFF4;
 localparam  SWI3_VEC = 16'hFFF2;
 
-//////////////////////////////////////// Decision
-//
+localparam  IF_11o1oooo = 2'h0;
+localparam  IF_1oo1oooo = 2'h1;
+localparam  IF_01o1oooo = 2'h2;
+localparam  IF_1ooooooo = 2'h3;
+
+localparam  NMI_TYPE   = IF_11o1oooo;
+localparam  IRQ_TYPE   = IF_1oo1oooo;
+localparam  FIRQ_TYPE  = IF_01o1oooo;
+localparam  INSTR_TYPE = IF_1ooooooo; // SWI2/SWI3/CWAI/SYNC (SWI gets IF_11o1oooo from instr_pre_decode)
+
+// Register Select Defines
+localparam ZERO              = 4'b1111;
+localparam IDATA             = 4'b1110;
+localparam DMEM_RD           = 4'b1101;
+localparam EA                = 4'b1100;
+localparam DPR               = 4'b1011;
+localparam CCR               = 4'b1010;
+localparam B                 = 4'b1001;
+localparam A                 = 4'b1000;
+localparam SEXB              = 4'b0111;
+//localparam                 = 4'b0110;
+localparam PC                = 4'b0101;
+localparam S                 = 4'b0100;
+localparam U                 = 4'b0011;
+localparam Y                 = 4'b0010;
+localparam X                 = 4'b0001;
+localparam D                 = 4'b0000;
 
 wire        nmi_ack;
 reg         nmi_dly_reg;
@@ -104,10 +145,8 @@ wire        irq_req;
 wire        interrupt_req_nxt;
 reg         interrupt_req_reg;
 
-wire  [2:0] interrupt_vec_nxt;
-reg   [2:0] interrupt_vec_reg;
-//
-////////////////////////////////////////
+wire  [1:0] interrupt_type_nxt;
+reg   [1:0] interrupt_type_reg;
 
 /////////////////////////////////////////////////////////////////////////////
 
@@ -124,8 +163,7 @@ reg   [2:0] interrupt_vec_reg;
 
 assign nmi_posedge = ~nmi_dly_reg & NMI_I;
 
-assign nmi_ack = INTERRUPT_ACK_I & ~STALL_MICROCYCLE_I &  /// TODO: lets discuss the STALL_MICROCYCLE implications
-                   (interrupt_vec_reg == NMI_VEC[3:1]);   /// TODO: Why check the vec?
+assign nmi_ack = INTERRUPT_ACK_I & ~STALL_MICROCYCLE_I & (interrupt_type_reg == NMI_TYPE);
 
 assign nmi_req_nxt = (nmi_posedge & ~NMI_MSK_NXT_I) | (nmi_req_reg & ~nmi_ack);
 
@@ -141,9 +179,10 @@ assign irq_req  = IRQ_I  & ~CCR_I_NXT_I;
 
 assign interrupt_req_nxt = nmi_req_nxt | firq_req | irq_req;
 
-assign interrupt_vec_nxt = (nmi_req_nxt) ?  NMI_VEC[3:1] :
-                           (firq_req)    ? FIRQ_VEC[3:1] :
-                                            IRQ_VEC[3:1] ; // irq_req
+assign interrupt_type_nxt = (nmi_req_nxt) ? NMI_TYPE   :
+                            (firq_req)    ? FIRQ_TYPE  :
+                            (irq_req)     ? IRQ_TYPE   :
+                                            INSTR_TYPE ;
 
 /////////////////////////////////////////////////////////////////////////////
 
@@ -181,13 +220,13 @@ always @(posedge CLK_I, posedge RST_I) begin
 `endif
   if (RST_I) begin
     //
-    interrupt_req_reg  <= 1'b1;          // INFO: RESET_YES
-    interrupt_vec_reg  <= RST_VEC[3:1];  // INFO: RESET_YES
+    interrupt_req_reg  <= 1'b0;        // INFO: RESET_YES
+    interrupt_type_reg <= INSTR_TYPE;  // INFO: RESET_YES
     //
   end else begin
     if (~STALL_MICROCYCLE_I) begin   // TODO: why include STALL_MICROCYCLE_I
       interrupt_req_reg  <= interrupt_req_nxt;
-      interrupt_vec_reg  <= interrupt_vec_nxt;
+      interrupt_type_reg <= interrupt_type_nxt;
     end
   end
 end
@@ -202,7 +241,33 @@ end
 /////////////////////////////////////////////////////////////////////////////
 
 assign INTERRUPT_REQ_O = interrupt_req_reg;
-assign INTERRUPT_VEC_O = {12'hFFF, interrupt_vec_reg, 1'b0};
+
+always @* begin
+  if (interrupt_req_reg == 1'b0) begin
+    INTERRUPT_IDATA_O        = INSTR_IDATA_I;
+    INTERRUPT_AR_SEL_O       = INSTR_AR_SEL_I;
+    INTERRUPT_R1_SEL_O       = INSTR_R1_SEL_I;
+    INTERRUPT_R2_SEL_O       = INSTR_R2_SEL_I;
+    INTERRUPT_INH_EN_O       = INSTR_INH_EN_I;
+    INTERRUPT_DIRECT_EN_O    = INSTR_DIRECT_EN_I;
+    INTERRUPT_STK_POSTBYTE_O = INSTR_STK_POSTBYTE_I;
+    INTERRUPT_JUMP_TABLE_A_O = INSTR_JUMP_TABLE_A_I;
+    INTERRUPT_FLAGS_O        = INSTR_INTERRUPT_FLAGS_I;
+  end else begin
+    INTERRUPT_AR_SEL_O       = S;
+    INTERRUPT_R1_SEL_O       = PC;
+    INTERRUPT_R2_SEL_O       = DMEM_RD;
+    INTERRUPT_INH_EN_O       = 1'b0;
+    INTERRUPT_DIRECT_EN_O    = 1'b0;
+    INTERRUPT_JUMP_TABLE_A_O = 8'h00;
+    INTERRUPT_FLAGS_O        = interrupt_type_reg;
+    case (interrupt_type_reg)
+      NMI_TYPE : begin INTERRUPT_IDATA_O = NMI_VEC;  INTERRUPT_STK_POSTBYTE_O = 8'hFF; end
+      IRQ_TYPE : begin INTERRUPT_IDATA_O = IRQ_VEC;  INTERRUPT_STK_POSTBYTE_O = 8'hFF; end
+      default  : begin INTERRUPT_IDATA_O = FIRQ_VEC; INTERRUPT_STK_POSTBYTE_O = 8'h81; end // FIRQ_TYPE
+    endcase
+  end
+end
 
 /////////////////////////////////////////////////////////////////////////////
 

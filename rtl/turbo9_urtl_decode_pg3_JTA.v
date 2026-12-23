@@ -61,14 +61,15 @@ module turbo9_urtl_decode_pg3_JTA(
 
 always @* begin
   case (OPCODE_I)
-    8'h83 : PG3_JTA_O = 8'h1b; // CMP         CMPU (imm)
-    8'h8C : PG3_JTA_O = 8'h1b; // CMP         CMPS (imm)
-    8'h93 : PG3_JTA_O = 8'h1; // LD_DIR_EXT  CMPU (dir ext)
-    8'h9C : PG3_JTA_O = 8'h1; // LD_DIR_EXT  CMPS (dir ext)
-    8'hA3 : PG3_JTA_O = 8'h2; // LD_INDEXED  CMPU (idx)
-    8'hAC : PG3_JTA_O = 8'h2; // LD_INDEXED  CMPS (idx)
-    8'hB3 : PG3_JTA_O = 8'h1; // LD_DIR_EXT  CMPU (dir ext)
-    8'hBC : PG3_JTA_O = 8'h1; // LD_DIR_EXT  CMPS (dir ext)
+    8'h3F : PG3_JTA_O = 8'h0; // INTERRUPT   SWI3
+    8'h83 : PG3_JTA_O = 8'h1d; // CMP         CMPU (imm)
+    8'h8C : PG3_JTA_O = 8'h1d; // CMP         CMPS (imm)
+    8'h93 : PG3_JTA_O = 8'h3; // LD_DIR_EXT  CMPU (dir ext)
+    8'h9C : PG3_JTA_O = 8'h3; // LD_DIR_EXT  CMPS (dir ext)
+    8'hA3 : PG3_JTA_O = 8'h4; // LD_INDEXED  CMPU (idx)
+    8'hAC : PG3_JTA_O = 8'h4; // LD_INDEXED  CMPS (idx)
+    8'hB3 : PG3_JTA_O = 8'h3; // LD_DIR_EXT  CMPU (dir ext)
+    8'hBC : PG3_JTA_O = 8'h3; // LD_DIR_EXT  CMPS (dir ext)
     default : PG3_JTA_O = 8'hFF; // from decode_init
   endcase
 end
@@ -79,6 +80,7 @@ reg [(8*64):0] PG3_JTA_op;
 
 always @* begin
   case (OPCODE_I)
+    8'h3F : PG3_JTA_op = "SWI3";
     8'h83 : PG3_JTA_op = "CMPU (imm)";
     8'h8C : PG3_JTA_op = "CMPS (imm)";
     8'h93 : PG3_JTA_op = "CMPU (dir ext)";
@@ -95,6 +97,7 @@ reg [(8*64):0] PG3_JTA_eq;
 
 always @* begin
   case (OPCODE_I)
+    8'h3F : PG3_JTA_eq = "INTERRUPT";
     8'h83 : PG3_JTA_eq = "CMP";
     8'h8C : PG3_JTA_eq = "CMP";
     8'h93 : PG3_JTA_eq = "LD_DIR_EXT";

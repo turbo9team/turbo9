@@ -89,6 +89,7 @@ module turbo9_execute_stage
   input          DEC_EXE_UOP_IDX_INDIRECT_EN_I,
   input    [3:0] DEC_EXE_UOP_BRANCH_SEL_I,            
   input          DEC_EXE_UOP_STACK_DONE_I,
+  input    [1:0] DEC_EXE_UOP_INTERRUPT_FLAGS_I,
 
   // Data Memory Interface
   output  [15:0] DMEM_DAT_O,
@@ -244,6 +245,7 @@ wire  [15:0] dmem_rd_data_reg;
     .BRANCH_SEL_I             (DEC_EXE_UOP_BRANCH_SEL_I         ),
     .STACK_DONE_I             (DEC_EXE_UOP_STACK_DONE_I         ),
     .IDX_INDIRECT_EN_I        (DEC_EXE_UOP_IDX_INDIRECT_EN_I    ),
+    .INTERRUPT_FLAGS_I        (DEC_EXE_UOP_INTERRUPT_FLAGS_I    ),
     .DATA_WIDTH_I             (DEC_EXE_UOP_DATA_WIDTH_I         ),
     .DATA_ALU_FLAGS_I         (data_alu_flags                   ),
     .DATA_ALU_SAU_DONE_I      (data_alu_sau_done                ),

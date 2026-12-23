@@ -24,127 +24,127 @@ Decode Use Count:
 |                                         microprogram_word[43:36]                                         |
 +==========================================================================================================+
 Use Count:
-          RESET (00) | 0 (default) (equate not used!) 
-     LD_DIR_EXT (01) | 0 (equate not used!) 
-     LD_INDEXED (02) | 0 (equate not used!) 
-    LD_INDIRECT (03) | 0 (equate not used!) 
-     ST_INDEXED (04) | 0 (equate not used!) 
-    ST_INDIRECT (05) | 0 (equate not used!) 
-            ABX (06) | 0 (equate not used!) 
-            EXG (07) | 0 (equate not used!) 
-         LEA_SU (0A) | 0 (equate not used!) 
-         LEA_XY (0B) | 0 (equate not used!) 
-            NOP (0C) |## 2
-          SAU16 (0D) |# 1
-     SAU16_DONE (0E) | 0 (equate not used!) 
-           SAU8 (0F) |# 1
-      SAU8_DONE (10) |# 1
-            SEX (11) | 0 (equate not used!) 
-            CPY (12) | 0 (equate not used!) 
-       CPY_LOOP (13) |# 1
-            TFR (15) | 0 (equate not used!) 
-            ADC (16) | 0 (equate not used!) 
-            ADD (17) | 0 (equate not used!) 
-            AND (18) | 0 (equate not used!) 
-          ANDCC (19) | 0 (equate not used!) 
-            BIT (1A) | 0 (equate not used!) 
-            CMP (1B) | 0 (equate not used!) 
-            EOR (1C) | 0 (equate not used!) 
-             LD (1D) | 0 (equate not used!) 
-             OR (1E) | 0 (equate not used!) 
-           ORCC (1F) | 0 (equate not used!) 
-            SBC (20) | 0 (equate not used!) 
-            SUB (21) | 0 (equate not used!) 
-             ST (22) | 0 (equate not used!) 
-        ASL_LSL (23) | 0 (equate not used!) 
-            ASR (24) | 0 (equate not used!) 
-            CLR (25) | 0 (equate not used!) 
-            COM (26) | 0 (equate not used!) 
-            DEC (27) | 0 (equate not used!) 
-            INC (28) | 0 (equate not used!) 
-            LSR (29) | 0 (equate not used!) 
-            NEG (2A) | 0 (equate not used!) 
-            ROL (2B) | 0 (equate not used!) 
-            ROR (2C) | 0 (equate not used!) 
-            TST (2D) | 0 (equate not used!) 
-         BRANCH (2E) | 0 (equate not used!) 
-      GO_NEW_PC (2F) |##### 5
-            JMP (30) |#### 4
-            JSR (31) | 0 (equate not used!) 
-            RTS (32) |# 1
-            RTI (33) | 0 (equate not used!) 
-        RTI_CCR (35) | 0 (equate not used!) 
-     RTI_TEST_E (36) | 0 (equate not used!) 
-    RTI_PUL_ALL (37) | 0 (equate not used!) 
-            PUL (38) | 0 (equate not used!) 
-       PUL_LOOP (3A) |## 2
-       PUL_DONE (3B) |# 1
-            PSH (3C) | 0 (equate not used!) 
-       PSH_LOOP (3D) |# 1
-            SWI (3F) | 0 (equate not used!) 
-       SWI_LOOP (40) |# 1
+      INTERRUPT (00) | 0 (default) (equate not used!) 
+  INTERRUPT_LOOP (01) |# 1
+  INTERRUPT_GO_VEC (02) |# 1
+     LD_DIR_EXT (03) | 0 (equate not used!) 
+     LD_INDEXED (04) | 0 (equate not used!) 
+    LD_INDIRECT (05) | 0 (equate not used!) 
+     ST_INDEXED (06) | 0 (equate not used!) 
+    ST_INDIRECT (07) | 0 (equate not used!) 
+            ABX (08) | 0 (equate not used!) 
+            EXG (09) | 0 (equate not used!) 
+         LEA_SU (0C) | 0 (equate not used!) 
+         LEA_XY (0D) | 0 (equate not used!) 
+            NOP (0E) |## 2
+          SAU16 (0F) |# 1
+     SAU16_DONE (10) | 0 (equate not used!) 
+           SAU8 (11) |# 1
+      SAU8_DONE (12) |# 1
+            SEX (13) | 0 (equate not used!) 
+            CPY (14) | 0 (equate not used!) 
+       CPY_LOOP (15) |# 1
+            TFR (17) | 0 (equate not used!) 
+            ADC (18) | 0 (equate not used!) 
+            ADD (19) | 0 (equate not used!) 
+            AND (1A) | 0 (equate not used!) 
+          ANDCC (1B) | 0 (equate not used!) 
+            BIT (1C) | 0 (equate not used!) 
+            CMP (1D) | 0 (equate not used!) 
+            EOR (1E) | 0 (equate not used!) 
+             LD (1F) | 0 (equate not used!) 
+             OR (20) | 0 (equate not used!) 
+           ORCC (21) | 0 (equate not used!) 
+            SBC (22) | 0 (equate not used!) 
+            SUB (23) | 0 (equate not used!) 
+             ST (24) | 0 (equate not used!) 
+        ASL_LSL (25) | 0 (equate not used!) 
+            ASR (26) | 0 (equate not used!) 
+            CLR (27) | 0 (equate not used!) 
+            COM (28) | 0 (equate not used!) 
+            DEC (29) | 0 (equate not used!) 
+            INC (2A) | 0 (equate not used!) 
+            LSR (2B) | 0 (equate not used!) 
+            NEG (2C) | 0 (equate not used!) 
+            ROL (2D) | 0 (equate not used!) 
+            ROR (2E) | 0 (equate not used!) 
+            TST (2F) | 0 (equate not used!) 
+         BRANCH (30) | 0 (equate not used!) 
+      GO_NEW_PC (31) |##### 5
+            JMP (32) |### 3
+            JSR (33) | 0 (equate not used!) 
+            RTS (34) |# 1
+            RTI (35) | 0 (equate not used!) 
+        RTI_CCR (37) | 0 (equate not used!) 
+     RTI_TEST_E (38) | 0 (equate not used!) 
+    RTI_PUL_ALL (39) | 0 (equate not used!) 
+            PUL (3A) | 0 (equate not used!) 
+       PUL_LOOP (3C) |## 2
+       PUL_DONE (3D) |# 1
+            PSH (3E) | 0 (equate not used!) 
+       PSH_LOOP (3F) |# 1
            TRAP (FF) |# 1
 
 Decode Use Count:
-          RESET (00) | 0 (default) (equate not used!) 
-     LD_DIR_EXT (01) |#################################################################################### 84 (clipped)
-     LD_INDEXED (02) |########################################## 42 (clipped)
-    LD_INDIRECT (03) | 0 (equate not used!) 
-     ST_INDEXED (04) |############## 14
-    ST_INDIRECT (05) | 0 (equate not used!) 
-            ABX (06) |# 1
-            EXG (07) |# 1
-         LEA_SU (0A) |## 2
-         LEA_XY (0B) |## 2
-            NOP (0C) |### 3
-          SAU16 (0D) |####### 7
-     SAU16_DONE (0E) | 0 (equate not used!) 
-           SAU8 (0F) |## 2
-      SAU8_DONE (10) | 0 (equate not used!) 
-            SEX (11) |# 1
-            CPY (12) |# 1
-       CPY_LOOP (13) | 0 (equate not used!) 
-            TFR (15) |# 1
-            ADC (16) |######## 8
-            ADD (17) |############ 12
-            AND (18) |######## 8
-          ANDCC (19) |# 1
-            BIT (1A) |######## 8
-            CMP (1B) |############################ 28
-            EOR (1C) |######## 8
-             LD (1D) |############################ 28
-             OR (1E) |######## 8
-           ORCC (1F) |# 1
-            SBC (20) |######## 8
-            SUB (21) |############ 12
-             ST (22) |##################### 21
-        ASL_LSL (23) |##### 5
-            ASR (24) |##### 5
-            CLR (25) |##### 5
-            COM (26) |##### 5
-            DEC (27) |##### 5
-            INC (28) |##### 5
-            LSR (29) |##### 5
-            NEG (2A) |##### 5
-            ROL (2B) |##### 5
-            ROR (2C) |##### 5
-            TST (2D) |##### 5
-         BRANCH (2E) |################################### 35 (clipped)
-      GO_NEW_PC (2F) | 0 (equate not used!) 
-            JMP (30) |#################################### 36 (clipped)
-            JSR (31) |##### 5
-            RTS (32) |# 1
-            RTI (33) |# 1
-        RTI_CCR (35) | 0 (equate not used!) 
-     RTI_TEST_E (36) | 0 (equate not used!) 
-    RTI_PUL_ALL (37) | 0 (equate not used!) 
-            PUL (38) |## 2
-       PUL_LOOP (3A) | 0 (equate not used!) 
-       PUL_DONE (3B) | 0 (equate not used!) 
-            PSH (3C) |## 2
-       PSH_LOOP (3D) | 0 (equate not used!) 
-            SWI (3F) |# 1
-       SWI_LOOP (40) | 0 (equate not used!) 
+      INTERRUPT (00) |### 3 (default)
+  INTERRUPT_LOOP (01) | 0 (equate not used!) 
+  INTERRUPT_GO_VEC (02) | 0 (equate not used!) 
+     LD_DIR_EXT (03) |#################################################################################### 84 (clipped)
+     LD_INDEXED (04) |########################################## 42 (clipped)
+    LD_INDIRECT (05) | 0 (equate not used!) 
+     ST_INDEXED (06) |############## 14
+    ST_INDIRECT (07) | 0 (equate not used!) 
+            ABX (08) |# 1
+            EXG (09) |# 1
+         LEA_SU (0C) |## 2
+         LEA_XY (0D) |## 2
+            NOP (0E) |### 3
+          SAU16 (0F) |####### 7
+     SAU16_DONE (10) | 0 (equate not used!) 
+           SAU8 (11) |## 2
+      SAU8_DONE (12) | 0 (equate not used!) 
+            SEX (13) |# 1
+            CPY (14) |# 1
+       CPY_LOOP (15) | 0 (equate not used!) 
+            TFR (17) |# 1
+            ADC (18) |######## 8
+            ADD (19) |############ 12
+            AND (1A) |######## 8
+          ANDCC (1B) |# 1
+            BIT (1C) |######## 8
+            CMP (1D) |############################ 28
+            EOR (1E) |######## 8
+             LD (1F) |############################ 28
+             OR (20) |######## 8
+           ORCC (21) |# 1
+            SBC (22) |######## 8
+            SUB (23) |############ 12
+             ST (24) |##################### 21
+        ASL_LSL (25) |##### 5
+            ASR (26) |##### 5
+            CLR (27) |##### 5
+            COM (28) |##### 5
+            DEC (29) |##### 5
+            INC (2A) |##### 5
+            LSR (2B) |##### 5
+            NEG (2C) |##### 5
+            ROL (2D) |##### 5
+            ROR (2E) |##### 5
+            TST (2F) |##### 5
+         BRANCH (30) |################################### 35 (clipped)
+      GO_NEW_PC (31) | 0 (equate not used!) 
+            JMP (32) |#################################### 36 (clipped)
+            JSR (33) |##### 5
+            RTS (34) |# 1
+            RTI (35) |# 1
+        RTI_CCR (37) | 0 (equate not used!) 
+     RTI_TEST_E (38) | 0 (equate not used!) 
+    RTI_PUL_ALL (39) | 0 (equate not used!) 
+            PUL (3A) |## 2
+       PUL_LOOP (3C) | 0 (equate not used!) 
+       PUL_DONE (3D) | 0 (equate not used!) 
+            PSH (3E) |## 2
+       PSH_LOOP (3F) | 0 (equate not used!) 
            TRAP (FF) | 0 (equate not used!) 
 
 
@@ -218,7 +218,7 @@ Decode Use Count:
 |                                         microprogram_word[24:21]                                         |
 +==========================================================================================================+
 Use Count:
-            ZERO (F) |##### 5 (default)
+            ZERO (F) |#### 4 (default)
            IDATA (E) |## 2
          DMEM_RD (D) |# 1
               EA (C) |######### 9
@@ -269,7 +269,7 @@ Use Count:
             W_R1 (0) |############################### 31 (default) (clipped)
      W_R1_OR_IND (1) |#### 4
      W_STACK_REG (2) |###### 6
-            W_16 (3) |## 2
+            W_16 (3) |# 1
              W_8 (4) |## 2
 
 Decode Use Count:
@@ -344,7 +344,7 @@ Decode Use Count:
 Use Count:
             TRUE (1) | 0 (default) (equate not used!) 
     NOT_INDIRECT (0) |## 2
-      STACK_DONE (2) |### 3
+      STACK_DONE (2) |#### 4
       STACK_NEXT (3) |### 3
         SAU_DONE (4) |# 1
     SAU_NOT_DONE (5) |## 2
@@ -368,7 +368,7 @@ Decode Use Count:
 +==========================================================================================================+
 Use Count:
     DMEM_OP_IDLE (0) | 0 (default) (equate not used!) 
-      DMEM_OP_RD (2) |########### 11
+      DMEM_OP_RD (2) |########## 10
       DMEM_OP_WR (3) |############### 15
 
 Decode Use Count:
@@ -384,7 +384,7 @@ Decode Use Count:
 Use Count:
    STACK_OP_IDLE (0) | 0 (default) (equate not used!) 
    STACK_OP_PULL (1) |####### 7
-   STACK_OP_PUSH (2) |###### 6
+   STACK_OP_PUSH (2) |##### 5
 
 Decode Use Count:
    STACK_OP_IDLE (0) | 0 (default) (equate not used!) 
@@ -423,7 +423,7 @@ Decode Use Count:
                B (9) |###################################################### 54 (clipped)
                A (8) |###################################################### 54 (clipped)
             SEXB (7) | 0 (equate not used!) 
-              PC (5) |############################################ 44 (clipped)
+              PC (5) |############################################## 46 (clipped)
                S (4) |############ 12
                U (3) |############ 12
                Y (2) |############## 14
@@ -455,7 +455,7 @@ Use Count:
 Decode Use Count:
             ZERO (F) | 0 (default) (equate not used!) 
            IDATA (E) |###################################### 38 (clipped)
-         DMEM_RD (D) |######################################################################################################### 105 (clipped)
+         DMEM_RD (D) |########################################################################################################### 107 (clipped)
               EA (C) |##################################### 37 (clipped)
              DPR (B) | 0 (equate not used!) 
              CCR (A) | 0 (equate not used!) 
@@ -491,7 +491,7 @@ Decode Use Count:
          DMEM_RD (D) | 0 (equate not used!) 
               EA (C) |######## 8
               PC (5) | 0 (equate not used!) 
-               S (4) |########## 10
+               S (4) |############ 12
                U (3) |## 2
                Y (2) | 0 (equate not used!) 
                X (1) | 0 (equate not used!) 

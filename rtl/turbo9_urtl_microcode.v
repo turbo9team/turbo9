@@ -1073,12 +1073,13 @@ always @* begin
     // 0695: 
     // 0696:   SET_DATA_WIDTH  W_R1
     // 0697: 
-    // 0698:   CCR_OP_W        OP_XXXXXXXX 
+    // 0698:   CCR_OP_W        OP_XXXXXXXX ; INFO: Never in a JTA micro-op!
     // 0699: 
-    // 0700:   JUMP_TABLE_A_NEXT_PC
+    // 0700:   JUMP            GO_NEW_PC
     // 0701:   micro_op_end
     8'h1b: begin
-      CV_MICRO_SEQ_OP_O = 3'h5;  // OP_JUMP_TABLE_A_NEXT_PC
+      CV_MICRO_SEQ_OP_O = 3'h1;  // OP_JUMP
+      CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h31;  // GO_NEW_PC
       CV_DATA_ALU_A_SEL_O = 4'h8;  // R1
       CV_DATA_ALU_B_SEL_O = 3'h0;  // R2
       CV_DATA_ALU_WR_SEL_O = 4'h8;  // R1
@@ -1381,12 +1382,13 @@ always @* begin
     // 0933: 
     // 0934:   SET_DATA_WIDTH  W_R1
     // 0935: 
-    // 0936:   CCR_OP_W        OP_XXXXXXXX 
+    // 0936:   CCR_OP_W        OP_XXXXXXXX ; INFO: Never in a JTA micro-op!
     // 0937: 
-    // 0938:   JUMP_TABLE_A_NEXT_PC
+    // 0938:   JUMP            GO_NEW_PC
     // 0939:   micro_op_end
     8'h21: begin
-      CV_MICRO_SEQ_OP_O = 3'h5;  // OP_JUMP_TABLE_A_NEXT_PC
+      CV_MICRO_SEQ_OP_O = 3'h1;  // OP_JUMP
+      CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h31;  // GO_NEW_PC
       CV_DATA_ALU_A_SEL_O = 4'h8;  // R1
       CV_DATA_ALU_B_SEL_O = 3'h0;  // R2
       CV_DATA_ALU_WR_SEL_O = 4'h8;  // R1

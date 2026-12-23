@@ -132,6 +132,11 @@ wire   [3:0] instr_data_alu_sau_op;
 wire   [3:0] instr_branch_sel;
 wire   [1:0] instr_interrupt_flags;
 wire   [7:0] instr_stk_postbyte;
+wire   [3:0] instr_idx_addr_alu_reg_sel;
+wire         instr_idx_addr_alu_ind_en;
+wire   [3:0] instr_idx_addr_alu_offset_sel;
+wire         instr_idx_addr_alu_ea_op;
+wire         instr_idx_addr_alu_y_op;
 
 reg          fet_dec_load_pc;
 
@@ -238,94 +243,98 @@ end
 turbo9_instr_pre_decode I_turbo9_instr_pre_decode
 (
   // Instruction Queue
-  .QUEUE_D3_I              (FET_DEC_REG_QUEUE_D3_I ),
-  .QUEUE_D2_I              (FET_DEC_REG_QUEUE_D2_I ),
-  .QUEUE_D1_I              (FET_DEC_REG_QUEUE_D1_I ),
-  .QUEUE_D0_I              (FET_DEC_REG_QUEUE_D0_I ),
-  .PAGE_SEL_I              (page_sel_reg           ),
+  .QUEUE_D3_I                      (FET_DEC_REG_QUEUE_D3_I       ),
+  .QUEUE_D2_I                      (FET_DEC_REG_QUEUE_D2_I       ),
+  .QUEUE_D1_I                      (FET_DEC_REG_QUEUE_D1_I       ),
+  .QUEUE_D0_I                      (FET_DEC_REG_QUEUE_D0_I       ),
+  .PAGE_SEL_I                      (page_sel_reg                 ),
 
   // Instruction Length
-  .INSTR_LEN_O             (instr_len              ),
+  .INSTR_LEN_O                     (instr_len                    ),
                                                  
   // Decoded Instruction                         
-  .INSTR_DATA_O            (instr_data             ),
-  .INSTR_DIRECT_EN_O       (instr_direct_en        ),
-  .INSTR_INH_EN_O          (instr_inh_en           ),
-  .INSTR_R1_SEL_O          (instr_r1_sel           ),
-  .INSTR_R2_SEL_O          (instr_r2_sel           ),
-  .INSTR_AR_SEL_O          (instr_ar_sel           ),
-  .INSTR_JUMP_TABLE_A_O    (jump_table_a           ),
-  .INSTR_JUMP_TABLE_B_O    (jump_table_b           ),
-  .INSTR_DATA_ALU_SAU_OP_O (instr_data_alu_sau_op  ),
-  .INSTR_BRANCH_SEL_O      (instr_branch_sel       ),
-  .INSTR_INTERRUPT_FLAGS_O (instr_interrupt_flags  ),
-  .INSTR_STK_POSTBYTE_O    (instr_stk_postbyte     )
+  .INSTR_DATA_O                    (instr_data                   ),
+  .INSTR_DIRECT_EN_O               (instr_direct_en              ),
+  .INSTR_INH_EN_O                  (instr_inh_en                 ),
+  .INSTR_R1_SEL_O                  (instr_r1_sel                 ),
+  .INSTR_R2_SEL_O                  (instr_r2_sel                 ),
+  .INSTR_AR_SEL_O                  (instr_ar_sel                 ),
+  .INSTR_JUMP_TABLE_A_O            (jump_table_a                 ),
+  .INSTR_JUMP_TABLE_B_O            (jump_table_b                 ),
+  .INSTR_DATA_ALU_SAU_OP_O         (instr_data_alu_sau_op        ),
+  .INSTR_BRANCH_SEL_O              (instr_branch_sel             ),
+  .INSTR_INTERRUPT_FLAGS_O         (instr_interrupt_flags        ),
+  .INSTR_STK_POSTBYTE_O            (instr_stk_postbyte           ),
+  .INSTR_IDX_ADDR_ALU_REG_SEL_O    (instr_idx_addr_alu_reg_sel   ),
+  .INSTR_IDX_ADDR_ALU_IND_EN_O     (instr_idx_addr_alu_ind_en    ),
+  .INSTR_IDX_ADDR_ALU_OFFSET_SEL_O (instr_idx_addr_alu_offset_sel),
+  .INSTR_IDX_ADDR_ALU_EA_OP_O      (instr_idx_addr_alu_ea_op     ),
+  .INSTR_IDX_ADDR_ALU_Y_OP_O       (instr_idx_addr_alu_y_op      )
 );
 
 turbo9_uop_generator I_turbo9_uop_generator
 (
   // Inputs: Clock & Reset
-  .RST_I                       (RST_I                            ),
-  .CLK_I                       (CLK_I                            ),
+  .RST_I                           (RST_I                            ),
+  .CLK_I                           (CLK_I                            ),
                                                          
   // Control Interface                                   
-  .MICROCYCLE_START_O          (microcycle_start                 ),
-  .NEXT_INSTR_REQ_O            (next_instr_req                   ),
-  .STALL_MICROCYCLE_I          (stall_microcycle                 ),
-  .MICRO_SEQ_COND_I            (DEC_EXE_MICRO_SEQ_COND_I         ),
-  .NEXT_INSTR_ACK_I            (next_instr_ack                   ),
+  .MICROCYCLE_START_O              (microcycle_start                 ),
+  .NEXT_INSTR_REQ_O                (next_instr_req                   ),
+  .STALL_MICROCYCLE_I              (stall_microcycle                 ),
+  .MICRO_SEQ_COND_I                (DEC_EXE_MICRO_SEQ_COND_I         ),
+  .NEXT_INSTR_ACK_I                (next_instr_ack                   ),
 
   // Interrupt Control
-  .CCR_I_NXT_I                 (DEC_EXE_CCR_I_NXT_I              ),
-  .CCR_F_NXT_I                 (DEC_EXE_CCR_F_NXT_I              ),
-  .NMI_MSK_NXT_I               (DEC_EXE_NMI_MSK_NXT_I            ),
+  .CCR_I_NXT_I                     (DEC_EXE_CCR_I_NXT_I              ),
+  .CCR_F_NXT_I                     (DEC_EXE_CCR_F_NXT_I              ),
+  .NMI_MSK_NXT_I                   (DEC_EXE_NMI_MSK_NXT_I            ),
 
-  // Instruction Queue
-  //.QUEUE_D2_I                  (FET_DEC_REG_QUEUE_D2_I           ),
-  .QUEUE_D1_I                  (FET_DEC_REG_QUEUE_D1_I           ),
-  .QUEUE_D0_I                  (FET_DEC_REG_QUEUE_D0_I           ),
-  .PAGE_SEL_I                  (page_sel_reg                     ),
-
-  // Decoded Instruction                                        
-  .INSTR_DATA_I                (instr_data                       ),
-  .INSTR_DIRECT_EN_I           (instr_direct_en                  ),
-  .INSTR_INH_EN_I              (instr_inh_en                     ),
-  .INSTR_R1_SEL_I              (instr_r1_sel                     ),
-  .INSTR_R2_SEL_I              (instr_r2_sel                     ),
-  .INSTR_AR_SEL_I              (instr_ar_sel                     ),
-  .INSTR_JUMP_TABLE_A_I        (jump_table_a                     ),
-  .INSTR_JUMP_TABLE_B_I        (jump_table_b                     ),
-  .INSTR_DATA_ALU_SAU_OP_I     (instr_data_alu_sau_op            ),
-  .INSTR_BRANCH_SEL_I          (instr_branch_sel                 ),
-  .INSTR_INTERRUPT_FLAGS_I     (instr_interrupt_flags            ),
-  .INSTR_STK_POSTBYTE_I        (instr_stk_postbyte               ),
+  // Pre Decoded Instruction
+  .INSTR_DATA_I                    (instr_data                       ),
+  .INSTR_DIRECT_EN_I               (instr_direct_en                  ),
+  .INSTR_INH_EN_I                  (instr_inh_en                     ),
+  .INSTR_R1_SEL_I                  (instr_r1_sel                     ),
+  .INSTR_R2_SEL_I                  (instr_r2_sel                     ),
+  .INSTR_AR_SEL_I                  (instr_ar_sel                     ),
+  .INSTR_JUMP_TABLE_A_I            (jump_table_a                     ),
+  .INSTR_JUMP_TABLE_B_I            (jump_table_b                     ),
+  .INSTR_DATA_ALU_SAU_OP_I         (instr_data_alu_sau_op            ),
+  .INSTR_BRANCH_SEL_I              (instr_branch_sel                 ),
+  .INSTR_INTERRUPT_FLAGS_I         (instr_interrupt_flags            ),
+  .INSTR_STK_POSTBYTE_I            (instr_stk_postbyte               ),
+  .INSTR_IDX_ADDR_ALU_REG_SEL_I    (instr_idx_addr_alu_reg_sel       ),
+  .INSTR_IDX_ADDR_ALU_IND_EN_I     (instr_idx_addr_alu_ind_en        ),
+  .INSTR_IDX_ADDR_ALU_OFFSET_SEL_I (instr_idx_addr_alu_offset_sel    ),
+  .INSTR_IDX_ADDR_ALU_EA_OP_I      (instr_idx_addr_alu_ea_op         ),
+  .INSTR_IDX_ADDR_ALU_Y_OP_I       (instr_idx_addr_alu_y_op          ),
 
   // Micro-Op
-  .UOP_MICRO_SEQ_OP_O          (                                 ),
-  .UOP_MICRO_SEQ_BRANCH_ADDR_O (                                 ),
-  .UOP_DATA_ALU_A_SEL_O        (DEC_EXE_UOP_DATA_ALU_A_SEL_O     ),
-  .UOP_DATA_ALU_B_SEL_O        (DEC_EXE_UOP_DATA_ALU_B_SEL_O     ),
-  .UOP_DATA_ALU_WR_SEL_O       (DEC_EXE_UOP_DATA_ALU_WR_SEL_O    ),
-  .UOP_ADDR_ALU_REG_SEL_O      (DEC_EXE_UOP_ADDR_ALU_REG_SEL_O   ),
-  .UOP_ADDR_ALU_OFFSET_SEL_O   (DEC_EXE_UOP_ADDR_ALU_OFFSET_SEL_O),
-  .UOP_ADDR_ALU_EA_OP_O        (DEC_EXE_UOP_ADDR_ALU_EA_OP_O     ),
-  .UOP_ADDR_ALU_EA_WR_EN_O     (DEC_EXE_UOP_ADDR_ALU_EA_WR_EN_O  ),
-  .UOP_ADDR_ALU_Y_OP_O         (DEC_EXE_UOP_ADDR_ALU_Y_OP_O      ),
-  .UOP_DATA_ALU_OP_O           (DEC_EXE_UOP_DATA_ALU_OP_O        ),
-  .UOP_CCR_OP_O                (DEC_EXE_UOP_CCR_OP_O             ),
-  .UOP_DATA_ALU_COND_SEL_O     (DEC_EXE_UOP_DATA_ALU_COND_SEL_O  ),
-  .UOP_MICRO_SEQ_COND_SEL_O    (DEC_EXE_UOP_MICRO_SEQ_COND_SEL_O ),
-  .UOP_DMEM_OP_O               (DEC_EXE_UOP_DMEM_OP_O            ),
-  .UOP_DATA_WIDTH_O            (DEC_EXE_UOP_DATA_WIDTH_O         ),
-  .UOP_DATA_ALU_SAU_EN_O       (DEC_EXE_UOP_DATA_ALU_SAU_EN_O    ),
-  .UOP_DATA_ALU_SAU_OP_O       (DEC_EXE_UOP_DATA_ALU_SAU_OP_O    ),
-  .UOP_IDX_INDIRECT_EN_O       (DEC_EXE_UOP_IDX_INDIRECT_EN_O    ),
-  .UOP_BRANCH_SEL_O            (DEC_EXE_UOP_BRANCH_SEL_O         ),
-  .UOP_DATA_O                  (DEC_EXE_UOP_DATA_O               ),
-  .UOP_DIRECT_EN_O             (DEC_EXE_UOP_DIRECT_EN_O          ),
-  .UOP_JUMP_TABLE_B_O          (                                 ),
-  .UOP_STACK_DONE_O            (DEC_EXE_UOP_STACK_DONE_O         ),
-  .UOP_INTERRUPT_FLAGS_O       (DEC_EXE_UOP_INTERRUPT_FLAGS_O    )
+  .UOP_MICRO_SEQ_OP_O              (                                 ),
+  .UOP_MICRO_SEQ_BRANCH_ADDR_O     (                                 ),
+  .UOP_DATA_ALU_A_SEL_O            (DEC_EXE_UOP_DATA_ALU_A_SEL_O     ),
+  .UOP_DATA_ALU_B_SEL_O            (DEC_EXE_UOP_DATA_ALU_B_SEL_O     ),
+  .UOP_DATA_ALU_WR_SEL_O           (DEC_EXE_UOP_DATA_ALU_WR_SEL_O    ),
+  .UOP_ADDR_ALU_REG_SEL_O          (DEC_EXE_UOP_ADDR_ALU_REG_SEL_O   ),
+  .UOP_ADDR_ALU_OFFSET_SEL_O       (DEC_EXE_UOP_ADDR_ALU_OFFSET_SEL_O),
+  .UOP_ADDR_ALU_EA_OP_O            (DEC_EXE_UOP_ADDR_ALU_EA_OP_O     ),
+  .UOP_ADDR_ALU_EA_WR_EN_O         (DEC_EXE_UOP_ADDR_ALU_EA_WR_EN_O  ),
+  .UOP_ADDR_ALU_Y_OP_O             (DEC_EXE_UOP_ADDR_ALU_Y_OP_O      ),
+  .UOP_DATA_ALU_OP_O               (DEC_EXE_UOP_DATA_ALU_OP_O        ),
+  .UOP_CCR_OP_O                    (DEC_EXE_UOP_CCR_OP_O             ),
+  .UOP_DATA_ALU_COND_SEL_O         (DEC_EXE_UOP_DATA_ALU_COND_SEL_O  ),
+  .UOP_MICRO_SEQ_COND_SEL_O        (DEC_EXE_UOP_MICRO_SEQ_COND_SEL_O ),
+  .UOP_DMEM_OP_O                   (DEC_EXE_UOP_DMEM_OP_O            ),
+  .UOP_DATA_WIDTH_O                (DEC_EXE_UOP_DATA_WIDTH_O         ),
+  .UOP_DATA_ALU_SAU_EN_O           (DEC_EXE_UOP_DATA_ALU_SAU_EN_O    ),
+  .UOP_DATA_ALU_SAU_OP_O           (DEC_EXE_UOP_DATA_ALU_SAU_OP_O    ),
+  .UOP_IDX_INDIRECT_EN_O           (DEC_EXE_UOP_IDX_INDIRECT_EN_O    ),
+  .UOP_BRANCH_SEL_O                (DEC_EXE_UOP_BRANCH_SEL_O         ),
+  .UOP_DATA_O                      (DEC_EXE_UOP_DATA_O               ),
+  .UOP_DIRECT_EN_O                 (DEC_EXE_UOP_DIRECT_EN_O          ),
+  .UOP_JUMP_TABLE_B_O              (                                 ),
+  .UOP_STACK_DONE_O                (DEC_EXE_UOP_STACK_DONE_O         ),
+  .UOP_INTERRUPT_FLAGS_O           (DEC_EXE_UOP_INTERRUPT_FLAGS_O    )
 );
 //
 /////////////////////////////////////////////////////////////////////////////

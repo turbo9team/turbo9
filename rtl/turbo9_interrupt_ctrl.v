@@ -224,10 +224,8 @@ always @(posedge CLK_I, posedge RST_I) begin
     interrupt_type_reg <= INSTR_TYPE;  // INFO: RESET_YES
     //
   end else begin
-    if (~STALL_MICROCYCLE_I) begin   // TODO: why include STALL_MICROCYCLE_I
-      interrupt_req_reg  <= interrupt_req_nxt;
-      interrupt_type_reg <= interrupt_type_nxt;
-    end
+    interrupt_req_reg  <= interrupt_req_nxt;
+    interrupt_type_reg <= interrupt_type_nxt;
   end
 end
 //

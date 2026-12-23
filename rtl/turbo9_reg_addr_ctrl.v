@@ -59,17 +59,17 @@ module turbo9_reg_addr_ctrl
   input              STALL_MICROCYCLE_I,
   input              NEXT_INSTR_ACK_I,
 
-  // Instruction Queue
-  //input        [7:0] QUEUE_D2_I,
-  input        [7:0] QUEUE_D1_I,
-  input        [1:0] PAGE_SEL_I,
-
   // Instruction Decoded Controls
   input              INSTR_INH_EN_I,
   input        [3:0] INSTR_R1_SEL_I,
   input        [3:0] INSTR_R2_SEL_I,
   input        [3:0] INSTR_AR_SEL_I,
   input        [7:0] INSTR_STK_POSTBYTE_I,
+  input        [3:0] INSTR_IDX_ADDR_ALU_REG_SEL_I,
+  input              INSTR_IDX_ADDR_ALU_IND_EN_I,
+  input        [3:0] INSTR_IDX_ADDR_ALU_OFFSET_SEL_I,
+  input              INSTR_IDX_ADDR_ALU_EA_OP_I,
+  input              INSTR_IDX_ADDR_ALU_Y_OP_I,
 
   // Control Vector Register Selects
   input        [2:0] CV_DATA_WIDTH_SEL_I,
@@ -223,8 +223,8 @@ localparam  OFFSET_SEL_DONT_CARE = 4'b0000;
 localparam  EQU_REG = 1'b0;
 localparam  EQU_SUM = 1'b1;
 
-// INFO: indexed_en/idx_ind_en decode QUEUE_D1_I live (not held). Valid
-// only in the JTA word (ACK cycle); later it is the next instr's byte.
+// INFO: INSTR_IDX_* are decoded live from QUEUE_D1 in instr_pre_decode (not
+// held). Valid only in the JTA word (ACK cycle); later it is the next instr's byte.
 reg         indexed_en;
 reg         idx_ind_en;
 reg         rr1_wr2_en;
@@ -303,7 +303,7 @@ always @* begin
     W_R1_OR_IND   : DATA_WIDTH_O = (idx_ind_en) ? WIDTH_16 : instr_r1_sel[3]; // INFO: live, see idx_ind_en
     W_STACK_REG   : DATA_WIDTH_O = stk_a_sel_reg[3];
     W_16          : DATA_WIDTH_O = WIDTH_16;
-    default       : DATA_WIDTH_O = WIDTH_8; // W_16
+    default       : DATA_WIDTH_O = WIDTH_8; // W_8
   endcase
 end
 
@@ -346,21 +346,9 @@ always @* begin
     end
     //
     default : begin // 2'b00 INDEXED, JTA word only (see indexed_en)
-      if ((QUEUE_D1_I[7] == 1'b1) && (QUEUE_D1_I[3:2] == 2'b11)) begin
-        case (QUEUE_D1_I[1])
-          1'b0    : ADDR_ALU_REG_SEL_O = PC;
-          default : ADDR_ALU_REG_SEL_O = ZERO; // 1'b1
-        endcase
-      end else begin
-        case (QUEUE_D1_I[6:5])
-          2'b00   : ADDR_ALU_REG_SEL_O = X;
-          2'b01   : ADDR_ALU_REG_SEL_O = Y;
-          2'b10   : ADDR_ALU_REG_SEL_O = U;
-          default : ADDR_ALU_REG_SEL_O = S; // 2'b11
-        endcase
-      end
-      indexed_en = 1'b1;
-      idx_ind_en = ((QUEUE_D1_I[7] == 1'b1) && (QUEUE_D1_I[4] == 1'b1)); // Index Indirect Decoding
+      ADDR_ALU_REG_SEL_O = INSTR_IDX_ADDR_ALU_REG_SEL_I;
+      indexed_en         = 1'b1;
+      idx_ind_en         = INSTR_IDX_ADDR_ALU_IND_EN_I;
     end
   endcase
 end
@@ -372,31 +360,7 @@ always @* begin
   ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_ZERO;
 
   if (indexed_en) begin // INFO: live, see indexed_en
-    if (QUEUE_D1_I[7] == 1'b1) begin
-      case (QUEUE_D1_I[3:0]) // TODO optimize undefined
-        4'b0000 : ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_POS1;  
-        4'b0001 : ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_POS2;
-        4'b0010 : ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_NEG1; 
-        4'b0011 : ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_NEG2;
-        //
-        4'b0100 : ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_ZERO;
-        4'b0101 : ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_B;
-        4'b0110 : ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_A;
-        4'b0111 : ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_D;     // undefined 
-        //
-        4'b1000 : ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_IDATA; //  8 bit (signed)
-        4'b1001 : ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_IDATA; // 16 bit (signed)
-        4'b1010 : ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_D;     // undefined
-        4'b1011 : ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_D;
-        //
-        4'b1100 : ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_IDATA; //  8 bit (signed)
-        4'b1101 : ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_IDATA; // 16 bit (signed)
-        4'b1110 : ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_IDATA; //  8 bit (signed) undefined
-        default : ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_IDATA; // 16 bit (signed) 4'b1111
-      endcase
-    end else begin
-      ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_IDATA; //  5 bit (signed)
-    end
+    ADDR_ALU_OFFSET_SEL_O = INSTR_IDX_ADDR_ALU_OFFSET_SEL_I;
   end else if (rr1_wr2_en) begin
     ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_POS1;
   end else if (CV_STACK_OP_I[1]) begin // INFO: Partial decode for STACK_OP_PUSH
@@ -425,21 +389,9 @@ always @* begin
   ADDR_ALU_Y_OP_O      = EQU_REG; // REG not updated
 
   if (indexed_en) begin // INFO: live, see indexed_en
-    //
     ADDR_ALU_EA_WR_EN_O = 1'b1; // Write EA for all indexed addressing
-    //
-    if ((QUEUE_D1_I[7] == 1'b1) && (QUEUE_D1_I[3:2] == 2'b00)) begin
-      //
-      ADDR_ALU_Y_OP_O  = EQU_SUM; // Update Reg, Pre or Post
-      //
-      case (QUEUE_D1_I[1])
-        1'b0    : ADDR_ALU_EA_OP_O = EQU_REG; // POST
-        default : ADDR_ALU_EA_OP_O = EQU_SUM; // PRE 1'b1
-      endcase
-    end else begin
-      ADDR_ALU_EA_OP_O = EQU_SUM; // EA = REG + OFFSET
-      ADDR_ALU_Y_OP_O  = EQU_REG; // REG not updated
-    end
+    ADDR_ALU_EA_OP_O    = INSTR_IDX_ADDR_ALU_EA_OP_I;
+    ADDR_ALU_Y_OP_O     = INSTR_IDX_ADDR_ALU_Y_OP_I;
   end else if (rr1_wr2_en) begin
     ADDR_ALU_EA_WR_EN_O = 1'b0; // Dont write EA for R1/R2 addressing
     ADDR_ALU_EA_OP_O    = EQU_REG; // POST
@@ -453,9 +405,9 @@ always @* begin
     ADDR_ALU_EA_OP_O    = EQU_REG; // POST
     ADDR_ALU_Y_OP_O     = EQU_SUM; // Update Reg, Pre or Post
   end else begin // Not Indexed, just pass the REG as address
-    ADDR_ALU_EA_WR_EN_O  = 1'b0;
-    ADDR_ALU_EA_OP_O     = EQU_REG; // EA = Pass REG
-    ADDR_ALU_Y_OP_O      = EQU_REG; // REG not updated
+    ADDR_ALU_EA_WR_EN_O = 1'b0;
+    ADDR_ALU_EA_OP_O    = EQU_REG; // EA = Pass REG
+    ADDR_ALU_Y_OP_O     = EQU_REG; // REG not updated
   end
 end
 

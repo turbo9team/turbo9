@@ -66,12 +66,6 @@ module turbo9_uop_generator
   input          CCR_F_NXT_I,
   input          NMI_MSK_NXT_I,
 
-  // Instruction Queue
-  //input    [7:0] QUEUE_D2_I,
-  input    [7:0] QUEUE_D1_I,
-  input    [7:0] QUEUE_D0_I,
-  input    [1:0] PAGE_SEL_I,
-
   // Decoded Instruction                                        
   input  [15:0] INSTR_DATA_I,
   input         INSTR_DIRECT_EN_I,
@@ -85,6 +79,11 @@ module turbo9_uop_generator
   input   [3:0] INSTR_BRANCH_SEL_I,
   input   [1:0] INSTR_INTERRUPT_FLAGS_I,
   input   [7:0] INSTR_STK_POSTBYTE_I,
+  input   [3:0] INSTR_IDX_ADDR_ALU_REG_SEL_I,
+  input         INSTR_IDX_ADDR_ALU_IND_EN_I,
+  input   [3:0] INSTR_IDX_ADDR_ALU_OFFSET_SEL_I,
+  input         INSTR_IDX_ADDR_ALU_EA_OP_I,
+  input         INSTR_IDX_ADDR_ALU_Y_OP_I,
 
   // Micro-Op
   output  [2:0] UOP_MICRO_SEQ_OP_O,
@@ -336,51 +335,51 @@ localparam   uop_interrupt_flags_rst = 2'h0; // INFO: set the following on RESET
   turbo9_reg_addr_ctrl I_turbo9_reg_addr_ctrl
   (
     // Inputs: Clock & Reset
-    .RST_I                    (RST_I                ),
-    .CLK_I                    (CLK_I                ),
+    .RST_I                           (RST_I                          ),
+    .CLK_I                           (CLK_I                          ),
     //                                              
     // Stall & Next Instruction ACK
-    .STALL_MICROCYCLE_I       (STALL_MICROCYCLE_I   ),
-    .NEXT_INSTR_ACK_I         (NEXT_INSTR_ACK_I     ),
-    //
-    // Instruction Queue
-    //.QUEUE_D2_I               (QUEUE_D2_I           ),
-    .QUEUE_D1_I               (QUEUE_D1_I           ),
-    .PAGE_SEL_I               (PAGE_SEL_I           ),
+    .STALL_MICROCYCLE_I              (STALL_MICROCYCLE_I             ),
+    .NEXT_INSTR_ACK_I                (NEXT_INSTR_ACK_I               ),
     //
     // Instrution Decoded Controls
-    .INSTR_INH_EN_I           (instr_inh_en         ),
-    .INSTR_R1_SEL_I           (instr_r1_sel         ),
-    .INSTR_R2_SEL_I           (instr_r2_sel         ),
-    .INSTR_AR_SEL_I           (instr_ar_sel         ),
-    .INSTR_STK_POSTBYTE_I     (instr_stk_postbyte   ),
+    .INSTR_INH_EN_I                  (instr_inh_en                   ),
+    .INSTR_R1_SEL_I                  (instr_r1_sel                   ),
+    .INSTR_R2_SEL_I                  (instr_r2_sel                   ),
+    .INSTR_AR_SEL_I                  (instr_ar_sel                   ),
+    .INSTR_STK_POSTBYTE_I            (instr_stk_postbyte             ),
+    .INSTR_IDX_ADDR_ALU_REG_SEL_I    (INSTR_IDX_ADDR_ALU_REG_SEL_I   ),
+    .INSTR_IDX_ADDR_ALU_IND_EN_I     (INSTR_IDX_ADDR_ALU_IND_EN_I    ),
+    .INSTR_IDX_ADDR_ALU_OFFSET_SEL_I (INSTR_IDX_ADDR_ALU_OFFSET_SEL_I),
+    .INSTR_IDX_ADDR_ALU_EA_OP_I      (INSTR_IDX_ADDR_ALU_EA_OP_I     ),
+    .INSTR_IDX_ADDR_ALU_Y_OP_I       (INSTR_IDX_ADDR_ALU_Y_OP_I      ),
     //
     // Control Vector Register Selects
-    .CV_DATA_WIDTH_SEL_I      (cv_data_width_sel    ),
-    .CV_DATA_ALU_A_SEL_I      (cv_data_alu_a_sel    ),
-    .CV_DATA_ALU_B_SEL_I      (cv_data_alu_b_sel    ),
-    .CV_DATA_ALU_WR_SEL_I     (cv_data_alu_wr_sel   ),
-    .CV_ADDR_ALU_REG_SEL_I    (cv_addr_alu_reg_sel  ),
-    .CV_DMEM_OP_I             (cv_dmem_op           ),
-    .CV_STACK_OP_I            (cv_stack_op          ),
+    .CV_DATA_WIDTH_SEL_I             (cv_data_width_sel              ),
+    .CV_DATA_ALU_A_SEL_I             (cv_data_alu_a_sel              ),
+    .CV_DATA_ALU_B_SEL_I             (cv_data_alu_b_sel              ),
+    .CV_DATA_ALU_WR_SEL_I            (cv_data_alu_wr_sel             ),
+    .CV_ADDR_ALU_REG_SEL_I           (cv_addr_alu_reg_sel            ),
+    .CV_DMEM_OP_I                    (cv_dmem_op                     ),
+    .CV_STACK_OP_I                   (cv_stack_op                    ),
     //
     // Data ALU 
-    .DATA_WIDTH_O             (data_width           ),
-    .DATA_ALU_A_SEL_O         (data_alu_a_sel       ),
-    .DATA_ALU_B_SEL_O         (data_alu_b_sel       ),
-    .DATA_ALU_WR_SEL_O        (data_alu_wr_sel      ),
+    .DATA_WIDTH_O                    (data_width                     ),
+    .DATA_ALU_A_SEL_O                (data_alu_a_sel                 ),
+    .DATA_ALU_B_SEL_O                (data_alu_b_sel                 ),
+    .DATA_ALU_WR_SEL_O               (data_alu_wr_sel                ),
     //
     // Address ALU 
-    .ADDR_ALU_REG_SEL_O       (addr_alu_reg_sel     ),
-    .ADDR_ALU_OFFSET_SEL_O    (addr_alu_offset_sel  ),
-    .ADDR_ALU_EA_WR_EN_O      (addr_alu_ea_wr_en    ),
-    .ADDR_ALU_EA_OP_O         (addr_alu_ea_op       ),
-    .ADDR_ALU_Y_OP_O          (addr_alu_y_op        ),
+    .ADDR_ALU_REG_SEL_O              (addr_alu_reg_sel               ),
+    .ADDR_ALU_OFFSET_SEL_O           (addr_alu_offset_sel            ),
+    .ADDR_ALU_EA_WR_EN_O             (addr_alu_ea_wr_en              ),
+    .ADDR_ALU_EA_OP_O                (addr_alu_ea_op                 ),
+    .ADDR_ALU_Y_OP_O                 (addr_alu_y_op                  ),
     //
     // Other
-    .DMEM_OP                  (dmem_op              ),
-    .IDX_INDIRECT_EN_O        (idx_indirect_en      ),
-    .STACK_DONE_O             (stack_done           )
+    .DMEM_OP                         (dmem_op                        ),
+    .IDX_INDIRECT_EN_O               (idx_indirect_en                ),
+    .STACK_DONE_O                    (stack_done                     )
   );
 /////////////////////////////////////////////////////////////////////////////
 //                          MICRO-OPERATION REGISTER

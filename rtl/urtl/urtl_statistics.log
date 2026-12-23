@@ -4,11 +4,11 @@
 +==========================================================================================================+
 Use Count:
      OP_CONTINUE (0) | 0 (default) (equate not used!) 
-         OP_JUMP (1) |###################### 22
+         OP_JUMP (1) |######################## 24
          OP_CALL (2) | 0 (equate not used!) 
        OP_RETURN (3) | 0 (equate not used!) 
   OP_JUMP_TABLE_B (4) |###### 6
-  OP_JUMP_TABLE_A_NEXT_PC (5) |################################ 32 (clipped)
+  OP_JUMP_TABLE_A_NEXT_PC (5) |############################## 30
 
 Decode Use Count:
      OP_CONTINUE (0) | 0 (default) (equate not used!) 
@@ -70,7 +70,7 @@ Use Count:
             ROR (2E) | 0 (equate not used!) 
             TST (2F) | 0 (equate not used!) 
          BRANCH (30) | 0 (equate not used!) 
-      GO_NEW_PC (31) |##### 5
+      GO_NEW_PC (31) |####### 7
             JMP (32) |### 3
             JSR (33) | 0 (equate not used!) 
             RTS (34) |# 1

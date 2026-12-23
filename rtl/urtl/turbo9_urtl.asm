@@ -695,9 +695,9 @@ ANDCC:
 
   SET_DATA_WIDTH  W_R1
 
-  CCR_OP_W        OP_XXXXXXXX 
+  CCR_OP_W        OP_XXXXXXXX ; INFO: Never in a JTA micro-op!
 
-  JUMP_TABLE_A_NEXT_PC
+  JUMP            GO_NEW_PC
   micro_op_end
 
 ; //////////////////////////////////////////// BIT
@@ -933,9 +933,9 @@ ORCC:
 
   SET_DATA_WIDTH  W_R1
 
-  CCR_OP_W        OP_XXXXXXXX 
+  CCR_OP_W        OP_XXXXXXXX ; INFO: Never in a JTA micro-op!
 
-  JUMP_TABLE_A_NEXT_PC
+  JUMP            GO_NEW_PC
   micro_op_end
 
 ; //////////////////////////////////////////// SBC

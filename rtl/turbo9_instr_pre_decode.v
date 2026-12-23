@@ -67,11 +67,16 @@ module turbo9_instr_pre_decode
   output        [3:0] INSTR_DATA_ALU_SAU_OP_O,
   output        [3:0] INSTR_BRANCH_SEL_O,
   output        [1:0] INSTR_INTERRUPT_FLAGS_O,
-  output        [7:0] INSTR_STK_POSTBYTE_O
+  output        [7:0] INSTR_STK_POSTBYTE_O,
+  output reg    [3:0] INSTR_IDX_ADDR_ALU_REG_SEL_O,
+  output reg          INSTR_IDX_ADDR_ALU_IND_EN_O,
+  output reg    [3:0] INSTR_IDX_ADDR_ALU_OFFSET_SEL_O,
+  output reg          INSTR_IDX_ADDR_ALU_EA_OP_O,
+  output reg          INSTR_IDX_ADDR_ALU_Y_OP_O
 );
 
 /////////////////////////////////////////////////////////////////////////////
-//                             INTERNAL SIGNALS
+//                    SELECTED INSTRUCTION DECODE
 /////////////////////////////////////////////////////////////////////////////
 
 localparam   page_sel_1 = 2'b00;
@@ -131,6 +136,127 @@ assign INSTR_INTERRUPT_FLAGS_O = ((QUEUE_D0_I[3:1] == 3'b111) && page1_en) ? IF_
 ///////////////////// Stack Postbyte Decoding
 assign INSTR_STK_POSTBYTE_O = (QUEUE_D0_I[3] == 1'b0) ? QUEUE_D1_I : // INFO: Partial decode PSHS,PULS,PSHU,PULU
                                                         8'hFF      ;
+
+// ADDR_ALU_REG_SEL_O - Index Register Select Decoding
+localparam  ZERO                  = 4'b1111;
+localparam  IDATA                 = 4'b1110;
+localparam  DMEM_RD               = 4'b1101;
+localparam  EA                    = 4'b1100;
+localparam  DPR                   = 4'b1011;
+localparam  CCR                   = 4'b1010;
+localparam  B                     = 4'b1001;
+localparam  A                     = 4'b1000;
+localparam  SEXB                  = 4'b0111;
+//localparam                      = 4'b0110;
+localparam  PC                    = 4'b0101;
+localparam  S                     = 4'b0100;
+localparam  U                     = 4'b0011;
+localparam  Y                     = 4'b0010;
+localparam  X                     = 4'b0001;
+localparam  D                     = 4'b0000;
+`ifdef TURBO9_RTL_USE_X
+localparam  IDX_REG_SEL_DONT_CARE = 4'bxxxx; //INFO: REDUCE_LOGIC
+`else
+localparam  IDX_REG_SEL_DONT_CARE = 4'b0000;
+`endif
+
+// ADDR_ALU_OFFSET_SEL_O - Index Offset Select Decoding
+localparam  OFFSET_SEL_POS1      = 4'b0000;
+localparam  OFFSET_SEL_POS2      = 4'b0001;
+localparam  OFFSET_SEL_NEG1      = 4'b0010;
+localparam  OFFSET_SEL_NEG2      = 4'b0011;
+localparam  OFFSET_SEL_ZERO      = 4'b0100;
+localparam  OFFSET_SEL_B         = 4'b0101;
+localparam  OFFSET_SEL_A         = 4'b0110;
+localparam  OFFSET_SEL_D         = 4'b0111;
+localparam  OFFSET_SEL_IDATA     = 4'b1000;
+`ifdef TURBO9_RTL_USE_X
+localparam  OFFSET_SEL_DONT_CARE = 4'bxxxx; //INFO: REDUCE_LOGIC
+`else
+localparam  OFFSET_SEL_DONT_CARE = 4'b0000;
+`endif
+
+// ADDR_ALU_EA_OP_I / ADDR_ALU_Y_OP_I defines
+localparam  EQU_REG = 1'b0;
+localparam  EQU_SUM = 1'b1;
+
+///////////////////// Indexed Address ALU Register Select
+always @* begin
+  // Defaults
+  INSTR_IDX_ADDR_ALU_REG_SEL_O = ZERO;
+
+  if ((QUEUE_D1_I[7] == 1'b1) && (QUEUE_D1_I[3:2] == 2'b11)) begin
+    case (QUEUE_D1_I[1])
+      1'b0    : INSTR_IDX_ADDR_ALU_REG_SEL_O = PC;
+      default : INSTR_IDX_ADDR_ALU_REG_SEL_O = ZERO; // 1'b1
+    endcase
+  end else begin
+    case (QUEUE_D1_I[6:5])
+      2'b00   : INSTR_IDX_ADDR_ALU_REG_SEL_O = X;
+      2'b01   : INSTR_IDX_ADDR_ALU_REG_SEL_O = Y;
+      2'b10   : INSTR_IDX_ADDR_ALU_REG_SEL_O = U;
+      default : INSTR_IDX_ADDR_ALU_REG_SEL_O = S; // 2'b11
+    endcase
+  end
+  //
+  // Index Indirect Decoding
+  INSTR_IDX_ADDR_ALU_IND_EN_O = ((QUEUE_D1_I[7] == 1'b1) && (QUEUE_D1_I[4] == 1'b1));
+end
+
+
+///////////////////// Indexed Address ALU Offset
+always @* begin
+  // Defaults
+  INSTR_IDX_ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_ZERO;
+
+  if (QUEUE_D1_I[7] == 1'b1) begin
+    case (QUEUE_D1_I[3:0]) // TODO optimize undefined
+      4'b0000 : INSTR_IDX_ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_POS1;
+      4'b0001 : INSTR_IDX_ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_POS2;
+      4'b0010 : INSTR_IDX_ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_NEG1;
+      4'b0011 : INSTR_IDX_ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_NEG2;
+      //
+      4'b0100 : INSTR_IDX_ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_ZERO;
+      4'b0101 : INSTR_IDX_ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_B;
+      4'b0110 : INSTR_IDX_ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_A;
+      4'b0111 : INSTR_IDX_ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_D;     // undefined
+      //
+      4'b1000 : INSTR_IDX_ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_IDATA; //  8 bit (signed)
+      4'b1001 : INSTR_IDX_ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_IDATA; // 16 bit (signed)
+      4'b1010 : INSTR_IDX_ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_D;     // undefined
+      4'b1011 : INSTR_IDX_ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_D;
+      //
+      4'b1100 : INSTR_IDX_ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_IDATA; //  8 bit (signed)
+      4'b1101 : INSTR_IDX_ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_IDATA; // 16 bit (signed)
+      4'b1110 : INSTR_IDX_ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_IDATA; //  8 bit (signed) undefined
+      default : INSTR_IDX_ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_IDATA; // 16 bit (signed) 4'b1111
+    endcase
+  end else begin
+    INSTR_IDX_ADDR_ALU_OFFSET_SEL_O = OFFSET_SEL_IDATA; //  5 bit (signed)
+  end
+end
+
+
+///////////////////// Indexed Address Operation
+always @* begin
+  // Defaults
+  INSTR_IDX_ADDR_ALU_EA_OP_O = EQU_REG; // EA = Pass REG
+  INSTR_IDX_ADDR_ALU_Y_OP_O  = EQU_REG; // REG not updated
+
+  //
+  if ((QUEUE_D1_I[7] == 1'b1) && (QUEUE_D1_I[3:2] == 2'b00)) begin
+    //
+    INSTR_IDX_ADDR_ALU_Y_OP_O  = EQU_SUM; // Update Reg, Pre or Post
+    //
+    case (QUEUE_D1_I[1])
+      1'b0    : INSTR_IDX_ADDR_ALU_EA_OP_O = EQU_REG; // POST
+      default : INSTR_IDX_ADDR_ALU_EA_OP_O = EQU_SUM; // PRE 1'b1
+    endcase
+  end else begin
+    INSTR_IDX_ADDR_ALU_EA_OP_O = EQU_SUM; // EA = REG + OFFSET
+    INSTR_IDX_ADDR_ALU_Y_OP_O  = EQU_REG; // REG not updated
+  end
+end
 
 //
 /////////////////////////////////////////////////////////////////////////////
@@ -510,7 +636,7 @@ always @* begin
 end
 
 always @* begin
-  if (PAGE_SEL_I[1] == 1'b0) begin
+  if (PAGE_SEL_I[1] == page_sel_1[1]) begin //INFO: Partial decode
     relative_2to3 = relative_2;
   end else begin
     relative_2to3 = relative_3;

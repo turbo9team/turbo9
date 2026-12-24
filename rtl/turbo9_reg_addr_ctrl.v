@@ -55,9 +55,9 @@ module turbo9_reg_addr_ctrl
   input              RST_I,
   input              CLK_I,
 
-  // Stall & Next Instruction ACK
+  // Stall & JTA micro-op (field load: NEXT_INSTR_ACK or interrupt dispatch)
   input              STALL_MICROCYCLE_I,
-  input              NEXT_INSTR_ACK_I,
+  input              JTA_MICRO_OP_I,
 
   // Instruction Decoded Controls
   input              INSTR_INH_EN_I,
@@ -439,7 +439,7 @@ always @(posedge CLK_I, posedge RST_I) begin
     //
   end else begin
     //
-    if (~STALL_MICROCYCLE_I & NEXT_INSTR_ACK_I) begin
+    if (~STALL_MICROCYCLE_I & JTA_MICRO_OP_I) begin
       //
       instr_inh_en_reg      <= INSTR_INH_EN_I; 
       instr_r1_sel_reg      <= INSTR_R1_SEL_I;
@@ -451,7 +451,7 @@ always @(posedge CLK_I, posedge RST_I) begin
 end
 
 always @* begin
-  if (~STALL_MICROCYCLE_I & NEXT_INSTR_ACK_I) begin // TODO ~STALL_MICROCYCLE_I needed?
+  if (~STALL_MICROCYCLE_I & JTA_MICRO_OP_I) begin // TODO ~STALL_MICROCYCLE_I needed?
     instr_inh_en   = INSTR_INH_EN_I;
     instr_r1_sel   = INSTR_R1_SEL_I;
     instr_r2_sel   = INSTR_R2_SEL_I;
@@ -472,7 +472,7 @@ end
 /////////////////////////////////////////////////////////////////////////////
 //
 always @* begin
-  if (NEXT_INSTR_ACK_I) begin
+  if (JTA_MICRO_OP_I) begin
     stk_postbyte_nxt = INSTR_STK_POSTBYTE_I;
     //
     stack_done = (INSTR_STK_POSTBYTE_I == 8'h00);

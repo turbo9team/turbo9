@@ -59,7 +59,6 @@ module turbo9_uop_generator
   output         NEXT_INSTR_REQ_O,
   input          STALL_MICROCYCLE_I,
   input          MICRO_SEQ_COND_I,
-  input          NEXT_INSTR_ACK_I,
 
   // Interrupt Control
   input          CCR_I_NXT_I,
@@ -123,6 +122,8 @@ wire   [7:0] microcode_adr;
 //////////////////////////////////////// Interrupt Control
 //
 wire         interrupt_req;
+wire         interrupt_ack;
+wire         jta_micro_op;
 wire  [15:0] instr_idata;
 wire   [3:0] instr_ar_sel;
 wire   [3:0] instr_r1_sel;
@@ -130,7 +131,6 @@ wire   [3:0] instr_r2_sel;
 wire         instr_inh_en;
 wire         instr_direct_en;
 wire   [7:0] instr_stk_postbyte;
-wire   [7:0] instr_jump_table_a;
 wire   [1:0] interrupt_flags;
 
 //////////////////////////////////////// Microcode Control Vector Micro-Op Fields
@@ -259,17 +259,20 @@ localparam   uop_interrupt_flags_rst = 2'h0; // INFO: set the following on RESET
     .CONDITION_I              (MICRO_SEQ_COND_I              ),
     .MICRO_SEQ_OP_I           (uop_micro_seq_op_reg          ),
     .MICRO_SEQ_BRANCH_ADDR_I  (uop_micro_seq_branch_addr_reg ),
-    .JUMP_TABLE_A_I           (instr_jump_table_a            ),
+    .JUMP_TABLE_A_I           (INSTR_JUMP_TABLE_A_I          ),
     .JUMP_TABLE_B_I           (uop_jump_table_b_reg          ),
+    .INTERRUPT_REQ_I          (interrupt_req                 ),
     // Outputs                                           
     .MICROCYCLE_START_O       (MICROCYCLE_START_O            ),
     .MICROCODE_ADR_O          (microcode_adr                 ),
-    .EXECUTE_NEXT_INSTR_O     (NEXT_INSTR_REQ_O              )
+    .EXECUTE_NEXT_INSTR_O     (NEXT_INSTR_REQ_O              ),
+    .INTERRUPT_ACK_O          (interrupt_ack                 ),
+    .JTA_MICRO_OP_O           (jta_micro_op                  )
   );
 
   //////////////////////////////////////// Interrupt Control
   //
-  // Pins and ACK are tied off until the boundary logic and uRTL routine land.
+  // Pins are tied off until stage C.
   turbo9_interrupt_ctrl I_turbo9_interrupt_ctrl
   (
     // Inputs: Clock & Reset
@@ -284,7 +287,7 @@ localparam   uop_interrupt_flags_rst = 2'h0; // INFO: set the following on RESET
     .CCR_I_NXT_I              (CCR_I_NXT_I                   ),
     .CCR_F_NXT_I              (CCR_F_NXT_I                   ),
     .NMI_MSK_NXT_I            (NMI_MSK_NXT_I                 ),
-    .INTERRUPT_ACK_I          (1'b0                          ),
+    .INTERRUPT_ACK_I          (interrupt_ack                 ),
     // From Instruction Pre-decode
     .INSTR_INTERRUPT_FLAGS_I  (INSTR_INTERRUPT_FLAGS_I       ),
     .INSTR_IDATA_I            (INSTR_DATA_I                  ),
@@ -294,7 +297,6 @@ localparam   uop_interrupt_flags_rst = 2'h0; // INFO: set the following on RESET
     .INSTR_INH_EN_I           (INSTR_INH_EN_I                ),
     .INSTR_DIRECT_EN_I        (INSTR_DIRECT_EN_I             ),
     .INSTR_STK_POSTBYTE_I     (INSTR_STK_POSTBYTE_I          ),
-    .INSTR_JUMP_TABLE_A_I     (INSTR_JUMP_TABLE_A_I          ),
     // Outputs
     .INTERRUPT_REQ_O          (interrupt_req                 ),
     .INTERRUPT_IDATA_O        (instr_idata                   ),
@@ -304,7 +306,6 @@ localparam   uop_interrupt_flags_rst = 2'h0; // INFO: set the following on RESET
     .INTERRUPT_INH_EN_O       (instr_inh_en                  ),
     .INTERRUPT_DIRECT_EN_O    (instr_direct_en               ),
     .INTERRUPT_STK_POSTBYTE_O (instr_stk_postbyte            ),
-    .INTERRUPT_JUMP_TABLE_A_O (instr_jump_table_a            ),
     .INTERRUPT_FLAGS_O        (interrupt_flags               )
   );
 
@@ -338,9 +339,9 @@ localparam   uop_interrupt_flags_rst = 2'h0; // INFO: set the following on RESET
     .RST_I                           (RST_I                          ),
     .CLK_I                           (CLK_I                          ),
     //                                              
-    // Stall & Next Instruction ACK
+    // Stall & JTA micro-op
     .STALL_MICROCYCLE_I              (STALL_MICROCYCLE_I             ),
-    .NEXT_INSTR_ACK_I                (NEXT_INSTR_ACK_I               ),
+    .JTA_MICRO_OP_I                  (jta_micro_op                   ),
     //
     // Instrution Decoded Controls
     .INSTR_INH_EN_I                  (instr_inh_en                   ),
@@ -470,7 +471,10 @@ always @(posedge CLK_I, posedge RST_I) begin
       uop_data_alu_sau_en_reg       <= cv_data_alu_sau_en;
       uop_stack_done_reg            <= stack_done;
       //
-      if (NEXT_INSTR_ACK_I) begin
+      // INFO: Fields load on jta_micro_op & ~STALL, not on decode's
+      // next_instr_ack: decode stalls any REQ it does not ACK, so this is the
+      // ACK or an interrupt dispatch. NXT_PC stays on next_instr_ack.
+      if (jta_micro_op) begin
         //
         uop_data_reg            <= instr_idata;
         uop_direct_en_reg       <= instr_direct_en;

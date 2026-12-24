@@ -75,11 +75,10 @@ module turbo9_interrupt_ctrl
   input         INSTR_INH_EN_I,           // INH_EN from instr_pre_decode
   input         INSTR_DIRECT_EN_I,        // DIRECT_EN from instr_pre_decode
   input   [7:0] INSTR_STK_POSTBYTE_I,     // stack postbyte from instr_pre_decode
-  input   [7:0] INSTR_JUMP_TABLE_A_I,     // JTA from instr_pre_decode
-  input         INTERRUPT_ACK_I,          // ACK from uRTL micro_op interrupt handler
+  input         INTERRUPT_ACK_I,          // boundary taken by interrupt (dispatch)
 
   // Outputs
-  output            INTERRUPT_REQ_O,          // REQ to decode stage
+  output            INTERRUPT_REQ_O,          // REQ to microsequencer
   output reg [15:0] INTERRUPT_IDATA_O,        // IDATA to uop_data_reg
   output reg  [3:0] INTERRUPT_AR_SEL_O,       // AR to reg_addr_ctrl
   output reg  [3:0] INTERRUPT_R1_SEL_O,       // R1 to reg_addr_ctrl
@@ -87,7 +86,6 @@ module turbo9_interrupt_ctrl
   output reg        INTERRUPT_INH_EN_O,       // INH_EN to reg_addr_ctrl
   output reg        INTERRUPT_DIRECT_EN_O,    // DIRECT_EN to uop_direct_en_reg
   output reg  [7:0] INTERRUPT_STK_POSTBYTE_O, // stack postbyte to reg_addr_ctrl
-  output reg  [7:0] INTERRUPT_JUMP_TABLE_A_O, // JTA to microsequencer
   output reg  [1:0] INTERRUPT_FLAGS_O         // flags to uop_interrupt_flags_reg
 );
 
@@ -209,10 +207,8 @@ end
 //
 ////////////////////////////////////////
 
-//////////////////////////////////////// Decision (holds on stall)
+//////////////////////////////////////// Decision
 //
-// Held like the uop pipeline regs so the micro PC mux and the
-// NEXT_INSTR_REQ gate see the same value across the ACK.
 `ifdef TURBO9_RTL_SYNC_RESET
 always @(posedge CLK_I) begin
 `else
@@ -249,7 +245,6 @@ always @* begin
     INTERRUPT_INH_EN_O       = INSTR_INH_EN_I;
     INTERRUPT_DIRECT_EN_O    = INSTR_DIRECT_EN_I;
     INTERRUPT_STK_POSTBYTE_O = INSTR_STK_POSTBYTE_I;
-    INTERRUPT_JUMP_TABLE_A_O = INSTR_JUMP_TABLE_A_I;
     INTERRUPT_FLAGS_O        = INSTR_INTERRUPT_FLAGS_I;
   end else begin
     INTERRUPT_AR_SEL_O       = S;
@@ -257,7 +252,6 @@ always @* begin
     INTERRUPT_R2_SEL_O       = DMEM_RD;
     INTERRUPT_INH_EN_O       = 1'b0;
     INTERRUPT_DIRECT_EN_O    = 1'b0;
-    INTERRUPT_JUMP_TABLE_A_O = 8'h00;
     INTERRUPT_FLAGS_O        = interrupt_type_reg;
     case (interrupt_type_reg)
       NMI_TYPE : begin INTERRUPT_IDATA_O = NMI_VEC;  INTERRUPT_STK_POSTBYTE_O = 8'hFF; end

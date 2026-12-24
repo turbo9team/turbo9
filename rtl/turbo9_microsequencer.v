@@ -60,10 +60,13 @@ module turbo9_microsequencer
   input    [7:0] MICRO_SEQ_BRANCH_ADDR_I,
   input    [7:0] JUMP_TABLE_A_I,
   input    [7:0] JUMP_TABLE_B_I,
+  input          INTERRUPT_REQ_I,
   // Outputs
   output         MICROCYCLE_START_O,
   output   [7:0] MICROCODE_ADR_O,
-  output         EXECUTE_NEXT_INSTR_O
+  output         EXECUTE_NEXT_INSTR_O,
+  output         INTERRUPT_ACK_O,
+  output         JTA_MICRO_OP_O
 );
 
 
@@ -82,6 +85,9 @@ localparam   return_rst = 8'h00;
 
 reg          microcycle_start_reg;
 localparam   microcycle_start_rst = 1'b1;
+
+wire         jta_micro_op;
+localparam   INTERRUPT_ADDR = 8'h00; // urtl.asm INTERRUPT label
 
 // Note this encoding is critical.
 // OP_JUMP_TABLE_A_NEXT_PC is partially decoded for speed
@@ -133,7 +139,7 @@ always @* begin
     end
     ////////////////////////////////////////// Unconditional Cases
     {OP_JUMP_TABLE_A_NEXT_PC, 1'b?}: begin
-      micro_pc_nxt = JUMP_TABLE_A_I;
+      micro_pc_nxt = INTERRUPT_REQ_I ? INTERRUPT_ADDR : JUMP_TABLE_A_I;
     end
     //
     default: begin // CONTINUE
@@ -186,9 +192,13 @@ end
 //                             ASSIGN OUTPUTS
 /////////////////////////////////////////////////////////////////////////////
 
+assign jta_micro_op         = MICRO_SEQ_OP_I[2] & MICRO_SEQ_OP_I[0]; // OP_JUMP_TABLE_A_NEXT_PC
+
 assign MICROCYCLE_START_O   = microcycle_start_reg;
 assign MICROCODE_ADR_O      = STALL_MICROCYCLE_I ? micro_pc_reg : micro_pc_nxt;
-assign EXECUTE_NEXT_INSTR_O = MICRO_SEQ_OP_I[2] & MICRO_SEQ_OP_I[0]; // OP_JUMP_TABLE_A_NEXT_PC
+assign EXECUTE_NEXT_INSTR_O = jta_micro_op & ~INTERRUPT_REQ_I; // decode: next instr
+assign INTERRUPT_ACK_O      = jta_micro_op &  INTERRUPT_REQ_I; // dispatch, no decode ACK
+assign JTA_MICRO_OP_O       = jta_micro_op;                    // field load: ACK or dispatch
 
 /////////////////////////////////////////////////////////////////////////////
 

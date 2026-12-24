@@ -156,6 +156,9 @@ assign instr_len_valid = (FET_DEC_REG_QUEUE_LVL_I >= instr_len); //FIXME optimiz
 
 assign stall_microcycle = ~(decode_ready & DEC_EXE_DMEM_OP_READY_I & DEC_EXE_REGISTER_ARRAY_READY_I);
 
+// INFO: Under next_instr_req, every branch with next_instr_ack = 0 must
+// stall (decode_ready = 0). uop_generator loads decode fields on
+// JTA_MICRO_OP & ~STALL, not on next_instr_ack.
 always @* begin
   if (next_instr_req) begin
     if (DEC_EXE_NEW_PC_WR_EN_I & microcycle_start) begin
@@ -288,7 +291,6 @@ turbo9_uop_generator I_turbo9_uop_generator
   .NEXT_INSTR_REQ_O                (next_instr_req                   ),
   .STALL_MICROCYCLE_I              (stall_microcycle                 ),
   .MICRO_SEQ_COND_I                (DEC_EXE_MICRO_SEQ_COND_I         ),
-  .NEXT_INSTR_ACK_I                (next_instr_ack                   ),
 
   // Interrupt Control
   .CCR_I_NXT_I                     (DEC_EXE_CCR_I_NXT_I              ),

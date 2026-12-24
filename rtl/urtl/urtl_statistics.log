@@ -8,7 +8,7 @@ Use Count:
          OP_CALL (2) | 0 (equate not used!) 
        OP_RETURN (3) | 0 (equate not used!) 
   OP_JUMP_TABLE_B (4) |###### 6
-  OP_JUMP_TABLE_A_NEXT_PC (5) |############################## 30
+  OP_JUMP_TABLE_A_NEXT_PC (5) |############################# 29
 
 Decode Use Count:
      OP_CONTINUE (0) | 0 (default) (equate not used!) 
@@ -36,53 +36,53 @@ Use Count:
             EXG (09) | 0 (equate not used!) 
          LEA_SU (0C) | 0 (equate not used!) 
          LEA_XY (0D) | 0 (equate not used!) 
-            NOP (0E) |## 2
-          SAU16 (0F) |# 1
-     SAU16_DONE (10) | 0 (equate not used!) 
-           SAU8 (11) |# 1
-      SAU8_DONE (12) |# 1
-            SEX (13) | 0 (equate not used!) 
-            CPY (14) | 0 (equate not used!) 
-       CPY_LOOP (15) |# 1
-            TFR (17) | 0 (equate not used!) 
-            ADC (18) | 0 (equate not used!) 
-            ADD (19) | 0 (equate not used!) 
-            AND (1A) | 0 (equate not used!) 
-          ANDCC (1B) | 0 (equate not used!) 
-            BIT (1C) | 0 (equate not used!) 
-            CMP (1D) | 0 (equate not used!) 
-            EOR (1E) | 0 (equate not used!) 
-             LD (1F) | 0 (equate not used!) 
-             OR (20) | 0 (equate not used!) 
-           ORCC (21) | 0 (equate not used!) 
-            SBC (22) | 0 (equate not used!) 
-            SUB (23) | 0 (equate not used!) 
-             ST (24) | 0 (equate not used!) 
-        ASL_LSL (25) | 0 (equate not used!) 
-            ASR (26) | 0 (equate not used!) 
-            CLR (27) | 0 (equate not used!) 
-            COM (28) | 0 (equate not used!) 
-            DEC (29) | 0 (equate not used!) 
-            INC (2A) | 0 (equate not used!) 
-            LSR (2B) | 0 (equate not used!) 
-            NEG (2C) | 0 (equate not used!) 
-            ROL (2D) | 0 (equate not used!) 
-            ROR (2E) | 0 (equate not used!) 
-            TST (2F) | 0 (equate not used!) 
-         BRANCH (30) | 0 (equate not used!) 
-      GO_NEW_PC (31) |####### 7
-            JMP (32) |### 3
-            JSR (33) | 0 (equate not used!) 
-            RTS (34) |# 1
-            RTI (35) | 0 (equate not used!) 
-        RTI_CCR (37) | 0 (equate not used!) 
-     RTI_TEST_E (38) | 0 (equate not used!) 
-    RTI_PUL_ALL (39) | 0 (equate not used!) 
-            PUL (3A) | 0 (equate not used!) 
-       PUL_LOOP (3C) |## 2
-       PUL_DONE (3D) |# 1
-            PSH (3E) | 0 (equate not used!) 
-       PSH_LOOP (3F) |# 1
+          SAU16 (0E) |# 1
+     SAU16_DONE (0F) | 0 (equate not used!) 
+           SAU8 (10) |# 1
+      SAU8_DONE (11) |# 1
+            SEX (12) | 0 (equate not used!) 
+            CPY (13) | 0 (equate not used!) 
+       CPY_LOOP (14) |# 1
+            TFR (16) | 0 (equate not used!) 
+            ADC (17) | 0 (equate not used!) 
+            ADD (18) | 0 (equate not used!) 
+            AND (19) | 0 (equate not used!) 
+          ANDCC (1A) | 0 (equate not used!) 
+            BIT (1B) | 0 (equate not used!) 
+            CMP (1C) | 0 (equate not used!) 
+            EOR (1D) | 0 (equate not used!) 
+             LD (1E) | 0 (equate not used!) 
+             OR (1F) | 0 (equate not used!) 
+           ORCC (20) | 0 (equate not used!) 
+            SBC (21) | 0 (equate not used!) 
+            SUB (22) | 0 (equate not used!) 
+             ST (23) | 0 (equate not used!) 
+        ASL_LSL (24) | 0 (equate not used!) 
+            ASR (25) | 0 (equate not used!) 
+            CLR (26) | 0 (equate not used!) 
+            COM (27) | 0 (equate not used!) 
+            DEC (28) | 0 (equate not used!) 
+            INC (29) | 0 (equate not used!) 
+            LSR (2A) | 0 (equate not used!) 
+            NEG (2B) | 0 (equate not used!) 
+            ROL (2C) | 0 (equate not used!) 
+            ROR (2D) | 0 (equate not used!) 
+            TST (2E) | 0 (equate not used!) 
+         BRANCH (2F) | 0 (equate not used!) 
+            NOP (30) |## 2
+      GO_NEW_PC (30) |####### 7
+            JMP (31) |### 3
+            JSR (32) | 0 (equate not used!) 
+            RTS (33) |# 1
+            RTI (34) | 0 (equate not used!) 
+        RTI_CCR (36) | 0 (equate not used!) 
+     RTI_TEST_E (37) | 0 (equate not used!) 
+    RTI_PUL_ALL (38) | 0 (equate not used!) 
+            PUL (39) | 0 (equate not used!) 
+       PUL_LOOP (3B) |## 2
+       PUL_DONE (3C) |# 1
+            PSH (3D) | 0 (equate not used!) 
+       PSH_LOOP (3E) |# 1
            TRAP (FF) |# 1
 
 Decode Use Count:
@@ -98,53 +98,53 @@ Decode Use Count:
             EXG (09) |# 1
          LEA_SU (0C) |## 2
          LEA_XY (0D) |## 2
-            NOP (0E) |### 3
-          SAU16 (0F) |####### 7
-     SAU16_DONE (10) | 0 (equate not used!) 
-           SAU8 (11) |## 2
-      SAU8_DONE (12) | 0 (equate not used!) 
-            SEX (13) |# 1
-            CPY (14) |# 1
-       CPY_LOOP (15) | 0 (equate not used!) 
-            TFR (17) |# 1
-            ADC (18) |######## 8
-            ADD (19) |############ 12
-            AND (1A) |######## 8
-          ANDCC (1B) |# 1
-            BIT (1C) |######## 8
-            CMP (1D) |############################ 28
-            EOR (1E) |######## 8
-             LD (1F) |############################ 28
-             OR (20) |######## 8
-           ORCC (21) |# 1
-            SBC (22) |######## 8
-            SUB (23) |############ 12
-             ST (24) |##################### 21
-        ASL_LSL (25) |##### 5
-            ASR (26) |##### 5
-            CLR (27) |##### 5
-            COM (28) |##### 5
-            DEC (29) |##### 5
-            INC (2A) |##### 5
-            LSR (2B) |##### 5
-            NEG (2C) |##### 5
-            ROL (2D) |##### 5
-            ROR (2E) |##### 5
-            TST (2F) |##### 5
-         BRANCH (30) |################################### 35 (clipped)
-      GO_NEW_PC (31) | 0 (equate not used!) 
-            JMP (32) |#################################### 36 (clipped)
-            JSR (33) |##### 5
-            RTS (34) |# 1
-            RTI (35) |# 1
-        RTI_CCR (37) | 0 (equate not used!) 
-     RTI_TEST_E (38) | 0 (equate not used!) 
-    RTI_PUL_ALL (39) | 0 (equate not used!) 
-            PUL (3A) |## 2
-       PUL_LOOP (3C) | 0 (equate not used!) 
-       PUL_DONE (3D) | 0 (equate not used!) 
-            PSH (3E) |## 2
-       PSH_LOOP (3F) | 0 (equate not used!) 
+          SAU16 (0E) |####### 7
+     SAU16_DONE (0F) | 0 (equate not used!) 
+           SAU8 (10) |## 2
+      SAU8_DONE (11) | 0 (equate not used!) 
+            SEX (12) |# 1
+            CPY (13) |# 1
+       CPY_LOOP (14) | 0 (equate not used!) 
+            TFR (16) |# 1
+            ADC (17) |######## 8
+            ADD (18) |############ 12
+            AND (19) |######## 8
+          ANDCC (1A) |# 1
+            BIT (1B) |######## 8
+            CMP (1C) |############################ 28
+            EOR (1D) |######## 8
+             LD (1E) |############################ 28
+             OR (1F) |######## 8
+           ORCC (20) |# 1
+            SBC (21) |######## 8
+            SUB (22) |############ 12
+             ST (23) |##################### 21
+        ASL_LSL (24) |##### 5
+            ASR (25) |##### 5
+            CLR (26) |##### 5
+            COM (27) |##### 5
+            DEC (28) |##### 5
+            INC (29) |##### 5
+            LSR (2A) |##### 5
+            NEG (2B) |##### 5
+            ROL (2C) |##### 5
+            ROR (2D) |##### 5
+            TST (2E) |##### 5
+         BRANCH (2F) |################################### 35 (clipped)
+            NOP (30) |# 1
+      GO_NEW_PC (30) | 0 (equate not used!) 
+            JMP (31) |#################################### 36 (clipped)
+            JSR (32) |##### 5
+            RTS (33) |# 1
+            RTI (34) |# 1
+        RTI_CCR (36) | 0 (equate not used!) 
+     RTI_TEST_E (37) | 0 (equate not used!) 
+    RTI_PUL_ALL (38) | 0 (equate not used!) 
+            PUL (39) |## 2
+       PUL_LOOP (3B) | 0 (equate not used!) 
+       PUL_DONE (3C) | 0 (equate not used!) 
+            PSH (3D) |## 2
+       PSH_LOOP (3E) | 0 (equate not used!) 
            TRAP (FF) | 0 (equate not used!) 
 
 

@@ -559,8 +559,8 @@ bit1 A
 bit0 CCR
 
                    postbyte_exg
-EXG       'h1E     QUEUE_D1_I stk_postbyte     // bit[7:4] = src, bit[3:0] = des
-TFR       'h1F     QUEUE_D1_I stk_postbyte     // bit[7:4] = src, bit[3:0] = des
+EXG       'h1E     QUEUE_D1_I r1r2_postbyte    // bit[7:4] = src, bit[3:0] = des
+TFR       'h1F     QUEUE_D1_I r1r2_postbyte    // bit[7:4] = src, bit[3:0] = des
                   
                    postbyte_stk
 PSHS      'h34     QUEUE_D1_I stk_postbyte     // push bit7 -> bit0
@@ -600,7 +600,7 @@ RESET     '3E
                                        
 0C   0000 1100                          
 1F   0001 1111                         
-     000? 11?? EXG,TFR (QUEUE_D1_I stk_postbyte)
+     000? 11?? EXG,TFR (QUEUE_D1_I r1r2_postbyte)
                                        
 2C   0010 1100                          
 3F   0011 1111                         

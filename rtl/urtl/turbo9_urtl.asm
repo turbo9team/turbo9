@@ -425,22 +425,6 @@ LEA_XY:
   JUMP_TABLE_A_NEXT_PC
   micro_op_end
 
-; //////////////////////////////////////////// NOP
-; //
-; // Prebytes are sent here if the execute stage has nothing
-; // else better to do. However, this is unnecessary given
-; // prebyte processing logic is contained in the decode stage
-; // and prebytes are decoded independently without delay if
-; // the execute stage is busy. It's called pipelining ;-)
-; //
-NOP:
-  decode pg1_JTA NOP $12 ; NOP(inh)
-  decode pg1_JTA NOP $11 ; page3 (prebyte)
-  decode pg1_JTA NOP $10 ; page2 (prebyte)
-
-  JUMP_TABLE_A_NEXT_PC
-  micro_op_end
-
 ; //////////////////////////////////////////// EMUL EMULS IDIV EDIV EDIVS IDIVS FDIV
 ; //
 SAU16:
@@ -1454,7 +1438,13 @@ BRANCH:
   JUMP_TABLE_B
   micro_op_end
 
+; //////////////////////////////////////////// NOP
+; //
+; Fall through ^^^
+NOP:
 GO_NEW_PC:
+  decode pg1_JTA NOP $12 ; NOP(inh)
+
   JUMP_TABLE_A_NEXT_PC
   micro_op_end
 

@@ -168,6 +168,16 @@ always @* begin
       page_sel_load     = 1'b0;
       page_sel_clear    = 1'b1;
       //
+    end else if (instr_len_valid && FET_DEC_REG_PREBYTE_EN_I && ~page_sel_reg[1]) begin
+      //
+      // Prebyte at queue head: latch it in page_sel_reg, never ACK it, so the
+      // execute PC only ever points at an instruction start (interrupt return)
+      decode_ready      = 1'b0; // stall one cycle, opcode decodes next cycle
+      next_instr_ack    = 1'b0;
+      fet_dec_load_pc   = 1'b0;
+      page_sel_load     = 1'b1; // pops the prebyte (FET_DEC_INSTR_RD_EN_O)
+      page_sel_clear    = 1'b0;
+      //
     end else if (instr_len_valid) begin
       //
       // Execute stage ready for next instruction & instruction is decoded
@@ -175,13 +185,8 @@ always @* begin
       next_instr_ack    = 1'b1; // update execute stage w/ next PC
                                 // read next instruction from instruction queue
       fet_dec_load_pc   = 1'b0;
-      if (FET_DEC_REG_PREBYTE_EN_I && ~page_sel_reg[1]) begin
-        page_sel_load     = 1'b1; // decode prebyte in page_sel_reg
-        page_sel_clear    = 1'b0;
-      end else begin
-        page_sel_load     = 1'b0;
-        page_sel_clear    = ~stall_microcycle; // clear page_sel for next instr
-      end
+      page_sel_load     = 1'b0;
+      page_sel_clear    = ~stall_microcycle; // clear page_sel for next instr
       //
     end else begin
       //

@@ -62,8 +62,8 @@ module turbo9_urtl_decode_pg3_JTA(
 always @* begin
   case (OPCODE_I)
     8'h3F : PG3_JTA_O = 8'h0; // INTERRUPT   SWI3
-    8'h83 : PG3_JTA_O = 8'h1d; // CMP         CMPU (imm)
-    8'h8C : PG3_JTA_O = 8'h1d; // CMP         CMPS (imm)
+    8'h83 : PG3_JTA_O = 8'h1c; // CMP         CMPU (imm)
+    8'h8C : PG3_JTA_O = 8'h1c; // CMP         CMPS (imm)
     8'h93 : PG3_JTA_O = 8'h3; // LD_DIR_EXT  CMPU (dir ext)
     8'h9C : PG3_JTA_O = 8'h3; // LD_DIR_EXT  CMPS (dir ext)
     8'hA3 : PG3_JTA_O = 8'h4; // LD_INDEXED  CMPU (idx)

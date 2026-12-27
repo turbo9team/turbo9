@@ -404,6 +404,53 @@ module tb_dv_top;
 
 
   /////////////////////////////////////////////////////////////////////////////
+  // Interrupt Agent
+  /////////////////////////////////////////////////////////////////////////////
+  wire dut_irq;
+  wire dut_firq;
+  wire dut_nmi;
+  wire model_irq;
+  wire model_firq;
+  wire model_nmi;
+
+  tb_dv_irq_agent
+  #(
+    .ARM_PC    (`asm_code_under_test),
+    .DONE_PC_S (`asm_done_s_ptr     ),
+    .DONE_PC_U (`asm_done_u_ptr     )
+  )
+  I_tb_dv_irq_agent
+  (
+    // Inputs: Clock & Reset
+    .CLK_I                (sysclk                                          ),
+    .RST_I                (tb_rst_sync                                     ),
+
+    // Inputs: DUT and Model boundaries
+    .DUT_BOUNDARY_I       (`dut_useq.jta_micro_op & ~`dut_useq.STALL_MICROCYCLE_I),
+    .DUT_PC_I             (`dut_pc                                         ),
+    .MODEL_BOUNDARY_CNT_I (`model_cpu.boundary_cnt                         ),
+    .MODEL_PC_I           (`model_cpu.boundary_pc                          ),
+
+    // Outputs: forced onto the core pins (the soc_tops tie them to 1'b0)
+    .DUT_IRQ_O            (dut_irq                                         ),
+    .DUT_FIRQ_O           (dut_firq                                        ),
+    .DUT_NMI_O            (dut_nmi                                         ),
+    .MODEL_IRQ_O          (model_irq                                       ),
+    .MODEL_FIRQ_O         (model_firq                                      ),
+    .MODEL_NMI_O          (model_nmi                                       )
+  );
+
+  initial begin
+    force `dut_core.IRQ_I    = dut_irq;
+    force `dut_core.FIRQ_I   = dut_firq;
+    force `dut_core.NMI_I    = dut_nmi;
+    force `model_cpu.IRQ_I   = model_irq;
+    force `model_cpu.FIRQ_I  = model_firq;
+    force `model_cpu.NMI_I   = model_nmi;
+  end
+
+
+  /////////////////////////////////////////////////////////////////////////////
   // 6809 Behavioral Model
   /////////////////////////////////////////////////////////////////////////////
   tb_dv_soc_top_model

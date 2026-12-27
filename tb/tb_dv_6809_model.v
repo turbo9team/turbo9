@@ -169,9 +169,11 @@ module tb_dv_6809_model
   reg         nmi_dly_reg;    // NMI_I delayed (edge detect)
   reg         nmi_armed_reg;  // set by the first change of S after reset
   reg  [15:0] s_dly_reg;      // S delayed (arming)
+  wire        nmi_armed = nmi_armed_reg | (`s != s_dly_reg); // armed in the clock S changes
   integer     nmi_edge_cnt;   // armed NMI edges (capture block writes)
   integer     nmi_taken_cnt;  // NMIs taken (main loop writes)
   integer     boundary_cnt;   // instruction starts + dispatches, for the irq agent
+  reg  [15:0] boundary_pc;    // PC at the latest boundary, for the irq agent
 
   ////////////////////////////////////////////////////////////////////////////
   // Interrupt Capture
@@ -180,6 +182,8 @@ module tb_dv_6809_model
   // sees the pins one clock late, like the DUT's interrupt_req_reg. CC masks
   // are applied in the loop, where CC is final for the previous instruction.
   // Arming is on a change of S: rewriting S with the same value does not arm.
+  // The model writes S at the end of an instruction (e.g. the start code's
+  // PULU), so an edge in that same clock must already count as armed.
   always @(posedge CLK_I) begin
     if (RST_I) begin
       irq_reg       <= 1'b0;
@@ -193,8 +197,8 @@ module tb_dv_6809_model
       firq_reg      <= FIRQ_I;
       nmi_dly_reg   <= NMI_I;
       s_dly_reg     <= `s;
-      if (`s != s_dly_reg)                      nmi_armed_reg <= 1'b1;
-      if (NMI_I & ~nmi_dly_reg & nmi_armed_reg) nmi_edge_cnt  <= nmi_edge_cnt + 1;
+      if (nmi_armed)                        nmi_armed_reg <= 1'b1;
+      if (NMI_I & ~nmi_dly_reg & nmi_armed) nmi_edge_cnt  <= nmi_edge_cnt + 1;
     end
   end
 
@@ -229,6 +233,7 @@ module tb_dv_6809_model
 
     nmi_taken_cnt = 0;
     boundary_cnt  = 0;
+    boundary_pc   = 16'h0000;
 
     bus_cycles = 8; // 8 cycles from reset
     //
@@ -258,6 +263,7 @@ module tb_dv_6809_model
       //
       // Every boundary (instruction start or dispatch) bumps boundary_cnt, so
       // the irq agent counts boundaries the same way it does on the DUT.
+      boundary_pc = `pc; // before the fetch moves it
       boundary_cnt++;
 
       if (nmi_edge_cnt != nmi_taken_cnt) begin

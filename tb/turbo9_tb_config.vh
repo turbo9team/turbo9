@@ -129,6 +129,7 @@
   `define dut_uart_clk      I_soc_top_gt.I_t6551.CLK_I
   `define dut_uart_rst      I_soc_top_gt.I_t6551.RST_I
   `define dut_uart_rx_full  I_soc_top_gt.I_t6551.rx_data_reg_full
+  `define dut_core          I_soc_top_gt.I_turbo9_gt
 `elsif TURBO9_TB_DUT_TURBO9_GTS
   `define TURBO9_16BIT_ALIGNED
   `define dut_mem_word      I_soc_top_gts.I_syncram_dp.ram
@@ -138,6 +139,7 @@
   `define dut_uart_clk      I_soc_top_gts.I_t6551.CLK_I
   `define dut_uart_rst      I_soc_top_gts.I_t6551.RST_I
   `define dut_uart_rx_full  I_soc_top_gts.I_t6551.rx_data_reg_full
+  `define dut_core          I_soc_top_gts.I_turbo9_gts
 `elsif TURBO9_TB_DUT_TURBO9_GTR
   `define TURBO9_16BIT_UNALIGNED
   `define dut_mem_even      I_soc_top_gtr.I_even_syncram_dp.ram
@@ -148,6 +150,7 @@
   `define dut_uart_clk      I_soc_top_gtr.I_t6551.CLK_I
   `define dut_uart_rst      I_soc_top_gtr.I_t6551.RST_I
   `define dut_uart_rx_full  I_soc_top_gtr.I_t6551.rx_data_reg_full
+  `define dut_core          I_soc_top_gtr.I_turbo9_gtr
 `elsif TURBO9_TB_DUT_TURBO9_R
   // Two 8-bit lanes, each with its own word address: even addresses live in
   // I_even_syncram, odd in I_odd_syncram, both indexed by addr[15:1].
@@ -160,6 +163,7 @@
   `define dut_uart_clk      I_soc_top_r.I_t6551.CLK_I
   `define dut_uart_rst      I_soc_top_r.I_t6551.RST_I
   `define dut_uart_rx_full  I_soc_top_r.I_t6551.rx_data_reg_full
+  `define dut_core          I_soc_top_r.I_turbo9_r
 `elsif TURBO9_TB_DUT_TURBO9
   `define dut_mem           I_soc_top.I_syncram.ram
   `define dut_rom_enable    I_soc_top.rom_enable_reg
@@ -168,6 +172,7 @@
   `define dut_uart_clk      I_soc_top.I_t6551.CLK_I
   `define dut_uart_rst      I_soc_top.I_t6551.RST_I
   `define dut_uart_rx_full  I_soc_top.I_t6551.rx_data_reg_full
+  `define dut_core          I_soc_top.I_turbo9
 `else // TURBO9_TB_DUT_TURBO9_S (default)
   `define TURBO9_16BIT_ALIGNED
   // soc_top_s holds a single RAM_BYTE_WIDTH=2 syncram, not the two 8-bit lane
@@ -184,8 +189,14 @@
   `define dut_uart_clk      I_soc_top_s.I_t6551.CLK_I
   `define dut_uart_rst      I_soc_top_s.I_t6551.RST_I
   `define dut_uart_rx_full  I_soc_top_s.I_t6551.rx_data_reg_full
+  `define dut_core          I_soc_top_s.I_turbo9_s
 `endif
 
 `define tb_mem              I_tb_dv_memory.memory
+
+// DUT core internals for the irq agent (same below every soc_top variant)
+`define dut_useq            `dut_core.I_turbo9_pipeline.I_turbo9_decode_stage.I_turbo9_uop_generator.I_turbo9_microsequencer
+`define dut_pc              `dut_core.I_turbo9_pipeline.I_turbo9_execute_stage.I_turbo9_register_array.pc_reg
+`define model_cpu           I_tb_dv_soc_top_model.I_tb_dv_6809_model
 
 `endif

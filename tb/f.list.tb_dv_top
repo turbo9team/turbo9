@@ -8,6 +8,7 @@
 ../../tb/tb_dv_6809_model.v
 ../../tb/tb_dv_soc_top_model.v
 ../../tb/tb_dv_uart_agent.v
+../../tb/tb_dv_irq_agent.v
 
 ../../rtl/soc_top_gt.v
 ../../rtl/soc_top_gtr.v

@@ -46,8 +46,8 @@
 /////////////////////////////////////////////////////////////////////////////
 //               Software Interrupt Instruction Testcase
 /////////////////////////////////////////////////////////////////////////////
-// Code under test is one SWI/SWI2/SWI3. The tb_dv_asm handler tags the frame
-// (B, X, A = count), pushes everything on U, bumps interrupt_count and RTIs
+// Code under test is one SWI/SWI2/SWI3. The tb_dv_asm handler tags B and
+// A (= count), pushes everything on U, bumps interrupt_count and RTIs
 // back into the JMP to done, so the round trip is in the memory compare.
 
   `define TEST_SWI_TOTAL_INSTR    3

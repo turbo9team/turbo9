@@ -89,6 +89,7 @@ module tb_dv_top;
   `include "tc_dv_ext_ind_instr.v"  // Testcase for extended indirect
   `include "tc_dv_exg_tfr_instr.v"  // Testcase for exchange / transfer registers
   `include "tc_dv_swi_instr.v"      // Testcase for software interrupts
+  `include "tc_dv_irq_rand_instr.v" // Testcase for random IRQ/FIRQ/NMI
 
   localparam TEARDOWN_CYCLES = 16; // let the UART agents close their console files
 
@@ -266,6 +267,7 @@ module tb_dv_top;
       "tc_dv_ext_ind_instr"  : tc_dv_ext_ind_instr;  // Extended Indirect Addressing Test
       "tc_dv_exg_tfr_instr"  : tc_dv_exg_tfr_instr;  // Exchange / Transfer Registers Test
       "tc_dv_swi_instr"      : tc_dv_swi_instr;      // Software Interrupt Test
+      "tc_dv_irq_rand_instr" : tc_dv_irq_rand_instr; // Random Interrupt Test
       // [TURBO9_REGRESS_TEST_CASES_END]
       
       // [TURBO9_DEBUG_TEST_CASES_START]

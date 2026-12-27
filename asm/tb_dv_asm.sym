@@ -1,10 +1,10 @@
-code_under_test EQU $F854
-code_under_test_br_bwd EQU $FAEC
-code_under_test_br_fwd EQU $FBEB
-code_under_test_idx_pc8_bwd EQU $FAED
-code_under_test_idx_pc8_fwd EQU $FBEC
-code_under_test_mid EQU $FB6A
-data_addr EQU $FBEC
+code_under_test EQU $F850
+code_under_test_br_bwd EQU $FAEA
+code_under_test_br_fwd EQU $FBE9
+code_under_test_idx_pc8_bwd EQU $FAEB
+code_under_test_idx_pc8_fwd EQU $FBEA
+code_under_test_mid EQU $FB68
+data_addr EQU $FBEA
 data_block_end EQU $FE80
 data_block_last_byte EQU $FE7F
 done_s_ptr EQU $F81B
@@ -23,7 +23,7 @@ init_stack_data EQU $FEF4
 init_u_s EQU $FEFC
 init_x EQU $FEF8
 init_y EQU $FEFA
-interrupt_count EQU $F853
+interrupt_count EQU $F84F
 interrupt_handler_done EQU $F845
 interrupt_handler_firq EQU $F837
 interrupt_handler_irq EQU $F83B

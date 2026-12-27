@@ -145,12 +145,10 @@ interrupt_handler_nmi:
   ldb   #$FC
   ;bra   interrupt_handler_done
 interrupt_handler_done:
-  lda   #$FF
-  tfr   d,x                 ; X = interrupt vector
   lda   >interrupt_count
   inca
   sta   >interrupt_count
-  pshu  pc,s,y,x,dp,b,a,cc  ; U points into the data block
+  pshu  pc,s,y,x,dp,b,a,cc  ; U = data block, B = int vec, A = int count
   rti
 interrupt_count:
   fcb   $00

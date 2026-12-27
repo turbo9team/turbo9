@@ -4,13 +4,13 @@
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
 
-`define asm_code_under_test                 16'hF854
-`define asm_code_under_test_br_bwd          16'hFAEC
-`define asm_code_under_test_br_fwd          16'hFBEB
-`define asm_code_under_test_idx_pc8_bwd     16'hFAED
-`define asm_code_under_test_idx_pc8_fwd     16'hFBEC
-`define asm_code_under_test_mid             16'hFB6A
-`define asm_data_addr                       16'hFBEC
+`define asm_code_under_test                 16'hF850
+`define asm_code_under_test_br_bwd          16'hFAEA
+`define asm_code_under_test_br_fwd          16'hFBE9
+`define asm_code_under_test_idx_pc8_bwd     16'hFAEB
+`define asm_code_under_test_idx_pc8_fwd     16'hFBEA
+`define asm_code_under_test_mid             16'hFB68
+`define asm_data_addr                       16'hFBEA
 `define asm_data_block_end                  16'hFE80
 `define asm_data_block_last_byte            16'hFE7F
 `define asm_done_s_ptr                      16'hF81B
@@ -29,7 +29,7 @@
 `define asm_init_u_s                        16'hFEFC
 `define asm_init_x                          16'hFEF8
 `define asm_init_y                          16'hFEFA
-`define asm_interrupt_count                 16'hF853
+`define asm_interrupt_count                 16'hF84F
 `define asm_interrupt_handler_done          16'hF845
 `define asm_interrupt_handler_firq          16'hF837
 `define asm_interrupt_handler_irq           16'hF83B

@@ -49,7 +49,7 @@
 
 gpo_port equ $ff00
 
-  org  $fa00
+  org  $f800
 image_start:
 
 ; ////////////////////////////////////////////////////////////////////////////
@@ -121,6 +121,53 @@ done_u_ptr_loop:
 
 
 ; ////////////////////////////////////////////////////////////////////////////
+;                           Testbench Interrupt Handlers
+; ////////////////////////////////////////////////////////////////////////////
+interrupt_handler_reserved:
+  andcc #$F0
+  orcc  #$00
+  ldb   #$F0
+  bra   interrupt_handler_done
+interrupt_handler_swi3:
+  andcc #$F0
+  orcc  #$02
+  ldb   #$F2
+  bra   interrupt_handler_done
+interrupt_handler_swi2:
+  andcc #$F0
+  orcc  #$04
+  ldb   #$F4
+  bra   interrupt_handler_done
+interrupt_handler_firq:
+  andcc #$F0
+  orcc  #$06
+  ldb   #$F6
+  bra   interrupt_handler_done
+interrupt_handler_irq:
+  andcc #$F0
+  orcc  #$08
+  ldb   #$F8
+  bra   interrupt_handler_done
+interrupt_handler_swi:
+  andcc #$F0
+  orcc  #$0A
+  ldb   #$FA
+  bra   interrupt_handler_done
+interrupt_handler_nmi:
+  andcc #$F0
+  orcc  #$0C
+  ldb   #$FC
+  ;bra   interrupt_handler_done
+interrupt_handler_done:
+  tfr   b,a 
+  tfr   d,x
+  tfr   d,y
+  pshu  pc,s,y,x,dp,b,a,cc  ; U points into the data block
+  leau  12,u                ; undo pshu, FIRQ frame (E=0) does not save U
+  rti
+
+
+; ////////////////////////////////////////////////////////////////////////////
 ;                             Code Under Test
 ; ////////////////////////////////////////////////////////////////////////////
 code_under_test:
@@ -153,7 +200,6 @@ code_under_test_br_fwd
   org code_under_test_mid+127+3
 code_under_test_idx_pc8_fwd
 ; the maximum range for pc8 index forward
-
 
 
 ; ////////////////////////////////////////////////////////////////////////////
@@ -193,7 +239,7 @@ init_x:
 init_y:
   fdb   $2332 ;y
 init_u_s:
-  fdb   $1221 ;u or s
+  fdb   (data_addr+data_block_end)/2 ;u or s
 init_pc:
   fdb   code_under_test ;pc
 
@@ -210,19 +256,19 @@ io_block:
 vector_table:
 
 reserved_vector:
-  fdb start_s_ptr
+  fdb interrupt_handler_reserved
 swi3_vector:
-  fdb start_s_ptr
+  fdb interrupt_handler_swi3
 swi2_vector:
-  fdb start_s_ptr
+  fdb interrupt_handler_swi2
 firq_vector:
-  fdb start_s_ptr
+  fdb interrupt_handler_firq
 irq_vector:
-  fdb start_s_ptr
+  fdb interrupt_handler_irq
 swi_vector:
-  fdb start_s_ptr
+  fdb interrupt_handler_swi
 nmi_vector:
-  fdb start_s_ptr
+  fdb interrupt_handler_nmi
 reset_vector:
   fdb start_s_ptr
 

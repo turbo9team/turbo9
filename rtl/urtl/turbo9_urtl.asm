@@ -35,7 +35,7 @@
 ; Engineer: Kevin Phillipson
 ; Description: Turbo9 uRTL microcode
 ;
-; vim syntax :set syn=asm68k
+; vim syntax :set syn=urtl (link ./urtl.vim to ~/.vim/syntax/urtl.vim)
 ;
 ; ////////////////////////////////////////////////////////////////////////////
 ; History:

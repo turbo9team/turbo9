@@ -124,42 +124,28 @@ done_u_ptr_loop:
 ;                           Testbench Interrupt Handlers
 ; ////////////////////////////////////////////////////////////////////////////
 interrupt_handler_reserved:
-  andcc #$F0
-  orcc  #$00
   ldb   #$F0
   bra   interrupt_handler_done
 interrupt_handler_swi3:
-  andcc #$F0
-  orcc  #$02
   ldb   #$F2
   bra   interrupt_handler_done
 interrupt_handler_swi2:
-  andcc #$F0
-  orcc  #$04
   ldb   #$F4
   bra   interrupt_handler_done
 interrupt_handler_firq:
-  andcc #$F0
-  orcc  #$06
   ldb   #$F6
   bra   interrupt_handler_done
 interrupt_handler_irq:
-  andcc #$F0
-  orcc  #$08
   ldb   #$F8
   bra   interrupt_handler_done
 interrupt_handler_swi:
-  andcc #$F0
-  orcc  #$0A
   ldb   #$FA
   bra   interrupt_handler_done
 interrupt_handler_nmi:
-  andcc #$F0
-  orcc  #$0C
   ldb   #$FC
   ;bra   interrupt_handler_done
 interrupt_handler_done:
-  tfr   b,a 
+  tfr   b,a
   tfr   d,x
   tfr   d,y
   pshu  pc,s,y,x,dp,b,a,cc  ; U points into the data block

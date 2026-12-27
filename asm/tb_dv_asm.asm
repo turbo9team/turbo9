@@ -145,13 +145,15 @@ interrupt_handler_nmi:
   ldb   #$FC
   ;bra   interrupt_handler_done
 interrupt_handler_done:
-  tfr   b,a
-  tfr   d,x
-  tfr   d,y
+  lda   #$FF
+  tfr   d,x                 ; X = interrupt vector
+  lda   >interrupt_count
+  inca
+  sta   >interrupt_count
   pshu  pc,s,y,x,dp,b,a,cc  ; U points into the data block
-  leau  12,u                ; undo pshu, FIRQ frame (E=0) does not save U
   rti
-
+interrupt_count:
+  fcb   $00
 
 ; ////////////////////////////////////////////////////////////////////////////
 ;                             Code Under Test
@@ -202,12 +204,12 @@ data_block_last_byte:
 data_block_end:
 
 ; ////////////////////////////////////////////////////////////////////////////
-;                            Stack (32 bytes)
+;                            Stack (64 bytes)
 ; ////////////////////////////////////////////////////////////////////////////
 ; Used to load initial state and save run-time data for code under test
 ; and save the processor state after code under test complete
 
-  org  io_block-32
+  org  io_block-64
 stack_end:
 
   org  io_block-12
@@ -225,7 +227,7 @@ init_x:
 init_y:
   fdb   $2332 ;y
 init_u_s:
-  fdb   (data_addr+data_block_end)/2 ;u or s
+  fdb   data_block_end ;u or s
 init_pc:
   fdb   code_under_test ;pc
 

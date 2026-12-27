@@ -53,6 +53,11 @@ module turbo9_decode_stage
   // Inputs: Clock & Reset
   input  RST_I,
   input  CLK_I,
+  //
+  // Interrupt Pins
+  input  IRQ_I,
+  input  FIRQ_I,
+  input  NMI_I,
   //                                                                              
   // Decode Execute Control Interface
   output        DEC_EXE_STALL_MICROCYCLE_O,
@@ -293,6 +298,9 @@ turbo9_uop_generator I_turbo9_uop_generator
   .MICRO_SEQ_COND_I                (DEC_EXE_MICRO_SEQ_COND_I         ),
 
   // Interrupt Control
+  .IRQ_I                           (IRQ_I                            ),
+  .FIRQ_I                          (FIRQ_I                           ),
+  .NMI_I                           (NMI_I                            ),
   .CCR_I_NXT_I                     (DEC_EXE_CCR_I_NXT_I              ),
   .CCR_F_NXT_I                     (DEC_EXE_CCR_F_NXT_I              ),
   .NMI_MSK_NXT_I                   (DEC_EXE_NMI_MSK_NXT_I            ),

@@ -59,6 +59,11 @@ module turbo9_r
   input          RST_I,
   input          CLK_I,
 
+  // Inputs: Interrupts (active high, synchronous to CLK_I)
+  input          IRQ_I,
+  input          FIRQ_I,
+  input          NMI_I,
+
   // Wishbone Interface (Even bytes)
   input    [4:0] EVEN_TGD_I,
   output   [4:0] EVEN_TGD_O,
@@ -137,6 +142,11 @@ wire        pmem_rd_ack_i;
     // Inputs: Clock & Reset
     .RST_I            (RST_I            ),
     .CLK_I            (CLK_I            ),
+    //
+    // Interrupt Pins
+    .IRQ_I            (IRQ_I            ),
+    .FIRQ_I           (FIRQ_I           ),
+    .NMI_I            (NMI_I            ),
     //
     // Data Memory Interface
     .DMEM_DAT_O       (dmem_dat_o       ),

@@ -248,6 +248,11 @@ wire [31:0] clk_cnt_rd_dat;
     .RST_I  (SOFT_RST_I),
     .CLK_I  (CLK_I),
 
+    // Inputs: Interrupts (tied off, no sources yet)
+    .IRQ_I  (1'b0),
+    .FIRQ_I (1'b0),
+    .NMI_I  (1'b0),
+
     // Program Memory Wishbone Interface (Even bytes)
     .PMEM_EVEN_TGD_I   (pmem_even_turbo9_tgd_reg),
     .PMEM_EVEN_TGD_O   (pmem_even_turbo9_tgd_o  ),

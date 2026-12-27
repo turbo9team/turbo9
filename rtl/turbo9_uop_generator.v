@@ -61,6 +61,9 @@ module turbo9_uop_generator
   input          MICRO_SEQ_COND_I,
 
   // Interrupt Control
+  input          IRQ_I,
+  input          FIRQ_I,
+  input          NMI_I,
   input          CCR_I_NXT_I,
   input          CCR_F_NXT_I,
   input          NMI_MSK_NXT_I,
@@ -272,7 +275,6 @@ localparam   uop_interrupt_flags_rst = 2'h0; // INFO: set the following on RESET
 
   //////////////////////////////////////// Interrupt Control
   //
-  // Pins are tied off until stage C.
   turbo9_interrupt_ctrl I_turbo9_interrupt_ctrl
   (
     // Inputs: Clock & Reset
@@ -280,9 +282,9 @@ localparam   uop_interrupt_flags_rst = 2'h0; // INFO: set the following on RESET
     .CLK_I                    (CLK_I                         ),
     .STALL_MICROCYCLE_I       (STALL_MICROCYCLE_I            ),
     // Inputs: Interrupt pins
-    .IRQ_I                    (1'b0                          ),
-    .FIRQ_I                   (1'b0                          ),
-    .NMI_I                    (1'b0                          ),
+    .IRQ_I                    (IRQ_I                         ),
+    .FIRQ_I                   (FIRQ_I                        ),
+    .NMI_I                    (NMI_I                         ),
     // Inputs: CPU state
     .CCR_I_NXT_I              (CCR_I_NXT_I                   ),
     .CCR_F_NXT_I              (CCR_F_NXT_I                   ),

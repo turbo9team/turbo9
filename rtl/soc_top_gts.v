@@ -211,6 +211,11 @@ wire [31:0] clk_cnt_rd_dat;
     .RST_I  (SOFT_RST_I),
     .CLK_I  (CLK_I),
 
+    // Inputs: Interrupts (tied off, no sources yet)
+    .IRQ_I  (1'b0),
+    .FIRQ_I (1'b0),
+    .NMI_I  (1'b0),
+
     // Inputs
     .PMEM_DAT_I   (pmem_turbo9_rd_dat),
     .PMEM_TGD_I   (pmem_turbo9_tgd_reg),

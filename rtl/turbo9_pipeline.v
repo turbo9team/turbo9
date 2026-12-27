@@ -59,6 +59,11 @@ module turbo9_pipeline
   input          RST_I,
   input          CLK_I,
   //
+  // Interrupt Pins
+  input          IRQ_I,
+  input          FIRQ_I,
+  input          NMI_I,
+  //
   // Data Memory Interface
   output  [15:0] DMEM_DAT_O,
   input   [15:0] DMEM_DAT_I,
@@ -192,6 +197,11 @@ wire        dec_exe_nmi_msk_nxt;
     // Inputs: Clock & Reset
     .RST_I                               (RST_I                          ),
     .CLK_I                               (CLK_I                          ),
+    //
+    // Interrupt Pins
+    .IRQ_I                               (IRQ_I                          ),
+    .FIRQ_I                              (FIRQ_I                         ),
+    .NMI_I                               (NMI_I                          ),
     //
     // Decode Execute Control Interface
     .DEC_EXE_STALL_MICROCYCLE_O          (dec_exe_stall_microcycle       ),

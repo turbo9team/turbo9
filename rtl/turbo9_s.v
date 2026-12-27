@@ -59,6 +59,11 @@ module turbo9_s
   input          RST_I,
   input          CLK_I,
 
+  // Inputs: Interrupts (active high, synchronous to CLK_I)
+  input          IRQ_I,
+  input          FIRQ_I,
+  input          NMI_I,
+
   // Inputs
   input   [15:0] DAT_I,
   input    [4:0] TGD_I,
@@ -127,6 +132,11 @@ wire        pmem_ack_width_i;
     // Inputs: Clock & Reset
     .RST_I            (RST_I            ),
     .CLK_I            (CLK_I            ),
+    //
+    // Interrupt Pins
+    .IRQ_I            (IRQ_I            ),
+    .FIRQ_I           (FIRQ_I           ),
+    .NMI_I            (NMI_I            ),
     //
     // Data Memory Interface
     .DMEM_DAT_O       (dmem_dat_o       ),

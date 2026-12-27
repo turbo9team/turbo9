@@ -658,6 +658,14 @@ module tb_dv_6809_model
               end
             end
 
+            ///////////////////////////////////////////// SWI2 (stack)
+            8'h3F : begin
+              bus_cycles += 8; // 8+12 = 20
+              `cc_e = 1'b1;
+              push_regs(8'hFF, `s, `u);
+              read_mem16(16'hFFF4, `pc); // I/F not affected
+            end
+
             ///////////////////////////////////////////// CMPD
             8'h83, // CMPD (imm)
             8'h93, // CMPD (dir)
@@ -775,6 +783,14 @@ module tb_dv_6809_model
 `endif
           //
           case (instruction_reg2)
+
+            ///////////////////////////////////////////// SWI3 (stack)
+            8'h3F : begin
+              bus_cycles += 8; // 8+12 = 20
+              `cc_e = 1'b1;
+              push_regs(8'hFF, `s, `u);
+              read_mem16(16'hFFF2, `pc); // I/F not affected
+            end
 
             ///////////////////////////////////////////// CMPU
             8'h83, // CMPU (imm)

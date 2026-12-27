@@ -476,6 +476,22 @@
 
 
   ////////////////////////////////////////////////////////////////////////////
+  // Write Interrupt Vectors (restore after the stack/vector randomization)
+  ////////////////////////////////////////////////////////////////////////////
+  task write_interrupt_vectors(input wiv_null);
+  begin
+    write_tb_mem16p(`asm_reserved_vector, `asm_interrupt_handler_reserved); $display("reserved vector");
+    write_tb_mem16p(`asm_swi3_vector,     `asm_interrupt_handler_swi3    ); $display("SWI3 vector");
+    write_tb_mem16p(`asm_swi2_vector,     `asm_interrupt_handler_swi2    ); $display("SWI2 vector");
+    write_tb_mem16p(`asm_firq_vector,     `asm_interrupt_handler_firq    ); $display("FIRQ vector");
+    write_tb_mem16p(`asm_irq_vector,      `asm_interrupt_handler_irq     ); $display("IRQ vector");
+    write_tb_mem16p(`asm_swi_vector,      `asm_interrupt_handler_swi     ); $display("SWI vector");
+    write_tb_mem16p(`asm_nmi_vector,      `asm_interrupt_handler_nmi     ); $display("NMI vector");
+  end
+  endtask
+
+
+  ////////////////////////////////////////////////////////////////////////////
   // Save Testbench Memory
   ////////////////////////////////////////////////////////////////////////////
   task save_tb_mem(input [(32*8)-1:0] test_name, input [7:0] prebyte, input [7:0] opcode, input integer itr_idx);

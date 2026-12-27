@@ -5,14 +5,14 @@
 ////////////////////////////////////////////////////////////////////////////////
 
 `define asm_code_under_test                 16'hF854
-`define asm_code_under_test_br_bwd          16'hFB0C
-`define asm_code_under_test_br_fwd          16'hFC0B
-`define asm_code_under_test_idx_pc8_bwd     16'hFB0D
-`define asm_code_under_test_idx_pc8_fwd     16'hFC0C
-`define asm_code_under_test_mid             16'hFB8A
-`define asm_data_addr                       16'hFC0C
-`define asm_data_block_end                  16'hFEC0
-`define asm_data_block_last_byte            16'hFEBF
+`define asm_code_under_test_br_bwd          16'hFAEC
+`define asm_code_under_test_br_fwd          16'hFBEB
+`define asm_code_under_test_idx_pc8_bwd     16'hFAED
+`define asm_code_under_test_idx_pc8_fwd     16'hFBEC
+`define asm_code_under_test_mid             16'hFB6A
+`define asm_data_addr                       16'hFBEC
+`define asm_data_block_end                  16'hFE80
+`define asm_data_block_last_byte            16'hFE7F
 `define asm_done_s_ptr                      16'hF81B
 `define asm_done_s_ptr_loop                 16'hF820
 `define asm_done_u_ptr                      16'hF823
@@ -43,7 +43,7 @@
 `define asm_nmi_vector                      16'hFFFC
 `define asm_reserved_vector                 16'hFFF0
 `define asm_reset_vector                    16'hFFFE
-`define asm_stack_end                       16'hFEC0
+`define asm_stack_end                       16'hFE80
 `define asm_start_s_ptr                     16'hF800
 `define asm_start_u_ptr                     16'hF80E
 `define asm_swi2_vector                     16'hFFF4

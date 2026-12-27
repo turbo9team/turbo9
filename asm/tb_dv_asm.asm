@@ -204,12 +204,12 @@ data_block_last_byte:
 data_block_end:
 
 ; ////////////////////////////////////////////////////////////////////////////
-;                            Stack (64 bytes)
+;                            Stack (128 bytes)
 ; ////////////////////////////////////////////////////////////////////////////
 ; Used to load initial state and save run-time data for code under test
 ; and save the processor state after code under test complete
 
-  org  io_block-64
+  org  io_block-128
 stack_end:
 
   org  io_block-12

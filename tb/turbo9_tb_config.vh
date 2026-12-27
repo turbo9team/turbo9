@@ -121,82 +121,58 @@
 `define model_uart_rst      I_tb_dv_soc_top_model.I_t6551.RST_I
 `define model_uart_rx_full  I_tb_dv_soc_top_model.I_t6551.rx_data_reg_full
 
+// Per variant: the soc_top instance, the core below it, and the memory
+// back-door paths (the only parts that differ between variants).
 `ifdef TURBO9_TB_DUT_TURBO9_GT
-  `define dut_mem           I_soc_top_gt.I_syncram_dp.ram
-  `define dut_rom_enable    I_soc_top_gt.rom_enable_reg
-  `define dut_cycle_cnt     I_soc_top_gt.clk_cnt_rd_dat
-  `define dut_clk_cnt_ctrl  I_soc_top_gt.clk_cnt_ctrl_dat
-  `define dut_uart_clk      I_soc_top_gt.I_t6551.CLK_I
-  `define dut_uart_rst      I_soc_top_gt.I_t6551.RST_I
-  `define dut_uart_rx_full  I_soc_top_gt.I_t6551.rx_data_reg_full
-  `define dut_core          I_soc_top_gt.I_turbo9_gt
+  `define dut_soc           I_soc_top_gt
+  `define dut_core          `dut_soc.I_turbo9_gt
+  `define dut_mem           `dut_soc.I_syncram_dp.ram
 `elsif TURBO9_TB_DUT_TURBO9_GTS
   `define TURBO9_16BIT_ALIGNED
-  `define dut_mem_word      I_soc_top_gts.I_syncram_dp.ram
-  `define dut_rom_enable    I_soc_top_gts.rom_enable_reg
-  `define dut_cycle_cnt     I_soc_top_gts.clk_cnt_rd_dat
-  `define dut_clk_cnt_ctrl  I_soc_top_gts.clk_cnt_ctrl_dat
-  `define dut_uart_clk      I_soc_top_gts.I_t6551.CLK_I
-  `define dut_uart_rst      I_soc_top_gts.I_t6551.RST_I
-  `define dut_uart_rx_full  I_soc_top_gts.I_t6551.rx_data_reg_full
-  `define dut_core          I_soc_top_gts.I_turbo9_gts
+  `define dut_soc           I_soc_top_gts
+  `define dut_core          `dut_soc.I_turbo9_gts
+  `define dut_mem_word      `dut_soc.I_syncram_dp.ram
 `elsif TURBO9_TB_DUT_TURBO9_GTR
   `define TURBO9_16BIT_UNALIGNED
-  `define dut_mem_even      I_soc_top_gtr.I_even_syncram_dp.ram
-  `define dut_mem_odd       I_soc_top_gtr.I_odd_syncram_dp.ram
-  `define dut_rom_enable    I_soc_top_gtr.rom_enable_reg
-  `define dut_cycle_cnt     I_soc_top_gtr.clk_cnt_rd_dat
-  `define dut_clk_cnt_ctrl  I_soc_top_gtr.clk_cnt_ctrl_dat
-  `define dut_uart_clk      I_soc_top_gtr.I_t6551.CLK_I
-  `define dut_uart_rst      I_soc_top_gtr.I_t6551.RST_I
-  `define dut_uart_rx_full  I_soc_top_gtr.I_t6551.rx_data_reg_full
-  `define dut_core          I_soc_top_gtr.I_turbo9_gtr
+  `define dut_soc           I_soc_top_gtr
+  `define dut_core          `dut_soc.I_turbo9_gtr
+  `define dut_mem_even      `dut_soc.I_even_syncram_dp.ram
+  `define dut_mem_odd       `dut_soc.I_odd_syncram_dp.ram
 `elsif TURBO9_TB_DUT_TURBO9_R
   // Two 8-bit lanes, each with its own word address: even addresses live in
   // I_even_syncram, odd in I_odd_syncram, both indexed by addr[15:1].
   `define TURBO9_16BIT_UNALIGNED
-  `define dut_mem_even      I_soc_top_r.I_even_syncram.ram
-  `define dut_mem_odd       I_soc_top_r.I_odd_syncram.ram
-  `define dut_rom_enable    I_soc_top_r.rom_enable_reg
-  `define dut_cycle_cnt     I_soc_top_r.clk_cnt_rd_dat
-  `define dut_clk_cnt_ctrl  I_soc_top_r.clk_cnt_ctrl_dat
-  `define dut_uart_clk      I_soc_top_r.I_t6551.CLK_I
-  `define dut_uart_rst      I_soc_top_r.I_t6551.RST_I
-  `define dut_uart_rx_full  I_soc_top_r.I_t6551.rx_data_reg_full
-  `define dut_core          I_soc_top_r.I_turbo9_r
+  `define dut_soc           I_soc_top_r
+  `define dut_core          `dut_soc.I_turbo9_r
+  `define dut_mem_even      `dut_soc.I_even_syncram.ram
+  `define dut_mem_odd       `dut_soc.I_odd_syncram.ram
 `elsif TURBO9_TB_DUT_TURBO9
-  `define dut_mem           I_soc_top.I_syncram.ram
-  `define dut_rom_enable    I_soc_top.rom_enable_reg
-  `define dut_cycle_cnt     I_soc_top.clk_cnt_rd_dat
-  `define dut_clk_cnt_ctrl  I_soc_top.clk_cnt_ctrl_dat
-  `define dut_uart_clk      I_soc_top.I_t6551.CLK_I
-  `define dut_uart_rst      I_soc_top.I_t6551.RST_I
-  `define dut_uart_rx_full  I_soc_top.I_t6551.rx_data_reg_full
-  `define dut_core          I_soc_top.I_turbo9
+  `define dut_soc           I_soc_top
+  `define dut_core          `dut_soc.I_turbo9
+  `define dut_mem           `dut_soc.I_syncram.ram
 `else // TURBO9_TB_DUT_TURBO9_S (default)
   `define TURBO9_16BIT_ALIGNED
-  // soc_top_s holds a single RAM_BYTE_WIDTH=2 syncram, not the two 8-bit lane
-  // arrays soc_top_r uses, so its back-door takes a word index
-  // plus a byte-lane select. Even addresses are the high byte: syncram lane 1
-  // is bits [15:8], and turbo9_wr_dat[15:8] is what feeds the even-address
-  // peripherals. read_dut_mem8/write_dut_mem8 in tb_dv_lib.v slice it, keyed
-  // off TURBO9_16BIT_ALIGNED: one wide word here, flat bytes for plain turbo9.
-  `define dut_mem_word      I_soc_top_s.I_syncram.ram
-  `define dut_rom_word      I_soc_top_s.I_syncrom.rom
-  `define dut_rom_enable    I_soc_top_s.rom_enable_reg
-  `define dut_cycle_cnt     I_soc_top_s.clk_cnt_rd_dat
-  `define dut_clk_cnt_ctrl  I_soc_top_s.clk_cnt_ctrl_dat
-  `define dut_uart_clk      I_soc_top_s.I_t6551.CLK_I
-  `define dut_uart_rst      I_soc_top_s.I_t6551.RST_I
-  `define dut_uart_rx_full  I_soc_top_s.I_t6551.rx_data_reg_full
-  `define dut_core          I_soc_top_s.I_turbo9_s
+  // One 16-bit wide syncram: even addresses are the high byte [15:8].
+  // read_dut_mem8/write_dut_mem8 (tb_dv_lib.v) slice it on TURBO9_16BIT_ALIGNED.
+  `define dut_soc           I_soc_top_s
+  `define dut_core          `dut_soc.I_turbo9_s
+  `define dut_mem_word      `dut_soc.I_syncram.ram
+  `define dut_rom_word      `dut_soc.I_syncrom.rom
 `endif
 
-`define tb_mem              I_tb_dv_memory.memory
+// Same in every soc_top variant
+`define dut_rom_enable      `dut_soc.rom_enable_reg
+`define dut_cycle_cnt       `dut_soc.clk_cnt_rd_dat
+`define dut_clk_cnt_ctrl    `dut_soc.clk_cnt_ctrl_dat
+`define dut_uart_clk        `dut_soc.I_t6551.CLK_I
+`define dut_uart_rst        `dut_soc.I_t6551.RST_I
+`define dut_uart_rx_full    `dut_soc.I_t6551.rx_data_reg_full
 
 // DUT core internals for the irq agent (same below every soc_top variant)
 `define dut_useq            `dut_core.I_turbo9_pipeline.I_turbo9_decode_stage.I_turbo9_uop_generator.I_turbo9_microsequencer
 `define dut_pc              `dut_core.I_turbo9_pipeline.I_turbo9_execute_stage.I_turbo9_register_array.pc_reg
 `define model_cpu           I_tb_dv_soc_top_model.I_tb_dv_6809_model
+
+`define tb_mem              I_tb_dv_memory.memory
 
 `endif

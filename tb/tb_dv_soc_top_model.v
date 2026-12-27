@@ -171,6 +171,11 @@ wire [31:0] clk_cnt_rd_dat;
     .RST_I  (SOFT_RST_I),
     .CLK_I  (CLK_I),
 
+    // Inputs: Interrupts (tied off, the irq agent forces them)
+    .IRQ_I  (1'b0),
+    .FIRQ_I (1'b0),
+    .NMI_I  (1'b0),
+
     // Inputs
     .DAT_I   (turbo9_rd_dat),
     .TGD_I   (turbo9_tgd_reg),

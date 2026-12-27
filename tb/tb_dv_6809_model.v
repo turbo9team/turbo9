@@ -58,6 +58,11 @@ module tb_dv_6809_model
   input             RST_I, //RST_I should be sync'ed outside
   input             CLK_I,
 
+  // Inputs: Interrupts (active high, sampled at the top of each instruction)
+  input             IRQ_I,
+  input             FIRQ_I,
+  input             NMI_I,
+
   // Inputs
   input       [7:0] DAT_I,
   input       [3:0] TGD_I,
@@ -157,6 +162,42 @@ module tb_dv_6809_model
 
   integer bus_cycles;
 
+  ///////////////////////////////////////////// Interrupt Regs
+  //
+  reg         irq_reg;        // IRQ_I sampled
+  reg         firq_reg;       // FIRQ_I sampled
+  reg         nmi_dly_reg;    // NMI_I delayed (edge detect)
+  reg         nmi_armed_reg;  // set by the first change of S after reset
+  reg  [15:0] s_dly_reg;      // S delayed (arming)
+  integer     nmi_edge_cnt;   // armed NMI edges (capture block writes)
+  integer     nmi_taken_cnt;  // NMIs taken (main loop writes)
+  integer     boundary_cnt;   // instruction starts + dispatches, for the irq agent
+
+  ////////////////////////////////////////////////////////////////////////////
+  // Interrupt Capture
+  ////////////////////////////////////////////////////////////////////////////
+  // The main loop runs just after a posedge, before these NBAs land, so it
+  // sees the pins one clock late, like the DUT's interrupt_req_reg. CC masks
+  // are applied in the loop, where CC is final for the previous instruction.
+  // Arming is on a change of S: rewriting S with the same value does not arm.
+  always @(posedge CLK_I) begin
+    if (RST_I) begin
+      irq_reg       <= 1'b0;
+      firq_reg      <= 1'b0;
+      nmi_dly_reg   <= 1'b0;
+      nmi_armed_reg <= 1'b0;
+      s_dly_reg     <= 16'h0000;
+      nmi_edge_cnt  <= 0;
+    end else begin
+      irq_reg       <= IRQ_I;
+      firq_reg      <= FIRQ_I;
+      nmi_dly_reg   <= NMI_I;
+      s_dly_reg     <= `s;
+      if (`s != s_dly_reg)                      nmi_armed_reg <= 1'b1;
+      if (NMI_I & ~nmi_dly_reg & nmi_armed_reg) nmi_edge_cnt  <= nmi_edge_cnt + 1;
+    end
+  end
+
   ////////////////////////////////////////////////////////////////////////////
   // 6809 Execution Model
   ////////////////////////////////////////////////////////////////////////////
@@ -185,7 +226,10 @@ module tb_dv_6809_model
 
     `cc_i = 1'b1;
     `cc_f = 1'b1;
-    
+
+    nmi_taken_cnt = 0;
+    boundary_cnt  = 0;
+
     bus_cycles = 8; // 8 cycles from reset
     //
     wait (RST_I == 1'b0);
@@ -203,20 +247,48 @@ module tb_dv_6809_model
     idle_bus_cycles();
 
     while (~RST_I & ~`error) begin // While not in reset and no error
-      
+
       bus_cycles = 0;
 
       `ea       = 16'hxxxx;
       `prebyte  = 8'hxx;
       `postbyte = 8'hxx;
 
-`ifdef TURBO9_TB_MODEL_VERBOSE
+      ///////////////////////////////////////////// Interrupt or next instruction
+      //
+      // Every boundary (instruction start or dispatch) bumps boundary_cnt, so
+      // the irq agent counts boundaries the same way it does on the DUT.
+      boundary_cnt++;
+
+      if (nmi_edge_cnt != nmi_taken_cnt) begin
+        nmi_taken_cnt = nmi_edge_cnt; // edges while pending collapse to one
+        interrupt_entry("NMI ", 1'b1, 1'b1, 16'hFFFC);
+      end else if (firq_reg & ~`cc_f) begin
+        interrupt_entry("FIRQ", 1'b0, 1'b1, 16'hFFF6);
+      end else if (irq_reg & ~`cc_i) begin
+        interrupt_entry("IRQ ", 1'b1, 1'b0, 16'hFFF8);
+      end else begin
+        execute_instr;
+      end
+
+      idle_bus_cycles();
+
+    end
+
+  end
+
+  ////////////////////////////////////////////////////////////////////////////
+  // Execute Instruction (fetch, decode, execute one opcode)
+  ////////////////////////////////////////////////////////////////////////////
+  task execute_instr;
+  begin
+  `ifdef TURBO9_TB_MODEL_VERBOSE
       $write("[TB: tb_dv_6809_model] @ 0x%4x : Executing ", `pc);
-`endif
+  `endif
       read_mem8(`pc++,`opcode);
-`ifdef TURBO9_TB_MODEL_VERBOSE
+  `ifdef TURBO9_TB_MODEL_VERBOSE
       print_opcode_info(`prebyte, `opcode, 1'b1);
-`endif
+  `endif
 
       instruction_reg = `opcode;
 
@@ -358,11 +430,11 @@ module tb_dv_6809_model
         begin 
           bus_cycles += 6; //dir
           load_mm(`ea, data8_a);
-`ifdef TURBO9_TB_MODEL_BREAK_DEC
+  `ifdef TURBO9_TB_MODEL_BREAK_DEC
           data8_b = 8'h00; // Force a failed test by suppressing the decrement.
-`else
+  `else
           data8_b = 8'h01;
-`endif
+  `endif
           data8_y = data8_a - data8_b;
           //`cc_h = 1'b0; // Not affected
           `cc_n = data8_y[7];
@@ -443,9 +515,9 @@ module tb_dv_6809_model
           `prebyte  = `opcode;
           read_mem8(`pc++,`opcode);
           instruction_reg2 = `opcode;
-`ifdef TURBO9_TB_MODEL_VERBOSE
+  `ifdef TURBO9_TB_MODEL_VERBOSE
           print_opcode_info(`prebyte, `opcode, 1'b1);
-`endif
+  `endif
           //
           case (instruction_reg2)
 
@@ -538,7 +610,7 @@ module tb_dv_6809_model
               `cc_n = `x[15];
               `cc_z = (`x == 16'h0000);
             end
-  
+
             ///////////////////////////////////////////// EDIV
             //
             // 32 by 16 unsigned integer divide
@@ -588,7 +660,7 @@ module tb_dv_6809_model
                 `d = data32_y[15:0];
               end
             end
-  
+
             ///////////////////////////////////////////// FDIV
             //
             // 16 by 16 unsigned fractional divide
@@ -778,9 +850,9 @@ module tb_dv_6809_model
           `prebyte  = `opcode;
           read_mem8(`pc++,`opcode);
           instruction_reg2 = `opcode;
-`ifdef TURBO9_TB_MODEL_VERBOSE
+  `ifdef TURBO9_TB_MODEL_VERBOSE
           print_opcode_info(`prebyte, `opcode, 1'b1);
-`endif
+  `endif
           //
           case (instruction_reg2)
 
@@ -1788,12 +1860,8 @@ module tb_dv_6809_model
         end
         
       endcase
-      
-      idle_bus_cycles();
-
-    end
-
   end
+  endtask
 
   ////////////////////////////////////////////////////////////////////////////
   // Wait Bus Cycles
@@ -1995,6 +2063,24 @@ module tb_dv_6809_model
     endcase
   end
   endfunction
+
+  ////////////////////////////////////////////////////////////////////////////
+  // Interrupt Entry (NMI / FIRQ / IRQ)
+  ////////////////////////////////////////////////////////////////////////////
+  // E is written before the CC push, I/F after (stacked CC has the old I/F).
+  task interrupt_entry(input [(4*8)-1:0] name, input entire, input set_f, input [15:0] vector);
+  begin
+`ifdef TURBO9_TB_MODEL_VERBOSE
+    $display("[TB: tb_dv_6809_model] @ 0x%4x : Taking %0s", `pc, name);
+`endif
+    bus_cycles += 7; // 7+12 = 19 (E=1) / 7+3 = 10 (E=0)
+    `cc_e = entire;
+    push_regs((entire ? 8'hFF : 8'h81), `s, `u);
+    `cc_i = 1'b1;
+    if (set_f) `cc_f = 1'b1;
+    read_mem16(vector, `pc);
+  end
+  endtask
 
   ////////////////////////////////////////////////////////////////////////////
   // Push Regs

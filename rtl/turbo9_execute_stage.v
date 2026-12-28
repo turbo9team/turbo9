@@ -66,6 +66,7 @@ module turbo9_execute_stage
   output         DEC_EXE_CCR_I_NXT_O,
   output         DEC_EXE_CCR_F_NXT_O,
   output         DEC_EXE_NMI_MSK_NXT_O,
+  input          DEC_EXE_INTERRUPT_REQ_I,
 
   // Micro-Op
   input    [3:0] DEC_EXE_UOP_DATA_ALU_A_SEL_I,
@@ -249,6 +250,7 @@ wire  [15:0] dmem_rd_data_reg;
     .DATA_WIDTH_I             (DEC_EXE_UOP_DATA_WIDTH_I         ),
     .DATA_ALU_FLAGS_I         (data_alu_flags                   ),
     .DATA_ALU_SAU_DONE_I      (data_alu_sau_done                ),
+    .INTERRUPT_REQ_I          (DEC_EXE_INTERRUPT_REQ_I          ),
     //                       
     // Register Array        
     .RA_S_WR_EN_I             (ra_s_wr_en                       ),

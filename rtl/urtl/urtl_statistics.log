@@ -349,6 +349,7 @@ Use Count:
         SAU_DONE (4) |# 1
     SAU_NOT_DONE (5) |## 2
          E_CLEAR (6) |# 1
+    NO_INTERRUPT (7) | 0 (equate not used!) 
      BRANCH_COND (8) |# 1
 
 Decode Use Count:
@@ -359,6 +360,7 @@ Decode Use Count:
         SAU_DONE (4) | 0 (equate not used!) 
     SAU_NOT_DONE (5) | 0 (equate not used!) 
          E_CLEAR (6) | 0 (equate not used!) 
+    NO_INTERRUPT (7) | 0 (equate not used!) 
      BRANCH_COND (8) | 0 (equate not used!) 
 
 

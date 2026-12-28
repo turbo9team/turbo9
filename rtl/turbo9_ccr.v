@@ -67,6 +67,7 @@ module turbo9_ccr // Down on the corner, out in the street.
   input   [1:0] INTERRUPT_FLAGS_I,
   input   [4:0] DATA_ALU_FLAGS_I,
   input         DATA_ALU_SAU_DONE_I,
+  input         INTERRUPT_REQ_I,
                                 
   input         RA_S_WR_EN_I,
   input         RA_CCR_WR_EN_I,
@@ -110,7 +111,10 @@ localparam  NOT_INDIRECT  = 4'b0000;
 localparam  TRUE          = 4'b0001;
 localparam  STACK_DONE    = 4'b0010;
 localparam  STACK_NEXT    = 4'b0011;
-localparam  SAU_NOT_DONE  = 4'b0100;
+localparam  SAU_DONE      = 4'b0100;
+localparam  SAU_NOT_DONE  = 4'b0101;
+localparam  E_CLEAR       = 4'b0110;
+localparam  NO_INTERRUPT  = 4'b0111;
 localparam  BRANCH_COND   = 4'b1000; // One hot decoded
 
 //////////////////////////////////////// BRANCH_SEL_I defines
@@ -436,16 +440,18 @@ end
 
 always @* begin // FIXME we could use an XOR to produce inverted conditions
   if (MICRO_SEQ_COND_SEL_I[3]) begin
+    // FIXME we could use the low bits of COND_SEL for BRANCH_SEL
     MICRO_SEQ_COND_O = branch_sig; // BRANCH_COND = 4'b1xxx
   end else begin
     case (MICRO_SEQ_COND_SEL_I[2:0])
-      3'b000  : MICRO_SEQ_COND_O = ~IDX_INDIRECT_EN_I;    // NOT_INDIRECT  = 3'b000
-      3'b001  : MICRO_SEQ_COND_O = 1'b1;                  // TRUE          = 3'b001
-      3'b010  : MICRO_SEQ_COND_O = STACK_DONE_I;          // STACK_DONE    = 3'b010
-      3'b011  : MICRO_SEQ_COND_O = ~STACK_DONE_I;         // STACK_NEXT    = 3'b011
-      3'b100  : MICRO_SEQ_COND_O = DATA_ALU_SAU_DONE_I;   // SAU_DONE      = 3'b100
-      3'b101  : MICRO_SEQ_COND_O = ~DATA_ALU_SAU_DONE_I;  // SAU_NOT_DONE  = 3'b101
-      default : MICRO_SEQ_COND_O = ~e_reg;                // E_CLEAR       = 3'b110
+      NOT_INDIRECT[2:0] : MICRO_SEQ_COND_O = ~IDX_INDIRECT_EN_I;  
+      TRUE[2:0]         : MICRO_SEQ_COND_O = 1'b1;                
+      STACK_DONE[2:0]   : MICRO_SEQ_COND_O = STACK_DONE_I;        
+      STACK_NEXT[2:0]   : MICRO_SEQ_COND_O = ~STACK_DONE_I;       
+      SAU_DONE[2:0]     : MICRO_SEQ_COND_O = DATA_ALU_SAU_DONE_I; 
+      SAU_NOT_DONE[2:0] : MICRO_SEQ_COND_O = ~DATA_ALU_SAU_DONE_I;
+      E_CLEAR[2:0]      : MICRO_SEQ_COND_O = ~e_reg;              
+      default           : MICRO_SEQ_COND_O = ~INTERRUPT_REQ_I; // NO_INTERRUPT[2:0]
     endcase
   end
 end

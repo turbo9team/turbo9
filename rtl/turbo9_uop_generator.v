@@ -67,6 +67,7 @@ module turbo9_uop_generator
   input          CCR_I_NXT_I,
   input          CCR_F_NXT_I,
   input          NMI_MSK_NXT_I,
+  output         INTERRUPT_REQ_O,
 
   // Decoded Instruction                                        
   input  [15:0] INSTR_DATA_I,
@@ -119,6 +120,18 @@ module turbo9_uop_generator
 /////////////////////////////////////////////////////////////////////////////
 //                             INTERNAL SIGNALS
 /////////////////////////////////////////////////////////////////////////////
+
+//////////////////////////////////////// MICRO_SEQ_COND_SEL_I defines
+//
+localparam  NOT_INDIRECT  = 4'b0000;
+localparam  TRUE          = 4'b0001;
+localparam  STACK_DONE    = 4'b0010;
+localparam  STACK_NEXT    = 4'b0011;
+localparam  SAU_DONE      = 4'b0100;
+localparam  SAU_NOT_DONE  = 4'b0101;
+localparam  E_CLEAR       = 4'b0110;
+localparam  NO_INTERRUPT  = 4'b0111;
+localparam  BRANCH_COND   = 4'b1000; // One hot decoded
 
 wire   [7:0] microcode_adr;   
 
@@ -478,13 +491,18 @@ always @(posedge CLK_I, posedge RST_I) begin
       // ACK or an interrupt dispatch. NXT_PC stays on next_instr_ack.
       if (jta_micro_op) begin
         //
-        uop_data_reg            <= instr_idata;
         uop_direct_en_reg       <= instr_direct_en;
         uop_jump_table_b_reg    <= INSTR_JUMP_TABLE_B_I;
         uop_data_alu_sau_op_reg <= INSTR_DATA_ALU_SAU_OP_I;
         uop_branch_sel_reg      <= INSTR_BRANCH_SEL_I;
         uop_idx_indirect_en_reg <= idx_indirect_en;
+        //
+      end
+      //
+      if (jta_micro_op || (uop_micro_seq_cond_sel_reg == NO_INTERRUPT)) begin 
+        //
         uop_interrupt_flags_reg <= interrupt_flags;
+        uop_data_reg            <= instr_idata;
         //
       end
     end
@@ -524,6 +542,7 @@ assign  UOP_DIRECT_EN_O             = uop_direct_en_reg;
 assign  UOP_JUMP_TABLE_B_O          = uop_jump_table_b_reg;         
 assign  UOP_STACK_DONE_O            = uop_stack_done_reg;
 assign  UOP_INTERRUPT_FLAGS_O       = uop_interrupt_flags_reg;
+assign  INTERRUPT_REQ_O             = interrupt_req;
 //
 /////////////////////////////////////////////////////////////////////////////
 

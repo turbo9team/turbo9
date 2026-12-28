@@ -103,7 +103,7 @@ module tb_dv_irq_agent
   initial begin
     enable      = 1'b0;
     density     = 25;
-    nmi_density = 10;
+    nmi_density = 5;
     irq_bits    = {EVENTS{1'b0}};
     firq_bits   = {EVENTS{1'b0}};
     nmi_bits    = {EVENTS{1'b0}};

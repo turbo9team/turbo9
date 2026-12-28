@@ -51,7 +51,7 @@
 // drives IRQ/FIRQ/NMI. Frames nest on S (FF00 down). The handler frames on U
 // (data_block_end down) keep the interrupted X/Y/DP, so timing is in the compare.
 
-  `define TEST_IRQ_RAND_TOTAL_POOL      39
+  `define TEST_IRQ_RAND_TOTAL_POOL      43
   `define TEST_IRQ_RAND_TOTAL_SEQ       16
   `define TEST_IRQ_RAND_SEQ_INSTR       32
   `define TEST_IRQ_RAND_RESET_CYCLES    40   // (16   nominal)
@@ -127,6 +127,11 @@
     irq_rand_pool[36] = 'h89_4_0_00_1E; // EXG   A,B
     irq_rand_pool[37] = 'h12_4_0_00_1E; // EXG   X,Y
     irq_rand_pool[38] = 'h01_4_0_00_1E; // EXG   D,X
+    // ANDCC/ORCC listed 3x total: interrupts right after an ANDCC are rare otherwise
+    irq_rand_pool[39] = 'h00_5_0_00_1C; // ANDCC #
+    irq_rand_pool[40] = 'h00_5_0_00_1C; // ANDCC #
+    irq_rand_pool[41] = 'h00_5_0_00_1A; // ORCC  #
+    irq_rand_pool[42] = 'h00_5_0_00_1A; // ORCC  #
 
 
     for (seq_idx = 0; seq_idx < `TEST_IRQ_RAND_TOTAL_SEQ; seq_idx++) begin

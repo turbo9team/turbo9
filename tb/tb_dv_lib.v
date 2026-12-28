@@ -523,6 +523,21 @@
 
 
   ////////////////////////////////////////////////////////////////////////////
+  // Set the Interrupt Agent (directed vectors)
+  ////////////////////////////////////////////////////////////////////////////
+  task irq_agent_set(input enable, input [31:0] irq, input [31:0] firq, input [31:0] nmi);
+  begin
+    I_tb_dv_irq_agent.enable    = enable;
+    I_tb_dv_irq_agent.irq_bits  = irq  & ~32'h1;
+    I_tb_dv_irq_agent.firq_bits = firq & ~32'h1;
+    I_tb_dv_irq_agent.nmi_bits  = nmi  & ~32'h1;
+    $display("[TB: irq_agent_set  ] enable=%b IRQ=0x%8x FIRQ=0x%8x NMI=0x%8x",
+             enable, I_tb_dv_irq_agent.irq_bits, I_tb_dv_irq_agent.firq_bits, I_tb_dv_irq_agent.nmi_bits);
+  end
+  endtask
+
+
+  ////////////////////////////////////////////////////////////////////////////
   // Save Testbench Memory
   ////////////////////////////////////////////////////////////////////////////
   task save_tb_mem(input [(32*8)-1:0] test_name, input [7:0] prebyte, input [7:0] opcode, input integer itr_idx);

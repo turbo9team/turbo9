@@ -46,12 +46,13 @@
 /////////////////////////////////////////////////////////////////////////////
 //              Random Instruction Stream Interrupt Testcase
 /////////////////////////////////////////////////////////////////////////////
-// Code under test is a random stream from a pool with no control flow change,
-// no S/U writes and writes only to the direct page, while the irq agent
+// Code under test is a random stream from a pool with no S/U writes and writes
+// only to the direct page; branches and JMP skip an INCA, so taken vs not
+// taken and a stale PC after a PC write both show in A. The irq agent
 // drives IRQ/FIRQ/NMI. Frames nest on S (FF00 down). The handler frames on U
 // (data_block_end down) keep the interrupted X/Y/DP, so timing is in the compare.
 
-  `define TEST_IRQ_RAND_TOTAL_POOL      43
+  `define TEST_IRQ_RAND_TOTAL_POOL      45
   `define TEST_IRQ_RAND_TOTAL_SEQ       16
   `define TEST_IRQ_RAND_SEQ_INSTR       32
   `define TEST_IRQ_RAND_RESET_CYCLES    40   // (16   nominal)
@@ -81,9 +82,10 @@
 
   begin
     // irq_rand_pool define:
-    // [31:24] : Fixed operand : postbyte for TFR/EXG, offset 0 for branches
+    // [31:24] : Fixed operand : postbyte for TFR/EXG
     // [23:20] : Operand type  : 'h0 = none / 'h1 = imm8 / 'h2 = imm16 / 'h3 = direct
     //                           'h4 = fixed / 'h5 = ANDCC/ORCC imm (half I/F only)
+    //                           'h6 = branch/JMP over an INCA
     // [19:16] : unused
     // [15: 8] : Prebyte       : 'h00 = none / 'h10 = Page2 / 'h11 = Page3
     // [ 7: 0] : Opcode
@@ -114,10 +116,10 @@
     irq_rand_pool[23] = 'h00_3_0_00_97; // STA   <
     irq_rand_pool[24] = 'h00_3_0_00_0C; // INC   <
     irq_rand_pool[25] = 'h00_3_0_00_D3; // ADDD  <
-    irq_rand_pool[26] = 'h00_4_0_00_20; // BRA   *+2
-    irq_rand_pool[27] = 'h00_4_0_00_27; // BEQ   *+2
-    irq_rand_pool[28] = 'h00_4_0_00_26; // BNE   *+2
-    irq_rand_pool[29] = 'h00_4_0_00_24; // BCC   *+2
+    irq_rand_pool[26] = 'h00_6_0_00_20; // BRA   *+3 (over INCA)
+    irq_rand_pool[27] = 'h00_6_0_00_27; // BEQ   *+3 (over INCA)
+    irq_rand_pool[28] = 'h00_6_0_00_26; // BNE   *+3 (over INCA)
+    irq_rand_pool[29] = 'h00_6_0_00_24; // BCC   *+3 (over INCA)
     irq_rand_pool[30] = 'h00_2_0_10_8E; // LDY   #
     irq_rand_pool[31] = 'h00_2_0_10_83; // CMPD  #
     irq_rand_pool[32] = 'h00_2_0_11_83; // CMPU  #
@@ -132,6 +134,8 @@
     irq_rand_pool[40] = 'h00_5_0_00_1C; // ANDCC #
     irq_rand_pool[41] = 'h00_5_0_00_1A; // ORCC  #
     irq_rand_pool[42] = 'h00_5_0_00_1A; // ORCC  #
+    irq_rand_pool[43] = 'h00_6_0_00_7E; // JMP   *+4 (over INCA)
+    irq_rand_pool[44] = 'h00_6_0_00_7E; // JMP   *+4 (over INCA)
 
 
     for (seq_idx = 0; seq_idx < `TEST_IRQ_RAND_TOTAL_SEQ; seq_idx++) begin
@@ -185,9 +189,19 @@
               addr_ptr += 2;
               $display(" #$%4x", rand32[15:0]);
             end
+            4'h6: begin         // branch/JMP over an INCA (taken skips it)
+              if (opcode == 8'h7E) begin
+                write_tb_mem16(addr_ptr, addr_ptr + 16'd3);
+                addr_ptr += 2;
+              end else begin
+                write_tb_mem8(addr_ptr++, 8'h01);
+              end
+              write_tb_mem8(addr_ptr++, 8'h4C);
+              $display(" over INCA");
+            end
             default: begin // every 8-bit operand type, pick the byte then one write
               case (pool_entry[23:20])
-                4'h4:    operand = pool_entry[31:24]; // fixed: TFR/EXG postbyte, branch offset 0
+                4'h4:    operand = pool_entry[31:24]; // fixed: TFR/EXG postbyte
                 4'h5:    operand = rand32[8]         ? rand32[7:0]            : // ANDCC/ORCC: half random
                                    (opcode == 8'h1C) ? ~(rand32[7:0] & 8'h50) : // clear I/F
                                                         (rand32[7:0] & 8'h50);   // set I/F

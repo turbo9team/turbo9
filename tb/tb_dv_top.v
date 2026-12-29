@@ -430,7 +430,7 @@ module tb_dv_top;
     .RST_I                (tb_rst_sync                                     ),
 
     // Inputs: DUT and Model boundaries
-    .DUT_BOUNDARY_I       (`dut_useq.jta_micro_op & ~`dut_useq.STALL_MICROCYCLE_I),
+    .DUT_BOUNDARY_I       (`dut_useq.JTA_MICRO_OP_O & ~`dut_useq.STALL_MICROCYCLE_I),
     .DUT_PC_I             (`dut_pc                                         ),
     .MODEL_BOUNDARY_CNT_I (`model_cpu.boundary_cnt                         ),
     .MODEL_PC_I           (`model_cpu.boundary_pc                          ),

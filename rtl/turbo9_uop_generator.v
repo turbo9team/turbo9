@@ -89,7 +89,7 @@ module turbo9_uop_generator
   input         INSTR_IDX_ADDR_ALU_Y_OP_I,
 
   // Micro-Op
-  output  [2:0] UOP_MICRO_SEQ_OP_O,
+  output  [1:0] UOP_MICRO_SEQ_OP_O,
   output  [7:0] UOP_MICRO_SEQ_BRANCH_ADDR_O,
   output  [3:0] UOP_DATA_ALU_A_SEL_O,
   output  [3:0] UOP_DATA_ALU_B_SEL_O,
@@ -102,7 +102,7 @@ module turbo9_uop_generator
   output  [2:0] UOP_DATA_ALU_OP_O,
   output  [3:0] UOP_CCR_OP_O,
   output  [1:0] UOP_DATA_ALU_COND_SEL_O,
-  output  [3:0] UOP_MICRO_SEQ_COND_SEL_O,
+  output  [4:0] UOP_MICRO_SEQ_COND_SEL_O,
   output  [1:0] UOP_DMEM_OP_O,
   output        UOP_DATA_WIDTH_O,
   output        UOP_DATA_ALU_SAU_EN_O,
@@ -121,24 +121,27 @@ module turbo9_uop_generator
 //                             INTERNAL SIGNALS
 /////////////////////////////////////////////////////////////////////////////
 
-//////////////////////////////////////// MICRO_SEQ_COND_SEL_I defines
+//////////////////////////////////////// MICRO_SEQ_COND_SEL defines (turbo9_urtl.mac)
 //
-localparam  NOT_INDIRECT  = 4'b0000;
-localparam  TRUE          = 4'b0001;
-localparam  STACK_DONE    = 4'b0010;
-localparam  STACK_NEXT    = 4'b0011;
-localparam  SAU_DONE      = 4'b0100;
-localparam  SAU_NOT_DONE  = 4'b0101;
-localparam  E_CLEAR       = 4'b0110;
-localparam  NO_INTERRUPT  = 4'b0111;
-localparam  BRANCH_COND   = 4'b1000; // One hot decoded
+localparam  FALSE         = 5'b00000;
+localparam  TRUE          = 5'b00001;
+localparam  NOT_INDIRECT  = 5'b00010;
+localparam  STACK_DONE    = 5'b00011;
+localparam  STACK_NEXT    = 5'b00100;
+localparam  SAU_DONE      = 5'b00101;
+localparam  SAU_NOT_DONE  = 5'b00110;
+localparam  E_CLEAR       = 5'b00111;
+localparam  NO_INTERRUPT  = 5'b01000;
+localparam  BRANCH_COND   = 5'b10000; // One hot decoded
 
 wire   [7:0] microcode_adr;   
 
 //////////////////////////////////////// Interrupt Control
 //
 wire         interrupt_req;
+wire         jta_or_interrupt;
 wire         interrupt_ack;
+wire         next_instr_req;
 wire         jta_micro_op;
 wire  [15:0] instr_idata;
 wire   [3:0] instr_ar_sel;
@@ -147,13 +150,15 @@ wire   [3:0] instr_r2_sel;
 wire         instr_inh_en;
 wire         instr_direct_en;
 wire   [7:0] instr_stk_postbyte;
+wire   [7:0] instr_jump_table_a;
+wire   [7:0] instr_jump_table_b;
 wire   [1:0] interrupt_flags;
 
 //////////////////////////////////////// Microcode Control Vector Micro-Op Fields
 //
-wire  [2:0] cv_micro_seq_op;
-reg   [2:0] uop_micro_seq_op_reg;
-localparam  uop_micro_seq_op_rst = 3'h1; // INFO: JUMP to initialize pipeline reg after reset
+wire  [1:0] cv_micro_seq_op;
+reg   [1:0] uop_micro_seq_op_reg;
+localparam  uop_micro_seq_op_rst = 2'h0; // INFO: JUMP to initialize pipeline reg after reset
 
 wire  [7:0] cv_micro_seq_branch_addr;
 reg   [7:0] uop_micro_seq_branch_addr_reg;
@@ -207,9 +212,9 @@ wire  [1:0] cv_data_alu_cond_sel;
 reg   [1:0] uop_data_alu_cond_sel_reg;
 localparam  uop_data_alu_cond_sel_rst = 2'h0;
 
-wire  [3:0] cv_micro_seq_cond_sel;
-reg   [3:0] uop_micro_seq_cond_sel_reg;
-localparam  uop_micro_seq_cond_sel_rst = 4'h1;  // INFO: cond = true initialize pipeline reg after reset
+wire  [4:0] cv_micro_seq_cond_sel;
+reg   [4:0] uop_micro_seq_cond_sel_reg;
+localparam  uop_micro_seq_cond_sel_rst = 5'h01; // INFO: cond = true initialize pipeline reg after reset
 
 wire  [1:0] cv_dmem_op;
 wire  [1:0] dmem_op;
@@ -251,7 +256,7 @@ reg          uop_direct_en_reg;
 localparam   uop_direct_en_rst = 1'b0;
 
 reg    [7:0] uop_jump_table_b_reg;
-localparam   uop_jump_table_b_rst = 8'h00;
+localparam   uop_jump_table_b_rst = 8'h02; // INTERRUPT_GO_VEC (keep in sync with interrupt_ctrl)
 
 reg    [1:0] uop_interrupt_flags_reg;
 localparam   uop_interrupt_flags_rst = 2'h0; // INFO: set the following on RESET: IF_11o1oooo
@@ -275,16 +280,19 @@ localparam   uop_interrupt_flags_rst = 2'h0; // INFO: set the following on RESET
     .CONDITION_I              (MICRO_SEQ_COND_I              ),
     .MICRO_SEQ_OP_I           (uop_micro_seq_op_reg          ),
     .MICRO_SEQ_BRANCH_ADDR_I  (uop_micro_seq_branch_addr_reg ),
-    .JUMP_TABLE_A_I           (INSTR_JUMP_TABLE_A_I          ),
+    .JUMP_TABLE_A_I           (instr_jump_table_a            ),
     .JUMP_TABLE_B_I           (uop_jump_table_b_reg          ),
-    .INTERRUPT_REQ_I          (interrupt_req                 ),
     // Outputs                                           
     .MICROCYCLE_START_O       (MICROCYCLE_START_O            ),
     .MICROCODE_ADR_O          (microcode_adr                 ),
-    .EXECUTE_NEXT_INSTR_O     (NEXT_INSTR_REQ_O              ),
-    .INTERRUPT_ACK_O          (interrupt_ack                 ),
     .JTA_MICRO_OP_O           (jta_micro_op                  )
   );
+
+  //////////////////////////////////////// Instruction Boundary
+  //
+  assign next_instr_req = jta_micro_op & ~interrupt_req; // decode: next instr
+  //assign cwai_op        = jta_micro_op |(uop_micro_seq_cond_sel_reg == NO_INTERRUPT); 
+  assign interrupt_ack  = jta_micro_op &  interrupt_req; // dispatch, no decode ACK
 
   //////////////////////////////////////// Interrupt Control
   //
@@ -312,6 +320,8 @@ localparam   uop_interrupt_flags_rst = 2'h0; // INFO: set the following on RESET
     .INSTR_INH_EN_I           (INSTR_INH_EN_I                ),
     .INSTR_DIRECT_EN_I        (INSTR_DIRECT_EN_I             ),
     .INSTR_STK_POSTBYTE_I     (INSTR_STK_POSTBYTE_I          ),
+    .INSTR_JUMP_TABLE_A_I     (INSTR_JUMP_TABLE_A_I          ),
+    .INSTR_JUMP_TABLE_B_I     (INSTR_JUMP_TABLE_B_I          ),
     // Outputs
     .INTERRUPT_REQ_O          (interrupt_req                 ),
     .INTERRUPT_IDATA_O        (instr_idata                   ),
@@ -321,6 +331,8 @@ localparam   uop_interrupt_flags_rst = 2'h0; // INFO: set the following on RESET
     .INTERRUPT_INH_EN_O       (instr_inh_en                  ),
     .INTERRUPT_DIRECT_EN_O    (instr_direct_en               ),
     .INTERRUPT_STK_POSTBYTE_O (instr_stk_postbyte            ),
+    .INTERRUPT_JUMP_TABLE_A_O (instr_jump_table_a            ),
+    .INTERRUPT_JUMP_TABLE_B_O (instr_jump_table_b            ),
     .INTERRUPT_FLAGS_O        (interrupt_flags               )
   );
 
@@ -430,7 +442,7 @@ always @(posedge CLK_I, posedge RST_I) begin
     //
     uop_data_reg                  <= uop_data_rst;                   // INFO: RESET_YES Reset Vector Address
     uop_direct_en_reg             <= uop_direct_en_rst;              // INFO: RESET_YES IDATA DIRECT_EN mux needs it for the reset vector fetch
-    // uop_jump_table_b_reg          <= uop_jump_table_b_rst;        // INFO: RESET_NO
+    uop_jump_table_b_reg          <= uop_jump_table_b_rst;           // INFO: RESET_YES RESET exits INTERRUPT via JUMP_TABLE_B
     // uop_data_alu_sau_op_reg       <= uop_data_alu_sau_op_rst;     // INFO: RESET_NO
     // uop_branch_sel_reg            <= uop_branch_sel_rst;          // INFO: RESET_NO
     // uop_idx_indirect_en_reg       <= uop_idx_indirect_en_rst;     // INFO: RESET_NO
@@ -492,7 +504,7 @@ always @(posedge CLK_I, posedge RST_I) begin
       if (jta_micro_op) begin
         //
         uop_direct_en_reg       <= instr_direct_en;
-        uop_jump_table_b_reg    <= INSTR_JUMP_TABLE_B_I;
+        uop_jump_table_b_reg    <= instr_jump_table_b;
         uop_data_alu_sau_op_reg <= INSTR_DATA_ALU_SAU_OP_I;
         uop_branch_sel_reg      <= INSTR_BRANCH_SEL_I;
         uop_idx_indirect_en_reg <= idx_indirect_en;
@@ -543,6 +555,7 @@ assign  UOP_JUMP_TABLE_B_O          = uop_jump_table_b_reg;
 assign  UOP_STACK_DONE_O            = uop_stack_done_reg;
 assign  UOP_INTERRUPT_FLAGS_O       = uop_interrupt_flags_reg;
 assign  INTERRUPT_REQ_O             = interrupt_req;
+assign  NEXT_INSTR_REQ_O            = next_instr_req;
 //
 /////////////////////////////////////////////////////////////////////////////
 

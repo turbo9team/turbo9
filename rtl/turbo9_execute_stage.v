@@ -80,7 +80,7 @@ module turbo9_execute_stage
   input    [2:0] DEC_EXE_UOP_DATA_ALU_OP_I,
   input    [3:0] DEC_EXE_UOP_CCR_OP_I,
   input    [1:0] DEC_EXE_UOP_DATA_ALU_COND_SEL_I,
-  input    [3:0] DEC_EXE_UOP_MICRO_SEQ_COND_SEL_I,
+  input    [4:0] DEC_EXE_UOP_MICRO_SEQ_COND_SEL_I,
   input    [1:0] DEC_EXE_UOP_DMEM_OP_I,
   input   [15:0] DEC_EXE_UOP_DATA_I,
   input          DEC_EXE_UOP_DIRECT_EN_I,

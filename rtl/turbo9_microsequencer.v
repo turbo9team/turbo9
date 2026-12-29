@@ -56,16 +56,13 @@ module turbo9_microsequencer
   // Inputs         
   input          STALL_MICROCYCLE_I,
   input          CONDITION_I,
-  input    [2:0] MICRO_SEQ_OP_I,
+  input    [1:0] MICRO_SEQ_OP_I,
   input    [7:0] MICRO_SEQ_BRANCH_ADDR_I,
   input    [7:0] JUMP_TABLE_A_I,
   input    [7:0] JUMP_TABLE_B_I,
-  input          INTERRUPT_REQ_I,
   // Outputs
   output         MICROCYCLE_START_O,
   output   [7:0] MICROCODE_ADR_O,
-  output         EXECUTE_NEXT_INSTR_O,
-  output         INTERRUPT_ACK_O,
   output         JTA_MICRO_OP_O
 );
 
@@ -79,24 +76,14 @@ reg    [7:0] micro_pc_nxt;
 wire   [7:0] micro_pc_inc;
 localparam   micro_pc_rst = 8'h00;
 
-reg          return_load;
-reg    [7:0] return_reg;
-localparam   return_rst = 8'h00;
-
 reg          microcycle_start_reg;
 localparam   microcycle_start_rst = 1'b1;
 
-wire         jta_micro_op;
-localparam   INTERRUPT_ADDR = 8'h00; // urtl.asm INTERRUPT label
-
 // Note this encoding is critical.
-// OP_JUMP_TABLE_A_NEXT_PC is partially decoded for speed
-localparam  OP_CONTINUE             = 3'b000;
-localparam  OP_JUMP                 = 3'b001;
-localparam  OP_CALL                 = 3'b010;
-localparam  OP_RETURN               = 3'b011;
-localparam  OP_JUMP_TABLE_B         = 3'b100;
-localparam  OP_JUMP_TABLE_A_NEXT_PC = 3'b1?1;
+// partially decoded for speed
+localparam  OP_JUMP                 = 2'b00;
+localparam  OP_JUMP_TABLE_B         = 2'b01;
+localparam  OP_JUMP_TABLE_A_NEXT_PC = 2'b10;
 
 /////////////////////////////////////////////////////////////////////////////
 
@@ -111,41 +98,13 @@ always @* begin
   
   // Default State
   micro_pc_nxt = micro_pc_rst;
-  return_load  = 1'b0;
 
   // Next State Logic
-  //unique casez ({MICRO_SEQ_OP_I, CONDITION_I}) // FIXME optimize logic
-  casez ({MICRO_SEQ_OP_I, CONDITION_I})
-    ////////////////////////////////////////// Conditional Cases
-    {OP_CONTINUE, 1'b1}: begin
-      micro_pc_nxt = micro_pc_inc;
-    end
-    //
-    {OP_JUMP, 1'b1}: begin
-      micro_pc_nxt = MICRO_SEQ_BRANCH_ADDR_I;
-    end
-    //
-    {OP_CALL, 1'b1}: begin
-      return_load  = 1'b1;
-      micro_pc_nxt = MICRO_SEQ_BRANCH_ADDR_I;
-    end
-    //
-    {OP_RETURN, 1'b1}: begin
-      micro_pc_nxt = return_reg;
-    end
-    //
-    {OP_JUMP_TABLE_B, 1'b1}: begin
-      micro_pc_nxt = JUMP_TABLE_B_I;
-    end
-    ////////////////////////////////////////// Unconditional Cases
-    {OP_JUMP_TABLE_A_NEXT_PC, 1'b?}: begin
-      micro_pc_nxt = INTERRUPT_REQ_I ? INTERRUPT_ADDR : JUMP_TABLE_A_I;
-    end
-    //
-    default: begin // CONTINUE
-      micro_pc_nxt = micro_pc_inc;
-    end
-  endcase
+  // JTA ignores CONDITION_I. JUMP and JUMP_TABLE_B take it, FALSE = continue.
+  if      (MICRO_SEQ_OP_I[1]) micro_pc_nxt = JUMP_TABLE_A_I;          // INFO: Partial decode OP_JUMP_TABLE_A_NEXT_PC
+  else if (CONDITION_I)       micro_pc_nxt = MICRO_SEQ_OP_I[0] ? JUMP_TABLE_B_I            // INFO: Partial decode OP_JUMP_TABLE_B
+                                                               : MICRO_SEQ_BRANCH_ADDR_I;  // OP_JUMP
+  else                        micro_pc_nxt = micro_pc_inc;
 
 end
 /////////////////////////////////////////////////////////////////////////////
@@ -164,21 +123,15 @@ always @(posedge CLK_I, posedge RST_I) begin
 
 `ifdef TURBO9_RTL_MIN_RESET 
     micro_pc_reg         <= micro_pc_rst;          // INFO: RESET_YES
-    //return_reg           <= return_rst;          // INFO: RESET_NO
     microcycle_start_reg <= microcycle_start_rst;  // INFO: RESET_YES
 `else
     micro_pc_reg         <= micro_pc_rst;
-    return_reg           <= return_rst;
     microcycle_start_reg <= microcycle_start_rst;
 `endif
   end else begin
 
     if (~STALL_MICROCYCLE_I) begin
       micro_pc_reg  <= micro_pc_nxt;
-      //    
-      if (return_load)
-        return_reg  <= micro_pc_inc;
-      //
       microcycle_start_reg <= 1'b1;
     end else begin
       microcycle_start_reg <= 1'b0;
@@ -192,13 +145,9 @@ end
 //                             ASSIGN OUTPUTS
 /////////////////////////////////////////////////////////////////////////////
 
-assign jta_micro_op         = MICRO_SEQ_OP_I[2] & MICRO_SEQ_OP_I[0]; // OP_JUMP_TABLE_A_NEXT_PC
-
-assign MICROCYCLE_START_O   = microcycle_start_reg;
-assign MICROCODE_ADR_O      = STALL_MICROCYCLE_I ? micro_pc_reg : micro_pc_nxt;
-assign EXECUTE_NEXT_INSTR_O = jta_micro_op & ~INTERRUPT_REQ_I; // decode: next instr
-assign INTERRUPT_ACK_O      = jta_micro_op &  INTERRUPT_REQ_I; // dispatch, no decode ACK
-assign JTA_MICRO_OP_O       = jta_micro_op;                    // field load: ACK or dispatch
+assign JTA_MICRO_OP_O     = MICRO_SEQ_OP_I[1]; // INFO: Partial decode OP_JUMP_TABLE_A_NEXT_PC
+assign MICROCYCLE_START_O = microcycle_start_reg;
+assign MICROCODE_ADR_O    = STALL_MICROCYCLE_I ? micro_pc_reg : micro_pc_nxt;
 
 /////////////////////////////////////////////////////////////////////////////
 

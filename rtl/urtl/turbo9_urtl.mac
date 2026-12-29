@@ -78,14 +78,11 @@ microprogram_addr_width 8
 
 ; ///////////////////////////////////////// cv_MICRO_SEQ_OP definition
 ; // Note this encoding is critical.
-; // OP_JUMP_TABLE_A_NEXT_PC is partially decoded for speed
-ctrl_vec_begin cv_MICRO_SEQ_OP 3 
-  OP_CONTINUE               EQU $0 ; = 3'b000; (default)
-  OP_JUMP                   EQU $1 ; = 3'b001;
-  OP_CALL                   EQU $2 ; = 3'b010;
-  OP_RETURN                 EQU $3 ; = 3'b011;
-  OP_JUMP_TABLE_B           EQU $4 ; = 3'b100;
-  OP_JUMP_TABLE_A_NEXT_PC   EQU $5 ; = 3'b1?1;
+; // partially decoded for speed
+ctrl_vec_begin cv_MICRO_SEQ_OP 2
+  OP_JUMP                   EQU $0 ; = 2'b00; (default)
+  OP_JUMP_TABLE_B           EQU $1 ; = 2'b01;
+  OP_JUMP_TABLE_A_NEXT_PC   EQU $2 ; = 2'b10;
 ctrl_vec_end
 ; /////////////////////////////////////////
 
@@ -209,16 +206,17 @@ ctrl_vec_end
 
 
 ; ///////////////////////////////////////// cv_MICRO_SEQ_COND_SEL definition
-ctrl_vec_begin cv_MICRO_SEQ_COND_SEL 4
-  TRUE              EQU $1 ; (default)
-  NOT_INDIRECT      EQU $0
-  STACK_DONE        EQU $2
-  STACK_NEXT        EQU $3
-  SAU_DONE          EQU $4
-  SAU_NOT_DONE      EQU $5
-  E_CLEAR           EQU $6
-  NO_INTERRUPT      EQU $7
-  BRANCH_COND       EQU $8 ; One hot encoded!
+ctrl_vec_begin cv_MICRO_SEQ_COND_SEL 5
+  FALSE             EQU $0 ; (default)
+  TRUE              EQU $1
+  NOT_INDIRECT      EQU $2
+  STACK_DONE        EQU $3
+  STACK_NEXT        EQU $4
+  SAU_DONE          EQU $5
+  SAU_NOT_DONE      EQU $6
+  E_CLEAR           EQU $7
+  NO_INTERRUPT      EQU $8
+  BRANCH_COND       EQU $10 ; One hot encoded!
 ctrl_vec_end
 ; /////////////////////////////////////////
 
@@ -330,22 +328,31 @@ ctrl_vec_end
 ; ////////////////////////////////////////////////////////////////////////////
 
 ; ///////////////////////////////////////// Next Address Marcos
+; Unconditional: JUMP <label> / JUMP_TABLE_B (cond TRUE).
+; Conditional:   IF <cond> then BRANCH <label> / BRANCH_TABLE_B. Without
+; the IF the cond stays FALSE (the default) and the BRANCH never takes.
 macro_begin JUMP
-  cv_MICRO_SEQ_OP   set OP_JUMP
-  cv_MICRO_SEQ_BRANCH_ADDR      arg 0
-macro_end
-
-macro_begin CALL
-  cv_MICRO_SEQ_OP   set OP_CALL
-  cv_MICRO_SEQ_BRANCH_ADDR      arg 0
-macro_end
-
-macro_begin RETURN
-  cv_MICRO_SEQ_OP    set OP_RETURN
+  cv_MICRO_SEQ_OP           set OP_JUMP
+  cv_MICRO_SEQ_COND_SEL     set TRUE
+  cv_MICRO_SEQ_BRANCH_ADDR  arg 0
 macro_end
 
 macro_begin JUMP_TABLE_B
-  cv_MICRO_SEQ_OP    set OP_JUMP_TABLE_B
+  cv_MICRO_SEQ_OP           set OP_JUMP_TABLE_B
+  cv_MICRO_SEQ_COND_SEL     set TRUE
+macro_end
+
+macro_begin IF
+  cv_MICRO_SEQ_COND_SEL     arg 0
+macro_end
+
+macro_begin BRANCH
+  cv_MICRO_SEQ_OP           set OP_JUMP
+  cv_MICRO_SEQ_BRANCH_ADDR  arg 0
+macro_end
+
+macro_begin BRANCH_TABLE_B
+  cv_MICRO_SEQ_OP           set OP_JUMP_TABLE_B
 macro_end
 
 macro_begin JUMP_TABLE_A_NEXT_PC
@@ -362,9 +369,6 @@ macro_end
 
 
 ; ///////////////////////////////////////// Conditional Macros
-macro_begin IF
-  cv_MICRO_SEQ_COND_SEL   arg 0
-macro_end
 ; /////////////////////////////////////////
 
 

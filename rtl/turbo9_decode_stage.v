@@ -85,7 +85,7 @@ module turbo9_decode_stage
   output  [2:0] DEC_EXE_UOP_DATA_ALU_OP_O,
   output  [3:0] DEC_EXE_UOP_CCR_OP_O,
   output  [1:0] DEC_EXE_UOP_DATA_ALU_COND_SEL_O,
-  output  [3:0] DEC_EXE_UOP_MICRO_SEQ_COND_SEL_O,
+  output  [4:0] DEC_EXE_UOP_MICRO_SEQ_COND_SEL_O,
   output  [1:0] DEC_EXE_UOP_DMEM_OP_O,
   output        DEC_EXE_UOP_DATA_WIDTH_O,
   output        DEC_EXE_UOP_DATA_ALU_SAU_EN_O,

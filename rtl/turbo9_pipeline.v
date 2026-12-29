@@ -122,7 +122,7 @@ wire        dec_exe_uop_addr_alu_y_op;
 wire  [2:0] dec_exe_uop_data_alu_op;
 wire  [3:0] dec_exe_uop_ccr_op;
 wire  [1:0] dec_exe_uop_data_alu_cond_sel;
-wire  [3:0] dec_exe_uop_micro_seq_cond_sel;
+wire  [4:0] dec_exe_uop_micro_seq_cond_sel;
 wire  [1:0] dec_exe_uop_dmem_op;
 wire        dec_exe_uop_data_width;
 wire        dec_exe_uop_data_alu_sau_en;

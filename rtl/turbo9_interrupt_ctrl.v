@@ -75,6 +75,8 @@ module turbo9_interrupt_ctrl
   input         INSTR_INH_EN_I,           // INH_EN from instr_pre_decode
   input         INSTR_DIRECT_EN_I,        // DIRECT_EN from instr_pre_decode
   input   [7:0] INSTR_STK_POSTBYTE_I,     // stack postbyte from instr_pre_decode
+  input   [7:0] INSTR_JUMP_TABLE_A_I,     // JTA from urtl decode
+  input   [7:0] INSTR_JUMP_TABLE_B_I,     // JTB from urtl decode
   input         INTERRUPT_ACK_I,          // boundary taken by interrupt (dispatch)
 
   // Outputs
@@ -86,6 +88,8 @@ module turbo9_interrupt_ctrl
   output reg        INTERRUPT_INH_EN_O,       // INH_EN to reg_addr_ctrl
   output reg        INTERRUPT_DIRECT_EN_O,    // DIRECT_EN to uop_direct_en_reg
   output reg  [7:0] INTERRUPT_STK_POSTBYTE_O, // stack postbyte to reg_addr_ctrl
+  output reg  [7:0] INTERRUPT_JUMP_TABLE_A_O, // JTA to microsequencer
+  output reg  [7:0] INTERRUPT_JUMP_TABLE_B_O, // JTB to uop_jump_table_b_reg
   output reg  [1:0] INTERRUPT_FLAGS_O         // flags to uop_interrupt_flags_reg
 );
 
@@ -101,6 +105,11 @@ localparam  IRQ_VEC  = 16'hFFF8;
 localparam  FIRQ_VEC = 16'hFFF6;
 localparam  SWI2_VEC = 16'hFFF4;
 localparam  SWI3_VEC = 16'hFFF2;
+
+//////////////////////////////////////// Microcode addresses (keep in sync with turbo9_urtl.asm)
+//
+localparam  INTERRUPT_ADDR        = 8'h00; // INTERRUPT label (ORG $00)
+localparam  INTERRUPT_GO_VEC_ADDR = 8'h02; // INTERRUPT_GO_VEC label
 
 localparam  IF_11o1oooo = 2'h0;
 localparam  IF_1oo1oooo = 2'h1;
@@ -246,6 +255,8 @@ always @* begin
     INTERRUPT_DIRECT_EN_O    = INSTR_DIRECT_EN_I;
     INTERRUPT_STK_POSTBYTE_O = INSTR_STK_POSTBYTE_I;
     INTERRUPT_FLAGS_O        = INSTR_INTERRUPT_FLAGS_I;
+    INTERRUPT_JUMP_TABLE_A_O = INSTR_JUMP_TABLE_A_I;
+    INTERRUPT_JUMP_TABLE_B_O = INSTR_JUMP_TABLE_B_I;
   end else begin
     INTERRUPT_AR_SEL_O       = S;
     INTERRUPT_R1_SEL_O       = PC;
@@ -253,6 +264,8 @@ always @* begin
     INTERRUPT_INH_EN_O       = 1'b0;
     INTERRUPT_DIRECT_EN_O    = 1'b0;
     INTERRUPT_FLAGS_O        = interrupt_type_reg;
+    INTERRUPT_JUMP_TABLE_A_O = INTERRUPT_ADDR;
+    INTERRUPT_JUMP_TABLE_B_O = INTERRUPT_GO_VEC_ADDR;
     case (interrupt_type_reg)
       NMI_TYPE : begin INTERRUPT_IDATA_O = NMI_VEC;  INTERRUPT_STK_POSTBYTE_O = 8'hFF; end
       IRQ_TYPE : begin INTERRUPT_IDATA_O = IRQ_VEC;  INTERRUPT_STK_POSTBYTE_O = 8'hFF; end

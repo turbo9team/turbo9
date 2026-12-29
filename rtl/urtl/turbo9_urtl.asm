@@ -109,7 +109,7 @@ INTERRUPT:
   CCR_OP_W        OP_Xooooooo ; Set E per INTERRUPT_FLAGS
 
   IF              STACK_DONE
-  JUMP            INTERRUPT_GO_VEC
+  BRANCH          INTERRUPT_GO_VEC
   micro_op_end
 
 INTERRUPT_LOOP:
@@ -121,7 +121,7 @@ INTERRUPT_LOOP:
   DMEM_STORE_W
 
   IF              STACK_NEXT
-  JUMP            INTERRUPT_LOOP
+  BRANCH          INTERRUPT_LOOP
   micro_op_end
 
   ; R1 is PC
@@ -286,7 +286,7 @@ LD_INDEXED:
   DMEM_LOAD_W ; LOAD_IND can override
 
   IF              NOT_INDIRECT
-  JUMP_TABLE_B
+  BRANCH_TABLE_B
   micro_op_end
 
 LD_INDIRECT:
@@ -333,7 +333,7 @@ ST_INDEXED:
   ADDR_INX_OR_LOAD_IND ; JTA word only (postbyte read live)
 
   IF              NOT_INDIRECT
-  JUMP_TABLE_B
+  BRANCH_TABLE_B
   micro_op_end
 
 ST_INDIRECT:
@@ -459,7 +459,7 @@ SAU16:
   DATA_SAU_EN
 
   IF              SAU_NOT_DONE
-  JUMP            SAU16
+  BRANCH          SAU16
   micro_op_end
 
 SAU16_DONE:
@@ -482,7 +482,7 @@ SAU8:
   DATA_SAU_EN
 
   IF              SAU_NOT_DONE
-  JUMP            SAU8
+  BRANCH          SAU8
   micro_op_end
 
 SAU8_DONE:
@@ -533,7 +533,7 @@ CPY_LOOP:
   DMEM_LOAD_W
 
   IF              SAU_DONE
-  JUMP            GO_NEW_PC
+  BRANCH          GO_NEW_PC
   micro_op_end
   
   DATA_SAU_EN ; enable byte counter
@@ -1435,7 +1435,7 @@ BRANCH:
   SET_DATA_WIDTH  W_R1
 
   IF              BRANCH_COND
-  JUMP_TABLE_B
+  BRANCH_TABLE_B
   micro_op_end
 
 ; //////////////////////////////////////////// NOP
@@ -1541,7 +1541,7 @@ RTI_CCR:
 
 RTI_TEST_E:
   IF              E_CLEAR
-  JUMP            RTS
+  BRANCH          RTS
   micro_op_end
 
 RTI_PUL_ALL:
@@ -1567,7 +1567,7 @@ PUL:
   STACK_PULL      ZERO  ; Prime the decode pipeline!
   
   IF              STACK_DONE
-  JUMP            NOP
+  BRANCH          NOP
   micro_op_end
   
   SET_DATA_WIDTH  W_STACK_REG
@@ -1576,7 +1576,7 @@ PUL:
   DMEM_LOAD_W
   
   IF              STACK_DONE
-  JUMP            PUL_DONE
+  BRANCH          PUL_DONE
   micro_op_end
 
 PUL_LOOP:
@@ -1591,7 +1591,7 @@ PUL_LOOP:
   DMEM_LOAD_W
 
   IF              STACK_NEXT
-  JUMP            PUL_LOOP
+  BRANCH          PUL_LOOP
   micro_op_end
 
 PUL_DONE:
@@ -1616,7 +1616,7 @@ PSH:
   STACK_PUSH      ZERO  ; Prime the decode pipeline!
 
   IF              STACK_DONE
-  JUMP            NOP
+  BRANCH          NOP
   micro_op_end
   
 PSH_LOOP:
@@ -1628,7 +1628,7 @@ PSH_LOOP:
   DMEM_STORE_W
 
   IF              STACK_NEXT
-  JUMP            PSH_LOOP
+  BRANCH          PSH_LOOP
   micro_op_end
 
   JUMP_TABLE_A_NEXT_PC

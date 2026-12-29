@@ -68,6 +68,7 @@ module turbo9_uop_generator
   input          CCR_F_NXT_I,
   input          NMI_MSK_NXT_I,
   output         INTERRUPT_REQ_O,
+  output         SYNC_OP_REQ_O,
 
   // Decoded Instruction                                        
   input  [15:0] INSTR_DATA_I,
@@ -132,6 +133,7 @@ wire   [7:0] microcode_adr;
 //////////////////////////////////////// Interrupt Control
 //
 wire         interrupt_req;
+wire         sync_op_req;
 wire         jta_or_interrupt;
 wire         interrupt_ack;
 wire         next_instr_req;
@@ -325,6 +327,7 @@ localparam   uop_interrupt_flags_rst = 2'h0; // INFO: set the following on RESET
     .INSTR_JUMP_TABLE_B_I     (INSTR_JUMP_TABLE_B_I          ),
     // Outputs
     .INTERRUPT_REQ_O          (interrupt_req                 ),
+    .SYNC_OP_REQ_O            (sync_op_req                   ),
     .INTERRUPT_IDATA_O        (instr_idata                   ),
     .INTERRUPT_AR_SEL_O       (instr_ar_sel                  ),
     .INTERRUPT_R1_SEL_O       (instr_r1_sel                  ),
@@ -570,6 +573,7 @@ assign  UOP_JUMP_TABLE_B_O          = uop_jump_table_b_reg;
 assign  UOP_STACK_DONE_O            = uop_stack_done_reg;
 assign  UOP_INTERRUPT_FLAGS_O       = uop_interrupt_flags_reg;
 assign  INTERRUPT_REQ_O             = interrupt_req;
+assign  SYNC_OP_REQ_O               = sync_op_req;
 assign  NEXT_INSTR_REQ_O            = next_instr_req;
 //
 /////////////////////////////////////////////////////////////////////////////

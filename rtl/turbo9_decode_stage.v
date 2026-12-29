@@ -72,6 +72,7 @@ module turbo9_decode_stage
   input         DEC_EXE_CCR_F_NXT_I,
   input         DEC_EXE_NMI_MSK_NXT_I,
   output        DEC_EXE_INTERRUPT_REQ_O,
+  output        DEC_EXE_SYNC_OP_REQ_O,
   // 
   // Micro-Op
   output  [3:0] DEC_EXE_UOP_DATA_ALU_A_SEL_O,
@@ -307,6 +308,7 @@ turbo9_uop_generator I_turbo9_uop_generator
   .CCR_F_NXT_I                     (DEC_EXE_CCR_F_NXT_I              ),
   .NMI_MSK_NXT_I                   (DEC_EXE_NMI_MSK_NXT_I            ),
   .INTERRUPT_REQ_O                 (DEC_EXE_INTERRUPT_REQ_O          ),
+  .SYNC_OP_REQ_O                   (DEC_EXE_SYNC_OP_REQ_O            ),
 
   // Pre Decoded Instruction
   .INSTR_DATA_I                    (instr_data                       ),

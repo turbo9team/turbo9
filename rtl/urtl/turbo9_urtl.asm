@@ -1479,6 +1479,19 @@ GO_NEW_PC:
   JUMP_TABLE_A_NEXT_PC
   micro_op_end
 
+; //////////////////////////////////////////// SYNC
+; //
+SYNC:
+  decode pg1_JTA SYNC $13 ; SYNC(inh)
+
+  IF_NOT          SYNC_OP_REQ ; any line, masks ignored
+  BRANCH          SYNC
+  micro_op_end
+
+  ; Masked line: next instruction. Unmasked: this JTA dispatches.
+  JUMP_TABLE_A_NEXT_PC
+  micro_op_end
+
 ; //////////////////////////////////////////// JMP
 ; //
 JMP:

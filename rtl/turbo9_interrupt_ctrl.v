@@ -81,6 +81,7 @@ module turbo9_interrupt_ctrl
 
   // Outputs
   output            INTERRUPT_REQ_O,          // REQ to microsequencer
+  output            SYNC_OP_REQ_O,            // SYNC wake (any line) to ccr
   output reg [15:0] INTERRUPT_IDATA_O,        // IDATA to uop_data_reg
   output reg  [3:0] INTERRUPT_AR_SEL_O,       // AR to reg_addr_ctrl
   output reg  [3:0] INTERRUPT_R1_SEL_O,       // R1 to reg_addr_ctrl
@@ -152,6 +153,9 @@ wire        irq_req;
 wire        interrupt_req_nxt;
 reg         interrupt_req_reg;
 
+wire        sync_op_req_nxt;
+reg         sync_op_req_reg;
+
 wire  [1:0] interrupt_type_nxt;
 reg   [1:0] interrupt_type_reg;
 
@@ -191,6 +195,12 @@ assign interrupt_type_nxt = (nmi_req_nxt) ? NMI_TYPE   :
                             (irq_req)     ? IRQ_TYPE   :
                                             INSTR_TYPE ;
 
+//////////////////////////////////////// SYNC wake: any line, masks ignored
+//
+// NMI goes through nmi_req_nxt so an edge before arming can't wake SYNC.
+// The JTA after the wake applies the masks (masked: next instruction).
+assign sync_op_req_nxt = nmi_req_nxt | FIRQ_I | IRQ_I;
+
 /////////////////////////////////////////////////////////////////////////////
 
 
@@ -227,10 +237,12 @@ always @(posedge CLK_I, posedge RST_I) begin
     //
     interrupt_req_reg  <= 1'b0;        // INFO: RESET_YES
     interrupt_type_reg <= INSTR_TYPE;  // INFO: RESET_YES
+    sync_op_req_reg    <= 1'b0;        // INFO: RESET_YES
     //
   end else begin
     interrupt_req_reg  <= interrupt_req_nxt;
     interrupt_type_reg <= interrupt_type_nxt;
+    sync_op_req_reg    <= sync_op_req_nxt;
   end
 end
 //
@@ -244,6 +256,7 @@ end
 /////////////////////////////////////////////////////////////////////////////
 
 assign INTERRUPT_REQ_O    = interrupt_req_reg;
+assign SYNC_OP_REQ_O      = sync_op_req_reg;
 assign INTERRUPT_R2_SEL_O = INSTR_R2_SEL_I; // dispatch does not use R2
 
 always @* begin

@@ -71,9 +71,10 @@ always @* begin
     8'h0A : PG1_JTA_O = 8'h6; // LD_DIR_EXT  DEC (dir ext)
     8'h0C : PG1_JTA_O = 8'h6; // LD_DIR_EXT  INC (dir ext)
     8'h0D : PG1_JTA_O = 8'h6; // LD_DIR_EXT  TST (dir ext)
-    8'h0E : PG1_JTA_O = 8'h34; // JMP         JMP (dir ext)
+    8'h0E : PG1_JTA_O = 8'h36; // JMP         JMP (dir ext)
     8'h0F : PG1_JTA_O = 8'h29; // CLR         CLR (dir ext)
     8'h12 : PG1_JTA_O = 8'h33; // NOP         NOP(inh)
+    8'h13 : PG1_JTA_O = 8'h34; // SYNC        SYNC(inh)
     8'h14 : PG1_JTA_O = 8'h11; // SAU16       EMUL (inh)
     8'h15 : PG1_JTA_O = 8'h11; // SAU16       EMULS (inh)
     8'h16 : PG1_JTA_O = 8'h32; // BRANCH      LBRA On page 1!
@@ -105,13 +106,13 @@ always @* begin
     8'h31 : PG1_JTA_O = 8'h9; // ST_INDEXED  LEAY(inh)
     8'h32 : PG1_JTA_O = 8'h9; // ST_INDEXED  LEAS(inh)
     8'h33 : PG1_JTA_O = 8'h9; // ST_INDEXED  LEAU(inh)
-    8'h34 : PG1_JTA_O = 8'h40; // PSH         PSHS
-    8'h35 : PG1_JTA_O = 8'h3c; // PUL         PULS
-    8'h36 : PG1_JTA_O = 8'h40; // PSH         PSHU
-    8'h37 : PG1_JTA_O = 8'h3c; // PUL         PULU
-    8'h39 : PG1_JTA_O = 8'h36; // RTS         RTS
+    8'h34 : PG1_JTA_O = 8'h42; // PSH         PSHS
+    8'h35 : PG1_JTA_O = 8'h3e; // PUL         PULS
+    8'h36 : PG1_JTA_O = 8'h42; // PSH         PSHU
+    8'h37 : PG1_JTA_O = 8'h3e; // PUL         PULU
+    8'h39 : PG1_JTA_O = 8'h38; // RTS         RTS
     8'h3A : PG1_JTA_O = 8'hb; // ABX         ABX(inh)
-    8'h3B : PG1_JTA_O = 8'h37; // RTI         RTI
+    8'h3B : PG1_JTA_O = 8'h39; // RTI         RTI
     8'h3C : PG1_JTA_O = 8'h1f; // CWAI        CWAI (imm)
     8'h3D : PG1_JTA_O = 8'h13; // SAU8        MUL (inh)
     8'h3F : PG1_JTA_O = 8'h0; // INTERRUPT   SWI
@@ -159,7 +160,7 @@ always @* begin
     8'h7A : PG1_JTA_O = 8'h6; // LD_DIR_EXT  DEC (dir ext)
     8'h7C : PG1_JTA_O = 8'h6; // LD_DIR_EXT  INC (dir ext)
     8'h7D : PG1_JTA_O = 8'h6; // LD_DIR_EXT  TST (dir ext)
-    8'h7E : PG1_JTA_O = 8'h34; // JMP         JMP (dir ext)
+    8'h7E : PG1_JTA_O = 8'h36; // JMP         JMP (dir ext)
     8'h7F : PG1_JTA_O = 8'h29; // CLR         CLR (dir ext)
     8'h80 : PG1_JTA_O = 8'h25; // SUB         SUBA (imm)
     8'h81 : PG1_JTA_O = 8'h1e; // CMP         CMPA (imm)
@@ -188,7 +189,7 @@ always @* begin
     8'h9A : PG1_JTA_O = 8'h6; // LD_DIR_EXT  ORA (dir ext)
     8'h9B : PG1_JTA_O = 8'h6; // LD_DIR_EXT  ADDA (dir ext)
     8'h9C : PG1_JTA_O = 8'h6; // LD_DIR_EXT  CMPX (dir ext)
-    8'h9D : PG1_JTA_O = 8'h35; // JSR         JSR (dir ext)
+    8'h9D : PG1_JTA_O = 8'h37; // JSR         JSR (dir ext)
     8'h9E : PG1_JTA_O = 8'h6; // LD_DIR_EXT  LDX (dir ext)
     8'h9F : PG1_JTA_O = 8'h26; // ST          STX (dir ext)
     8'hA0 : PG1_JTA_O = 8'h7; // LD_INDEXED  SUBA (idx)
@@ -220,7 +221,7 @@ always @* begin
     8'hBA : PG1_JTA_O = 8'h6; // LD_DIR_EXT  ORA (dir ext)
     8'hBB : PG1_JTA_O = 8'h6; // LD_DIR_EXT  ADDA (dir ext)
     8'hBC : PG1_JTA_O = 8'h6; // LD_DIR_EXT  CMPX (dir ext)
-    8'hBD : PG1_JTA_O = 8'h35; // JSR         JSR (dir ext)
+    8'hBD : PG1_JTA_O = 8'h37; // JSR         JSR (dir ext)
     8'hBE : PG1_JTA_O = 8'h6; // LD_DIR_EXT  LDX (dir ext)
     8'hBF : PG1_JTA_O = 8'h26; // ST          STX (dir ext)
     8'hC0 : PG1_JTA_O = 8'h25; // SUB         SUBB (imm)
@@ -307,6 +308,7 @@ always @* begin
     8'h0E : PG1_JTA_op = "JMP (dir ext)";
     8'h0F : PG1_JTA_op = "CLR (dir ext)";
     8'h12 : PG1_JTA_op = "NOP(inh)";
+    8'h13 : PG1_JTA_op = "SYNC(inh)";
     8'h14 : PG1_JTA_op = "EMUL (inh)";
     8'h15 : PG1_JTA_op = "EMULS (inh)";
     8'h16 : PG1_JTA_op = "LBRA On page 1!";
@@ -538,6 +540,7 @@ always @* begin
     8'h0E : PG1_JTA_eq = "JMP";
     8'h0F : PG1_JTA_eq = "CLR";
     8'h12 : PG1_JTA_eq = "NOP";
+    8'h13 : PG1_JTA_eq = "SYNC";
     8'h14 : PG1_JTA_eq = "SAU16";
     8'h15 : PG1_JTA_eq = "SAU16";
     8'h16 : PG1_JTA_eq = "BRANCH";

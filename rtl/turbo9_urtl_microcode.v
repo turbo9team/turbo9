@@ -2199,23 +2199,49 @@ always @* begin
 
 
     // 1481: 
-    // 1482: ; //////////////////////////////////////////// JMP
+    // 1482: ; //////////////////////////////////////////// SYNC
     // 1483: ; //
-    // 1484: JMP:
-    // 1485:   decode pg1_JTA JMP   $0E $7E ; JMP (dir ext)
-    // 1486:   decode pg1_R1  PC    $0E $7E ; JMP (dir ext)
-    // 1487:   decode pg1_R2  IDATA $0E $7E ; JMP (dir ext)
-    // 1488:                                    
-    // 1489:   decode pg1_JTB JMP   $6E     ; JMP (idx)
-    // 1490:   decode pg1_R1  PC    $6E     ; JMP (idx)
-    // 1491:   decode pg1_R2  EA    $6E     ; JMP (idx)
-    // 1492: 
-    // 1493:   DATA_PASS_B     R2 ; IDATA or EA
-    // 1494:   DATA_WRITE      R1 ; PC
-    // 1495: 
-    // 1496:   JUMP            GO_NEW_PC ; PC must be written before "JUMP_TABLE_A_NEXT_PC"
-    // 1497:   micro_op_end
+    // 1484: SYNC:
+    // 1485:   decode pg1_JTA SYNC $13 ; SYNC(inh)
+    // 1486: 
+    // 1487:   IF_NOT          SYNC_OP_REQ ; any line, masks ignored
+    // 1488:   BRANCH          SYNC
+    // 1489:   micro_op_end
     8'h34: begin
+      CV_MICRO_SEQ_OP_O = 2'h0;  // OP_JUMP
+      CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h34;  // SYNC
+      CV_MICRO_SEQ_COND_SEL_O = 4'h5;  // SYNC_OP_REQ
+      CV_MICRO_SEQ_COND_INV_O = 1'h1;  // TRUE
+    end
+
+
+    // 1490: 
+    // 1491:   ; Masked line: next instruction. Unmasked: this JTA dispatches.
+    // 1492:   JUMP_TABLE_A_NEXT_PC
+    // 1493:   micro_op_end
+    8'h35: begin
+      CV_MICRO_SEQ_OP_O = 2'h2;  // OP_JUMP_TABLE_A_NEXT_PC
+    end
+
+
+    // 1494: 
+    // 1495: ; //////////////////////////////////////////// JMP
+    // 1496: ; //
+    // 1497: JMP:
+    // 1498:   decode pg1_JTA JMP   $0E $7E ; JMP (dir ext)
+    // 1499:   decode pg1_R1  PC    $0E $7E ; JMP (dir ext)
+    // 1500:   decode pg1_R2  IDATA $0E $7E ; JMP (dir ext)
+    // 1501:                                    
+    // 1502:   decode pg1_JTB JMP   $6E     ; JMP (idx)
+    // 1503:   decode pg1_R1  PC    $6E     ; JMP (idx)
+    // 1504:   decode pg1_R2  EA    $6E     ; JMP (idx)
+    // 1505: 
+    // 1506:   DATA_PASS_B     R2 ; IDATA or EA
+    // 1507:   DATA_WRITE      R1 ; PC
+    // 1508: 
+    // 1509:   JUMP            GO_NEW_PC ; PC must be written before "JUMP_TABLE_A_NEXT_PC"
+    // 1510:   micro_op_end
+    8'h36: begin
       CV_MICRO_SEQ_OP_O = 2'h0;  // OP_JUMP
       CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h33;  // GO_NEW_PC
       CV_DATA_ALU_A_SEL_O = 4'hf;  // ZERO
@@ -2228,43 +2254,43 @@ always @* begin
     end
 
 
-    // 1498: 
-    // 1499: 
-    // 1500: ; ////////////////////////////////////////////////////////////////////////////
-    // 1501: 
-    // 1502: 
-    // 1503: 
-    // 1504: ; ////////////////////////////////////////////////////////////////////////////
-    // 1505: ;                        STACK INSTRUCTIONS
-    // 1506: ; ////////////////////////////////////////////////////////////////////////////
-    // 1507: ; //
-    // 1508: 
-    // 1509: 
-    // 1510: ; //////////////////////////////////////////// JSR
-    // 1511: ; //
-    // 1512: JSR:
-    // 1513:   decode pg1_JTA JSR   $9D $BD ; JSR (dir ext)
-    // 1514:   decode pg1_R1  PC    $9D $BD ; JSR (dir ext)
-    // 1515:   decode pg1_R2  IDATA $9D $BD ; JSR (dir ext)
-    // 1516:   decode pg1_AR  S     $9D $BD ; JSR (dir ext)
-    // 1517:                                  
-    // 1518:   decode pg1_JTB JSR   $AD     ; JSR (idx)
-    // 1519:   decode pg1_R1  PC    $AD     ; JSR (idx)
-    // 1520:   decode pg1_R2  EA    $AD     ; JSR (idx)
-    // 1521:   decode pg1_AR  S     $AD     ; JSR (idx)
+    // 1511: 
+    // 1512: 
+    // 1513: ; ////////////////////////////////////////////////////////////////////////////
+    // 1514: 
+    // 1515: 
+    // 1516: 
+    // 1517: ; ////////////////////////////////////////////////////////////////////////////
+    // 1518: ;                        STACK INSTRUCTIONS
+    // 1519: ; ////////////////////////////////////////////////////////////////////////////
+    // 1520: ; //
+    // 1521: 
     // 1522: 
-    // 1523:   DATA_PASS_A     R1 ; PC
-    // 1524: 
-    // 1525:   SET_DATA_WIDTH  W_R1
-    // 1526: 
-    // 1527:   STACK_PUSH      AR
-    // 1528:   DMEM_STORE_W
-    // 1529: 
-    // 1530:   JUMP            JMP 
-    // 1531:   micro_op_end
-    8'h35: begin
+    // 1523: ; //////////////////////////////////////////// JSR
+    // 1524: ; //
+    // 1525: JSR:
+    // 1526:   decode pg1_JTA JSR   $9D $BD ; JSR (dir ext)
+    // 1527:   decode pg1_R1  PC    $9D $BD ; JSR (dir ext)
+    // 1528:   decode pg1_R2  IDATA $9D $BD ; JSR (dir ext)
+    // 1529:   decode pg1_AR  S     $9D $BD ; JSR (dir ext)
+    // 1530:                                  
+    // 1531:   decode pg1_JTB JSR   $AD     ; JSR (idx)
+    // 1532:   decode pg1_R1  PC    $AD     ; JSR (idx)
+    // 1533:   decode pg1_R2  EA    $AD     ; JSR (idx)
+    // 1534:   decode pg1_AR  S     $AD     ; JSR (idx)
+    // 1535: 
+    // 1536:   DATA_PASS_A     R1 ; PC
+    // 1537: 
+    // 1538:   SET_DATA_WIDTH  W_R1
+    // 1539: 
+    // 1540:   STACK_PUSH      AR
+    // 1541:   DMEM_STORE_W
+    // 1542: 
+    // 1543:   JUMP            JMP 
+    // 1544:   micro_op_end
+    8'h37: begin
       CV_MICRO_SEQ_OP_O = 2'h0;  // OP_JUMP
-      CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h34;  // JMP
+      CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h36;  // JMP
       CV_DATA_ALU_A_SEL_O = 4'h8;  // R1
       CV_DATA_ALU_B_SEL_O = 3'h7;  // ZERO
       CV_ADDR_ALU_REG_SEL_O = 4'h8;  // AR
@@ -2278,25 +2304,25 @@ always @* begin
     end
 
 
-    // 1532: 
-    // 1533: ; //////////////////////////////////////////// RTS
-    // 1534: ; //
-    // 1535: RTS:
-    // 1536:   decode pg1_JTA RTS      $39 ; RTS
-    // 1537:   decode pg1_R1  PC       $39 ; RTS
-    // 1538:   decode pg1_R2  DMEM_RD  $39 ; RTS
-    // 1539:   decode pg1_AR  S        $39 ; RTS
-    // 1540: 
-    // 1541:   SET_DATA_WIDTH  W_R1
-    // 1542:   
-    // 1543:   STACK_PULL      AR
-    // 1544:   DMEM_LOAD_W
-    // 1545:   
-    // 1546:   JUMP            JMP
-    // 1547:   micro_op_end
-    8'h36: begin
+    // 1545: 
+    // 1546: ; //////////////////////////////////////////// RTS
+    // 1547: ; //
+    // 1548: RTS:
+    // 1549:   decode pg1_JTA RTS      $39 ; RTS
+    // 1550:   decode pg1_R1  PC       $39 ; RTS
+    // 1551:   decode pg1_R2  DMEM_RD  $39 ; RTS
+    // 1552:   decode pg1_AR  S        $39 ; RTS
+    // 1553: 
+    // 1554:   SET_DATA_WIDTH  W_R1
+    // 1555:   
+    // 1556:   STACK_PULL      AR
+    // 1557:   DMEM_LOAD_W
+    // 1558:   
+    // 1559:   JUMP            JMP
+    // 1560:   micro_op_end
+    8'h38: begin
       CV_MICRO_SEQ_OP_O = 2'h0;  // OP_JUMP
-      CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h34;  // JMP
+      CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h36;  // JMP
       CV_ADDR_ALU_REG_SEL_O = 4'h8;  // AR
       CV_DATA_WIDTH_SEL_O = 3'h0;  // W_R1
       CV_MICRO_SEQ_COND_SEL_O = 4'h0;  // FALSE
@@ -2306,30 +2332,30 @@ always @* begin
     end
 
 
-    // 1548: 
-    // 1549: ; //////////////////////////////////////////// RTI
-    // 1550: ; //
-    // 1551: RTI:
-    // 1552:   decode pg1_JTA RTI      $3B ; RTI
-    // 1553:   decode pg1_R1  PC       $3B ; RTI
-    // 1554:   decode pg1_R2  DMEM_RD  $3B ; RTI
-    // 1555:   decode pg1_AR  S        $3B ; RTI
-    // 1556:   
-    // 1557:   STACK_PULL      ZERO  ; Prime the decode pipeline!
-    // 1558:   micro_op_end
-    8'h37: begin
+    // 1561: 
+    // 1562: ; //////////////////////////////////////////// RTI
+    // 1563: ; //
+    // 1564: RTI:
+    // 1565:   decode pg1_JTA RTI      $3B ; RTI
+    // 1566:   decode pg1_R1  PC       $3B ; RTI
+    // 1567:   decode pg1_R2  DMEM_RD  $3B ; RTI
+    // 1568:   decode pg1_AR  S        $3B ; RTI
+    // 1569:   
+    // 1570:   STACK_PULL      ZERO  ; Prime the decode pipeline!
+    // 1571:   micro_op_end
+    8'h39: begin
       CV_ADDR_ALU_REG_SEL_O = 4'hf;  // ZERO
       CV_STACK_OP_O = 2'h1;  // STACK_OP_PULL
     end
 
 
-    // 1559: 
-    // 1560:   SET_DATA_WIDTH  W_STACK_REG
-    // 1561:   
-    // 1562:   STACK_PULL      AR
-    // 1563:   DMEM_LOAD_W
-    // 1564:   micro_op_end
-    8'h38: begin
+    // 1572: 
+    // 1573:   SET_DATA_WIDTH  W_STACK_REG
+    // 1574:   
+    // 1575:   STACK_PULL      AR
+    // 1576:   DMEM_LOAD_W
+    // 1577:   micro_op_end
+    8'h3a: begin
       CV_ADDR_ALU_REG_SEL_O = 4'h8;  // AR
       CV_DATA_WIDTH_SEL_O = 3'h2;  // W_STACK_REG
       CV_DMEM_OP_O = 2'h2;  // DMEM_OP_RD
@@ -2337,14 +2363,14 @@ always @* begin
     end
 
 
-    // 1565: 
-    // 1566: RTI_CCR:
-    // 1567:   DATA_PASS_B     DMEM_RD
-    // 1568:   DATA_WRITE      STACK_REG
-    // 1569: 
-    // 1570:   CCR_OP_W        OP_XXXXXXXX ; FIXME get rid of this requirement
-    // 1571:   micro_op_end
-    8'h39: begin
+    // 1578: 
+    // 1579: RTI_CCR:
+    // 1580:   DATA_PASS_B     DMEM_RD
+    // 1581:   DATA_WRITE      STACK_REG
+    // 1582: 
+    // 1583:   CCR_OP_W        OP_XXXXXXXX ; FIXME get rid of this requirement
+    // 1584:   micro_op_end
+    8'h3b: begin
       CV_DATA_ALU_A_SEL_O = 4'hf;  // ZERO
       CV_DATA_ALU_B_SEL_O = 3'h5;  // DMEM_RD
       CV_DATA_ALU_WR_SEL_O = 4'h0;  // STACK_REG
@@ -2354,31 +2380,31 @@ always @* begin
     end
 
 
-    // 1572: 
-    // 1573: RTI_TEST_E:
-    // 1574:   IF_NOT          E_SET
-    // 1575:   BRANCH          RTS
-    // 1576:   micro_op_end
-    8'h3a: begin
+    // 1585: 
+    // 1586: RTI_TEST_E:
+    // 1587:   IF_NOT          E_SET
+    // 1588:   BRANCH          RTS
+    // 1589:   micro_op_end
+    8'h3c: begin
       CV_MICRO_SEQ_OP_O = 2'h0;  // OP_JUMP
-      CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h36;  // RTS
+      CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h38;  // RTS
       CV_MICRO_SEQ_COND_SEL_O = 4'h4;  // E_SET
       CV_MICRO_SEQ_COND_INV_O = 1'h1;  // TRUE
     end
 
 
-    // 1577: 
-    // 1578: RTI_PUL_ALL:
-    // 1579:   SET_DATA_WIDTH  W_STACK_REG
-    // 1580:   
-    // 1581:   STACK_PULL      AR
-    // 1582:   DMEM_LOAD_W
-    // 1583:   
-    // 1584:   JUMP            PUL_LOOP
-    // 1585:   micro_op_end
-    8'h3b: begin
+    // 1590: 
+    // 1591: RTI_PUL_ALL:
+    // 1592:   SET_DATA_WIDTH  W_STACK_REG
+    // 1593:   
+    // 1594:   STACK_PULL      AR
+    // 1595:   DMEM_LOAD_W
+    // 1596:   
+    // 1597:   JUMP            PUL_LOOP
+    // 1598:   micro_op_end
+    8'h3d: begin
       CV_MICRO_SEQ_OP_O = 2'h0;  // OP_JUMP
-      CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h3e;  // PUL_LOOP
+      CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h40;  // PUL_LOOP
       CV_ADDR_ALU_REG_SEL_O = 4'h8;  // AR
       CV_DATA_WIDTH_SEL_O = 3'h2;  // W_STACK_REG
       CV_MICRO_SEQ_COND_SEL_O = 4'h0;  // FALSE
@@ -2388,24 +2414,24 @@ always @* begin
     end
 
 
-    // 1586: 
-    // 1587: 
-    // 1588: ; //////////////////////////////////////////// PULS PULU
-    // 1589: ; //
-    // 1590: PUL:
-    // 1591:   decode pg1_JTA PUL  $35 ; PULS
-    // 1592:   decode pg1_AR  S    $35 ; PULS
-    // 1593: 
-    // 1594:   decode pg1_JTA PUL  $37 ; PULU
-    // 1595:   decode pg1_AR  U    $37 ; PULU
-    // 1596: 
-    // 1597:   
-    // 1598:   STACK_PULL      ZERO  ; Prime the decode pipeline!
-    // 1599:   
-    // 1600:   IF              STACK_DONE
-    // 1601:   BRANCH          NOP
-    // 1602:   micro_op_end
-    8'h3c: begin
+    // 1599: 
+    // 1600: 
+    // 1601: ; //////////////////////////////////////////// PULS PULU
+    // 1602: ; //
+    // 1603: PUL:
+    // 1604:   decode pg1_JTA PUL  $35 ; PULS
+    // 1605:   decode pg1_AR  S    $35 ; PULS
+    // 1606: 
+    // 1607:   decode pg1_JTA PUL  $37 ; PULU
+    // 1608:   decode pg1_AR  U    $37 ; PULU
+    // 1609: 
+    // 1610:   
+    // 1611:   STACK_PULL      ZERO  ; Prime the decode pipeline!
+    // 1612:   
+    // 1613:   IF              STACK_DONE
+    // 1614:   BRANCH          NOP
+    // 1615:   micro_op_end
+    8'h3e: begin
       CV_MICRO_SEQ_OP_O = 2'h0;  // OP_JUMP
       CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h33;  // NOP
       CV_ADDR_ALU_REG_SEL_O = 4'hf;  // ZERO
@@ -2415,18 +2441,18 @@ always @* begin
     end
 
 
-    // 1603:   
-    // 1604:   SET_DATA_WIDTH  W_STACK_REG
-    // 1605:   
-    // 1606:   STACK_PULL      AR
-    // 1607:   DMEM_LOAD_W
-    // 1608:   
-    // 1609:   IF              STACK_DONE
-    // 1610:   BRANCH          PUL_DONE
-    // 1611:   micro_op_end
-    8'h3d: begin
+    // 1616:   
+    // 1617:   SET_DATA_WIDTH  W_STACK_REG
+    // 1618:   
+    // 1619:   STACK_PULL      AR
+    // 1620:   DMEM_LOAD_W
+    // 1621:   
+    // 1622:   IF              STACK_DONE
+    // 1623:   BRANCH          PUL_DONE
+    // 1624:   micro_op_end
+    8'h3f: begin
       CV_MICRO_SEQ_OP_O = 2'h0;  // OP_JUMP
-      CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h3f;  // PUL_DONE
+      CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h41;  // PUL_DONE
       CV_ADDR_ALU_REG_SEL_O = 4'h8;  // AR
       CV_DATA_WIDTH_SEL_O = 3'h2;  // W_STACK_REG
       CV_MICRO_SEQ_COND_SEL_O = 4'h2;  // STACK_DONE
@@ -2436,24 +2462,24 @@ always @* begin
     end
 
 
-    // 1612: 
-    // 1613: PUL_LOOP:
-    // 1614:   DATA_PASS_B     DMEM_RD
-    // 1615:   DATA_WRITE      STACK_REG
-    // 1616: 
-    // 1617:   CCR_OP_W        OP_XXXXXXXX ; FIXME get rid of this requirement
-    // 1618:   
-    // 1619:   SET_DATA_WIDTH  W_STACK_REG
-    // 1620: 
-    // 1621:   STACK_PULL      AR
-    // 1622:   DMEM_LOAD_W
-    // 1623: 
-    // 1624:   IF_NOT          STACK_DONE
-    // 1625:   BRANCH          PUL_LOOP
-    // 1626:   micro_op_end
-    8'h3e: begin
+    // 1625: 
+    // 1626: PUL_LOOP:
+    // 1627:   DATA_PASS_B     DMEM_RD
+    // 1628:   DATA_WRITE      STACK_REG
+    // 1629: 
+    // 1630:   CCR_OP_W        OP_XXXXXXXX ; FIXME get rid of this requirement
+    // 1631:   
+    // 1632:   SET_DATA_WIDTH  W_STACK_REG
+    // 1633: 
+    // 1634:   STACK_PULL      AR
+    // 1635:   DMEM_LOAD_W
+    // 1636: 
+    // 1637:   IF_NOT          STACK_DONE
+    // 1638:   BRANCH          PUL_LOOP
+    // 1639:   micro_op_end
+    8'h40: begin
       CV_MICRO_SEQ_OP_O = 2'h0;  // OP_JUMP
-      CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h3e;  // PUL_LOOP
+      CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h40;  // PUL_LOOP
       CV_DATA_ALU_A_SEL_O = 4'hf;  // ZERO
       CV_DATA_ALU_B_SEL_O = 3'h5;  // DMEM_RD
       CV_DATA_ALU_WR_SEL_O = 4'h0;  // STACK_REG
@@ -2469,16 +2495,16 @@ always @* begin
     end
 
 
-    // 1627: 
-    // 1628: PUL_DONE:
-    // 1629:   DATA_PASS_B     DMEM_RD
-    // 1630:   DATA_WRITE      STACK_REG
-    // 1631: 
-    // 1632:   CCR_OP_W        OP_XXXXXXXX ; FIXME get rid of this requirement
-    // 1633: 
-    // 1634:   JUMP            GO_NEW_PC ; PC must be written before "JUMP_TABLE_A_NEXT_PC" FIXME?
-    // 1635:   micro_op_end
-    8'h3f: begin
+    // 1640: 
+    // 1641: PUL_DONE:
+    // 1642:   DATA_PASS_B     DMEM_RD
+    // 1643:   DATA_WRITE      STACK_REG
+    // 1644: 
+    // 1645:   CCR_OP_W        OP_XXXXXXXX ; FIXME get rid of this requirement
+    // 1646: 
+    // 1647:   JUMP            GO_NEW_PC ; PC must be written before "JUMP_TABLE_A_NEXT_PC" FIXME?
+    // 1648:   micro_op_end
+    8'h41: begin
       CV_MICRO_SEQ_OP_O = 2'h0;  // OP_JUMP
       CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h33;  // GO_NEW_PC
       CV_DATA_ALU_A_SEL_O = 4'hf;  // ZERO
@@ -2492,23 +2518,23 @@ always @* begin
     end
 
 
-    // 1636: 
-    // 1637: 
-    // 1638: ; //////////////////////////////////////////// PSHS PSHU
-    // 1639: ; //
-    // 1640: PSH:
-    // 1641:   decode pg1_JTA PSH   $34 ; PSHS
-    // 1642:   decode pg1_AR  S     $34 ; PSHS
-    // 1643: 
-    // 1644:   decode pg1_JTA PSH   $36 ; PSHU
-    // 1645:   decode pg1_AR  U     $36 ; PSHU
-    // 1646:   
-    // 1647:   STACK_PUSH      ZERO  ; Prime the decode pipeline!
-    // 1648: 
-    // 1649:   IF              STACK_DONE
-    // 1650:   BRANCH          NOP
-    // 1651:   micro_op_end
-    8'h40: begin
+    // 1649: 
+    // 1650: 
+    // 1651: ; //////////////////////////////////////////// PSHS PSHU
+    // 1652: ; //
+    // 1653: PSH:
+    // 1654:   decode pg1_JTA PSH   $34 ; PSHS
+    // 1655:   decode pg1_AR  S     $34 ; PSHS
+    // 1656: 
+    // 1657:   decode pg1_JTA PSH   $36 ; PSHU
+    // 1658:   decode pg1_AR  U     $36 ; PSHU
+    // 1659:   
+    // 1660:   STACK_PUSH      ZERO  ; Prime the decode pipeline!
+    // 1661: 
+    // 1662:   IF              STACK_DONE
+    // 1663:   BRANCH          NOP
+    // 1664:   micro_op_end
+    8'h42: begin
       CV_MICRO_SEQ_OP_O = 2'h0;  // OP_JUMP
       CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h33;  // NOP
       CV_ADDR_ALU_REG_SEL_O = 4'hf;  // ZERO
@@ -2518,21 +2544,21 @@ always @* begin
     end
 
 
-    // 1652:   
-    // 1653: PSH_LOOP:
-    // 1654:   DATA_PASS_A     STACK_REG
-    // 1655:   
-    // 1656:   SET_DATA_WIDTH  W_STACK_REG
-    // 1657: 
-    // 1658:   STACK_PUSH      AR
-    // 1659:   DMEM_STORE_W
-    // 1660: 
-    // 1661:   IF_NOT          STACK_DONE
-    // 1662:   BRANCH          PSH_LOOP
-    // 1663:   micro_op_end
-    8'h41: begin
+    // 1665:   
+    // 1666: PSH_LOOP:
+    // 1667:   DATA_PASS_A     STACK_REG
+    // 1668:   
+    // 1669:   SET_DATA_WIDTH  W_STACK_REG
+    // 1670: 
+    // 1671:   STACK_PUSH      AR
+    // 1672:   DMEM_STORE_W
+    // 1673: 
+    // 1674:   IF_NOT          STACK_DONE
+    // 1675:   BRANCH          PSH_LOOP
+    // 1676:   micro_op_end
+    8'h43: begin
       CV_MICRO_SEQ_OP_O = 2'h0;  // OP_JUMP
-      CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h41;  // PSH_LOOP
+      CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h43;  // PSH_LOOP
       CV_DATA_ALU_A_SEL_O = 4'h0;  // STACK_REG
       CV_DATA_ALU_B_SEL_O = 3'h7;  // ZERO
       CV_ADDR_ALU_REG_SEL_O = 4'h8;  // AR
@@ -2546,25 +2572,25 @@ always @* begin
     end
 
 
-    // 1664: 
-    // 1665:   JUMP_TABLE_A_NEXT_PC
-    // 1666:   micro_op_end
-    8'h42: begin
+    // 1677: 
+    // 1678:   JUMP_TABLE_A_NEXT_PC
+    // 1679:   micro_op_end
+    8'h44: begin
       CV_MICRO_SEQ_OP_O = 2'h2;  // OP_JUMP_TABLE_A_NEXT_PC
     end
 
 
-    // 1667: 
-    // 1668: 
-    // 1669: ; ////////////////////////////////////////////////////////////////////////////
-    // 1670: 
-    // 1671: 
-    // 1672:   ORG  $FF
-    // 1673: 
-    // 1674: TRAP:
-    // 1675: 
-    // 1676:   JUMP            TRAP
-    // 1677:   micro_op_end
+    // 1680: 
+    // 1681: 
+    // 1682: ; ////////////////////////////////////////////////////////////////////////////
+    // 1683: 
+    // 1684: 
+    // 1685:   ORG  $FF
+    // 1686: 
+    // 1687: TRAP:
+    // 1688: 
+    // 1689:   JUMP            TRAP
+    // 1690:   micro_op_end
     8'hff: begin
       CV_MICRO_SEQ_OP_O = 2'h0;  // OP_JUMP
       CV_MICRO_SEQ_BRANCH_ADDR_O = 8'hff;  // TRAP
@@ -2573,7 +2599,7 @@ always @* begin
     end
 
 
-    // 1678: 
+    // 1691: 
     default: begin
       //
       // Control Logic Defaults

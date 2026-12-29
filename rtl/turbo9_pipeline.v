@@ -147,6 +147,7 @@ wire        dec_exe_ccr_i_nxt;
 wire        dec_exe_ccr_f_nxt;
 wire        dec_exe_nmi_msk_nxt;
 wire        dec_exe_interrupt_req;
+wire        dec_exe_sync_op_req;
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -218,6 +219,7 @@ wire        dec_exe_interrupt_req;
     .DEC_EXE_CCR_F_NXT_I                 (dec_exe_ccr_f_nxt              ),
     .DEC_EXE_NMI_MSK_NXT_I               (dec_exe_nmi_msk_nxt            ),
     .DEC_EXE_INTERRUPT_REQ_O             (dec_exe_interrupt_req          ),
+    .DEC_EXE_SYNC_OP_REQ_O               (dec_exe_sync_op_req            ),
     //
     // Micro-Op
     .DEC_EXE_UOP_DATA_ALU_A_SEL_O        (dec_exe_uop_data_alu_a_sel     ),
@@ -281,6 +283,7 @@ wire        dec_exe_interrupt_req;
     .DEC_EXE_CCR_F_NXT_O                 (dec_exe_ccr_f_nxt              ),
     .DEC_EXE_NMI_MSK_NXT_O               (dec_exe_nmi_msk_nxt            ),
     .DEC_EXE_INTERRUPT_REQ_I             (dec_exe_interrupt_req          ),
+    .DEC_EXE_SYNC_OP_REQ_I               (dec_exe_sync_op_req            ),
 
     // Micro-Op
     .DEC_EXE_UOP_DATA_ALU_A_SEL_I        (dec_exe_uop_data_alu_a_sel     ),

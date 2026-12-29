@@ -69,6 +69,7 @@ module turbo9_ccr // Down on the corner, out in the street.
   input   [4:0] DATA_ALU_FLAGS_I,
   input         DATA_ALU_SAU_DONE_I,
   input         INTERRUPT_REQ_I,
+  input         SYNC_OP_REQ_I,
                                 
   input         RA_S_WR_EN_I,
   input         RA_CCR_WR_EN_I,
@@ -113,6 +114,7 @@ localparam  INDIRECT      = 4'h1;
 localparam  STACK_DONE    = 4'h2;
 localparam  SAU_DONE      = 4'h3;
 localparam  E_SET         = 4'h4;
+localparam  SYNC_OP_REQ   = 4'h5;
 localparam  INTERRUPT_REQ = 4'h7;
 localparam  BRANCH_COND   = 4'h8; // Partial decode, bit 3
 
@@ -434,7 +436,8 @@ always @* begin
       STACK_DONE[2:0]  : micro_seq_cond = STACK_DONE_I;
       SAU_DONE[2:0]    : micro_seq_cond = DATA_ALU_SAU_DONE_I;
       E_SET[2:0]       : micro_seq_cond = e_reg;
-      default          : micro_seq_cond = INTERRUPT_REQ_I; //INTERRUPT_REQ[2:0]
+      SYNC_OP_REQ[2:0] : micro_seq_cond = SYNC_OP_REQ_I;
+      default          : micro_seq_cond = INTERRUPT_REQ_I; //INTERRUPT_REQ[2:0], 6 unused
     endcase
   end
 end

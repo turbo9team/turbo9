@@ -3,9 +3,9 @@
 |                                         microprogram_word[46:45]                                         |
 +==========================================================================================================+
 Use Count:
-         OP_JUMP (0) |######################### 25 (default)
+         OP_JUMP (0) |########################## 26 (default)
   OP_JUMP_TABLE_B (1) |######## 8
-  OP_JUMP_TABLE_A_NEXT_PC (2) |############################# 29
+  OP_JUMP_TABLE_A_NEXT_PC (2) |############################## 30
 
 Decode Use Count:
          OP_JUMP (0) | 0 (default) (equate not used!) 
@@ -68,18 +68,19 @@ Use Count:
          BRANCH (32) | 0 (equate not used!) 
             NOP (33) |## 2
       GO_NEW_PC (33) |####### 7
-            JMP (34) |## 2
-            JSR (35) | 0 (equate not used!) 
-            RTS (36) |# 1
-            RTI (37) | 0 (equate not used!) 
-        RTI_CCR (39) | 0 (equate not used!) 
-     RTI_TEST_E (3A) | 0 (equate not used!) 
-    RTI_PUL_ALL (3B) | 0 (equate not used!) 
-            PUL (3C) | 0 (equate not used!) 
-       PUL_LOOP (3E) |## 2
-       PUL_DONE (3F) |# 1
-            PSH (40) | 0 (equate not used!) 
-       PSH_LOOP (41) |# 1
+           SYNC (34) |# 1
+            JMP (36) |## 2
+            JSR (37) | 0 (equate not used!) 
+            RTS (38) |# 1
+            RTI (39) | 0 (equate not used!) 
+        RTI_CCR (3B) | 0 (equate not used!) 
+     RTI_TEST_E (3C) | 0 (equate not used!) 
+    RTI_PUL_ALL (3D) | 0 (equate not used!) 
+            PUL (3E) | 0 (equate not used!) 
+       PUL_LOOP (40) |## 2
+       PUL_DONE (41) |# 1
+            PSH (42) | 0 (equate not used!) 
+       PSH_LOOP (43) |# 1
            TRAP (FF) |# 1
 
 Decode Use Count:
@@ -133,18 +134,19 @@ Decode Use Count:
          BRANCH (32) |################################### 35 (clipped)
             NOP (33) |# 1
       GO_NEW_PC (33) |# 1
-            JMP (34) |#################################### 36 (clipped)
-            JSR (35) |##### 5
-            RTS (36) |# 1
-            RTI (37) |# 1
-        RTI_CCR (39) | 0 (equate not used!) 
-     RTI_TEST_E (3A) | 0 (equate not used!) 
-    RTI_PUL_ALL (3B) | 0 (equate not used!) 
-            PUL (3C) |## 2
-       PUL_LOOP (3E) | 0 (equate not used!) 
-       PUL_DONE (3F) | 0 (equate not used!) 
-            PSH (40) |## 2
-       PSH_LOOP (41) | 0 (equate not used!) 
+           SYNC (34) |# 1
+            JMP (36) |#################################### 36 (clipped)
+            JSR (37) |##### 5
+            RTS (38) |# 1
+            RTI (39) |# 1
+        RTI_CCR (3B) | 0 (equate not used!) 
+     RTI_TEST_E (3C) | 0 (equate not used!) 
+    RTI_PUL_ALL (3D) | 0 (equate not used!) 
+            PUL (3E) |## 2
+       PUL_LOOP (40) | 0 (equate not used!) 
+       PUL_DONE (41) | 0 (equate not used!) 
+            PSH (42) |## 2
+       PSH_LOOP (43) | 0 (equate not used!) 
            TRAP (FF) | 0 (equate not used!) 
 
 
@@ -347,6 +349,7 @@ Use Count:
       STACK_DONE (2) |####### 7
         SAU_DONE (3) |### 3
            E_SET (4) |# 1
+     SYNC_OP_REQ (5) |# 1
    INTERRUPT_REQ (7) |# 1
      BRANCH_COND (8) |# 1
 
@@ -356,6 +359,7 @@ Decode Use Count:
       STACK_DONE (2) | 0 (equate not used!) 
         SAU_DONE (3) | 0 (equate not used!) 
            E_SET (4) | 0 (equate not used!) 
+     SYNC_OP_REQ (5) | 0 (equate not used!) 
    INTERRUPT_REQ (7) | 0 (equate not used!) 
      BRANCH_COND (8) | 0 (equate not used!) 
 
@@ -366,7 +370,7 @@ Decode Use Count:
 +==========================================================================================================+
 Use Count:
            FALSE (0) |###### 6 (default)
-            TRUE (1) |########################### 27
+            TRUE (1) |############################ 28
 
 Decode Use Count:
            FALSE (0) | 0 (default) (equate not used!) 

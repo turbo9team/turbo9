@@ -68,6 +68,7 @@ module turbo9_urtl_microcode
   output reg [3:0] CV_CCR_OP_O,
   output reg [1:0] CV_DATA_ALU_COND_SEL_O,
   output reg [4:0] CV_MICRO_SEQ_COND_SEL_O,
+  output reg [0:0] CV_MICRO_SEQ_COND_INV_O,
   output reg [1:0] CV_DMEM_OP_O,
   output reg [1:0] CV_STACK_OP_O 
 );
@@ -92,6 +93,7 @@ always @* begin
   CV_CCR_OP_O = 4'h0;  // OP_OOOOOOOO
   CV_DATA_ALU_COND_SEL_O = 2'h0;  // ZERO_BIT
   CV_MICRO_SEQ_COND_SEL_O = 5'h0;  // FALSE
+  CV_MICRO_SEQ_COND_INV_O = 1'h0;  // FALSE
   CV_DMEM_OP_O = 2'h0;  // DMEM_OP_IDLE
   CV_STACK_OP_O = 2'h0;  // STACK_OP_IDLE
   //
@@ -2500,6 +2502,7 @@ always @* begin
       CV_CCR_OP_O = 4'h0;  // OP_OOOOOOOO
       CV_DATA_ALU_COND_SEL_O = 2'h0;  // ZERO_BIT
       CV_MICRO_SEQ_COND_SEL_O = 5'h0;  // FALSE
+      CV_MICRO_SEQ_COND_INV_O = 1'h0;  // FALSE
       CV_DMEM_OP_O = 2'h0;  // DMEM_OP_IDLE
       CV_STACK_OP_O = 2'h0;  // STACK_OP_IDLE
     end

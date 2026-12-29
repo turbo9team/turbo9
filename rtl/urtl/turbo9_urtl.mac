@@ -61,6 +61,7 @@ microprogram_word_begin
   INIT  cv_CCR_OP                 ; 4 bits
   INIT  cv_DATA_ALU_COND_SEL      ; 2 bits
   INIT  cv_MICRO_SEQ_COND_SEL     ; 4 bits
+  INIT  cv_MICRO_SEQ_COND_INV     ; 1 bit
   INIT  cv_DMEM_OP                ; 2 bits
   INIT  cv_STACK_OP               ; 2 bits
 microprogram_word_end
@@ -217,6 +218,14 @@ ctrl_vec_begin cv_MICRO_SEQ_COND_SEL 5
   E_CLEAR           EQU $7
   NO_INTERRUPT      EQU $8
   BRANCH_COND       EQU $10 ; One hot encoded!
+ctrl_vec_end
+; /////////////////////////////////////////
+
+
+; ///////////////////////////////////////// cv_MICRO_SEQ_COND_INV definition
+ctrl_vec_begin cv_MICRO_SEQ_COND_INV 1
+  FALSE             EQU $0 ; (default)
+  TRUE              EQU $1
 ctrl_vec_end
 ; /////////////////////////////////////////
 

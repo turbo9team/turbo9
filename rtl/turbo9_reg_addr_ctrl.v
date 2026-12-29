@@ -70,6 +70,7 @@ module turbo9_reg_addr_ctrl
   input        [3:0] INSTR_IDX_ADDR_ALU_OFFSET_SEL_I,
   input              INSTR_IDX_ADDR_ALU_EA_OP_I,
   input              INSTR_IDX_ADDR_ALU_Y_OP_I,
+  input        [3:0] INSTR_BRANCH_SEL_I,
 
   // Control Vector Register Selects
   input        [2:0] CV_DATA_WIDTH_SEL_I,
@@ -96,6 +97,7 @@ module turbo9_reg_addr_ctrl
   // Other
   output  reg  [1:0] DMEM_OP,
   output             IDX_INDIRECT_EN_O,
+  output       [3:0] BRANCH_SEL_O,
   output             STACK_DONE_O
 );
 
@@ -633,6 +635,7 @@ F6   1111 0110
 //
 
 assign IDX_INDIRECT_EN_O = idx_ind_en;
+assign BRANCH_SEL_O      = INSTR_BRANCH_SEL_I;
 assign STACK_DONE_O      = stack_done;
 
 //

@@ -81,6 +81,7 @@ module turbo9_execute_stage
   input    [3:0] DEC_EXE_UOP_CCR_OP_I,
   input    [1:0] DEC_EXE_UOP_DATA_ALU_COND_SEL_I,
   input    [4:0] DEC_EXE_UOP_MICRO_SEQ_COND_SEL_I,
+  input          DEC_EXE_UOP_MICRO_SEQ_COND_INV_I,
   input    [1:0] DEC_EXE_UOP_DMEM_OP_I,
   input   [15:0] DEC_EXE_UOP_DATA_I,
   input          DEC_EXE_UOP_DIRECT_EN_I,
@@ -243,6 +244,7 @@ wire  [15:0] dmem_rd_data_reg;
     // Inputs                                         
     .CCR_OP_I                 (DEC_EXE_UOP_CCR_OP_I             ),
     .MICRO_SEQ_COND_SEL_I     (DEC_EXE_UOP_MICRO_SEQ_COND_SEL_I ),
+    .MICRO_SEQ_COND_INV_I     (DEC_EXE_UOP_MICRO_SEQ_COND_INV_I ),
     .BRANCH_SEL_I             (DEC_EXE_UOP_BRANCH_SEL_I         ),
     .STACK_DONE_I             (DEC_EXE_UOP_STACK_DONE_I         ),
     .IDX_INDIRECT_EN_I        (DEC_EXE_UOP_IDX_INDIRECT_EN_I    ),

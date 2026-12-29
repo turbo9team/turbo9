@@ -123,6 +123,7 @@ wire  [2:0] dec_exe_uop_data_alu_op;
 wire  [3:0] dec_exe_uop_ccr_op;
 wire  [1:0] dec_exe_uop_data_alu_cond_sel;
 wire  [4:0] dec_exe_uop_micro_seq_cond_sel;
+wire        dec_exe_uop_micro_seq_cond_inv;
 wire  [1:0] dec_exe_uop_dmem_op;
 wire        dec_exe_uop_data_width;
 wire        dec_exe_uop_data_alu_sau_en;
@@ -231,6 +232,7 @@ wire        dec_exe_interrupt_req;
     .DEC_EXE_UOP_CCR_OP_O                (dec_exe_uop_ccr_op             ),
     .DEC_EXE_UOP_DATA_ALU_COND_SEL_O     (dec_exe_uop_data_alu_cond_sel  ),
     .DEC_EXE_UOP_MICRO_SEQ_COND_SEL_O    (dec_exe_uop_micro_seq_cond_sel ),
+    .DEC_EXE_UOP_MICRO_SEQ_COND_INV_O    (dec_exe_uop_micro_seq_cond_inv ),
     .DEC_EXE_UOP_DMEM_OP_O               (dec_exe_uop_dmem_op            ),
     .DEC_EXE_UOP_DATA_WIDTH_O            (dec_exe_uop_data_width         ),
     .DEC_EXE_UOP_DATA_ALU_SAU_EN_O       (dec_exe_uop_data_alu_sau_en    ),
@@ -293,6 +295,7 @@ wire        dec_exe_interrupt_req;
     .DEC_EXE_UOP_CCR_OP_I                (dec_exe_uop_ccr_op             ),
     .DEC_EXE_UOP_DATA_ALU_COND_SEL_I     (dec_exe_uop_data_alu_cond_sel  ),
     .DEC_EXE_UOP_MICRO_SEQ_COND_SEL_I    (dec_exe_uop_micro_seq_cond_sel ),
+    .DEC_EXE_UOP_MICRO_SEQ_COND_INV_I    (dec_exe_uop_micro_seq_cond_inv ),
     .DEC_EXE_UOP_DMEM_OP_I               (dec_exe_uop_dmem_op            ),
     .DEC_EXE_UOP_DATA_I                  (dec_exe_uop_data               ),
     .DEC_EXE_UOP_DIRECT_EN_I             (dec_exe_uop_direct_en          ),

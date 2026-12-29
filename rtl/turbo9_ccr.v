@@ -59,6 +59,7 @@ module turbo9_ccr // Down on the corner, out in the street.
   // Inputs
   input   [3:0] CCR_OP_I,
   input   [4:0] MICRO_SEQ_COND_SEL_I,
+  input         MICRO_SEQ_COND_INV_I,
   input   [3:0] BRANCH_SEL_I,
   input         STACK_DONE_I,
   input         IDX_INDIRECT_EN_I,

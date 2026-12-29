@@ -103,6 +103,7 @@ module turbo9_uop_generator
   output  [3:0] UOP_CCR_OP_O,
   output  [1:0] UOP_DATA_ALU_COND_SEL_O,
   output  [4:0] UOP_MICRO_SEQ_COND_SEL_O,
+  output        UOP_MICRO_SEQ_COND_INV_O,
   output  [1:0] UOP_DMEM_OP_O,
   output        UOP_DATA_WIDTH_O,
   output        UOP_DATA_ALU_SAU_EN_O,
@@ -216,6 +217,10 @@ wire  [4:0] cv_micro_seq_cond_sel;
 reg   [4:0] uop_micro_seq_cond_sel_reg;
 localparam  uop_micro_seq_cond_sel_rst = 5'h01; // INFO: cond = true initialize pipeline reg after reset
 
+wire        cv_micro_seq_cond_inv;
+reg         uop_micro_seq_cond_inv_reg;
+localparam  uop_micro_seq_cond_inv_rst = 1'b0;  // INFO: not inverted, keeps the reset JUMP unconditional
+
 wire  [1:0] cv_dmem_op;
 wire  [1:0] dmem_op;
 reg   [1:0] uop_dmem_op_reg;
@@ -243,6 +248,7 @@ wire        stack_done;
 reg         uop_stack_done_reg;
 localparam  uop_stack_done_rst = 1'b0; // INFO: reset to 1'b0 so we don't push anything on RESET
 
+wire  [3:0] branch_sel;
 reg   [3:0] uop_branch_sel_reg;
 localparam  uop_branch_sel_rst = 1'b0;
 
@@ -355,6 +361,7 @@ localparam   uop_interrupt_flags_rst = 2'h0; // INFO: set the following on RESET
     .CV_CCR_OP_O                (cv_ccr_op                ),
     .CV_DATA_ALU_COND_SEL_O     (cv_data_alu_cond_sel     ),
     .CV_MICRO_SEQ_COND_SEL_O    (cv_micro_seq_cond_sel    ),
+    .CV_MICRO_SEQ_COND_INV_O    (cv_micro_seq_cond_inv    ),
     .CV_DMEM_OP_O               (cv_dmem_op               ),
     .CV_STACK_OP_O              (cv_stack_op              )
   );
@@ -381,6 +388,7 @@ localparam   uop_interrupt_flags_rst = 2'h0; // INFO: set the following on RESET
     .INSTR_IDX_ADDR_ALU_OFFSET_SEL_I (INSTR_IDX_ADDR_ALU_OFFSET_SEL_I),
     .INSTR_IDX_ADDR_ALU_EA_OP_I      (INSTR_IDX_ADDR_ALU_EA_OP_I     ),
     .INSTR_IDX_ADDR_ALU_Y_OP_I       (INSTR_IDX_ADDR_ALU_Y_OP_I      ),
+    .INSTR_BRANCH_SEL_I              (INSTR_BRANCH_SEL_I             ),
     //
     // Control Vector Register Selects
     .CV_DATA_WIDTH_SEL_I             (cv_data_width_sel              ),
@@ -407,6 +415,7 @@ localparam   uop_interrupt_flags_rst = 2'h0; // INFO: set the following on RESET
     // Other
     .DMEM_OP                         (dmem_op                        ),
     .IDX_INDIRECT_EN_O               (idx_indirect_en                ),
+    .BRANCH_SEL_O                    (branch_sel                     ),
     .STACK_DONE_O                    (stack_done                     )
   );
 /////////////////////////////////////////////////////////////////////////////
@@ -435,6 +444,7 @@ always @(posedge CLK_I, posedge RST_I) begin
     // uop_ccr_op_reg                <= uop_ccr_op_rst;              // INFO: RESET_NO
     // uop_data_alu_cond_sel_reg     <= uop_data_alu_cond_sel_rst;   // INFO: RESET_NO
     uop_micro_seq_cond_sel_reg    <= uop_micro_seq_cond_sel_rst;     // INFO: RESET_YES Unconditional jump
+    uop_micro_seq_cond_inv_reg    <= uop_micro_seq_cond_inv_rst;     // INFO: RESET_YES Unconditional jump
     uop_dmem_op_reg               <= uop_dmem_op_rst;                // INFO: RESET_YES Needed for stall logic on startup
     // uop_data_width_reg            <= uop_data_width_rst;          // INFO: RESET_NO
     // uop_data_alu_sau_en_reg       <= uop_data_alu_sau_en_rst;     // INFO: RESET_NO
@@ -462,6 +472,7 @@ always @(posedge CLK_I, posedge RST_I) begin
     uop_ccr_op_reg                <= uop_ccr_op_rst;
     uop_data_alu_cond_sel_reg     <= uop_data_alu_cond_sel_rst;
     uop_micro_seq_cond_sel_reg    <= uop_micro_seq_cond_sel_rst;
+    uop_micro_seq_cond_inv_reg    <= uop_micro_seq_cond_inv_rst;
     uop_dmem_op_reg               <= uop_dmem_op_rst;
     uop_data_width_reg            <= uop_data_width_rst;
     uop_data_alu_sau_en_reg       <= uop_data_alu_sau_en_rst;
@@ -493,6 +504,7 @@ always @(posedge CLK_I, posedge RST_I) begin
       uop_ccr_op_reg                <= cv_ccr_op;
       uop_data_alu_cond_sel_reg     <= cv_data_alu_cond_sel;
       uop_micro_seq_cond_sel_reg    <= cv_micro_seq_cond_sel;
+      uop_micro_seq_cond_inv_reg    <= cv_micro_seq_cond_inv;
       uop_dmem_op_reg               <= dmem_op;
       uop_data_width_reg            <= data_width;
       uop_data_alu_sau_en_reg       <= cv_data_alu_sau_en;
@@ -506,7 +518,7 @@ always @(posedge CLK_I, posedge RST_I) begin
         uop_direct_en_reg       <= instr_direct_en;
         uop_jump_table_b_reg    <= instr_jump_table_b;
         uop_data_alu_sau_op_reg <= INSTR_DATA_ALU_SAU_OP_I;
-        uop_branch_sel_reg      <= INSTR_BRANCH_SEL_I;
+        uop_branch_sel_reg      <= branch_sel;
         uop_idx_indirect_en_reg <= idx_indirect_en;
         //
       end
@@ -543,6 +555,7 @@ assign  UOP_DATA_ALU_OP_O           = uop_data_alu_op_reg;
 assign  UOP_CCR_OP_O                = uop_ccr_op_reg;               
 assign  UOP_DATA_ALU_COND_SEL_O     = uop_data_alu_cond_sel_reg;    
 assign  UOP_MICRO_SEQ_COND_SEL_O    = uop_micro_seq_cond_sel_reg;   
+assign  UOP_MICRO_SEQ_COND_INV_O    = uop_micro_seq_cond_inv_reg;
 assign  UOP_DMEM_OP_O               = uop_dmem_op_reg;              
 assign  UOP_DATA_WIDTH_O            = uop_data_width_reg;
 assign  UOP_DATA_ALU_SAU_EN_O       = uop_data_alu_sau_en_reg;

@@ -1,6 +1,6 @@
 +==========================================================================================================+
 |                                        cv_MICRO_SEQ_OP ( 2 bits)                                         |
-|                                         microprogram_word[47:46]                                         |
+|                                         microprogram_word[46:45]                                         |
 +==========================================================================================================+
 Use Count:
          OP_JUMP (0) |######################## 24 (default)
@@ -15,7 +15,7 @@ Decode Use Count:
 
 +==========================================================================================================+
 |                                    cv_MICRO_SEQ_BRANCH_ADDR ( 8 bits)                                    |
-|                                         microprogram_word[45:38]                                         |
+|                                         microprogram_word[44:37]                                         |
 +==========================================================================================================+
 Use Count:
       INTERRUPT (00) | 0 (default) (equate not used!) 
@@ -144,7 +144,7 @@ Decode Use Count:
 
 +==========================================================================================================+
 |                                       cv_DATA_ALU_A_SEL ( 4 bits)                                        |
-|                                         microprogram_word[37:34]                                         |
+|                                         microprogram_word[36:33]                                         |
 +==========================================================================================================+
 Use Count:
             ZERO (F) |############### 15 (default)
@@ -167,7 +167,7 @@ Decode Use Count:
 
 +==========================================================================================================+
 |                                       cv_DATA_ALU_B_SEL ( 3 bits)                                        |
-|                                         microprogram_word[33:31]                                         |
+|                                         microprogram_word[32:30]                                         |
 +==========================================================================================================+
 Use Count:
             ZERO (7) |################# 17 (default)
@@ -186,7 +186,7 @@ Decode Use Count:
 
 +==========================================================================================================+
 |                                       cv_DATA_ALU_WR_SEL ( 4 bits)                                       |
-|                                         microprogram_word[30:27]                                         |
+|                                         microprogram_word[29:26]                                         |
 +==========================================================================================================+
 Use Count:
             ZERO (F) | 0 (default) (equate not used!) 
@@ -209,7 +209,7 @@ Decode Use Count:
 
 +==========================================================================================================+
 |                                      cv_ADDR_ALU_REG_SEL ( 4 bits)                                       |
-|                                         microprogram_word[26:23]                                         |
+|                                         microprogram_word[25:22]                                         |
 +==========================================================================================================+
 Use Count:
             ZERO (F) |#### 4 (default)
@@ -232,7 +232,7 @@ Decode Use Count:
 
 +==========================================================================================================+
 |                                         cv_DATA_ALU_OP ( 3 bits)                                         |
-|                                         microprogram_word[22:20]                                         |
+|                                         microprogram_word[21:19]                                         |
 +==========================================================================================================+
 Use Count:
         A_PLUS_B (0) |########################### 27 (default)
@@ -257,7 +257,7 @@ Decode Use Count:
 
 +==========================================================================================================+
 |                                       cv_DATA_WIDTH_SEL ( 3 bits)                                        |
-|                                         microprogram_word[19:17]                                         |
+|                                         microprogram_word[18:16]                                         |
 +==========================================================================================================+
 Use Count:
             W_R1 (0) |############################### 31 (default) (clipped)
@@ -276,7 +276,7 @@ Decode Use Count:
 
 +==========================================================================================================+
 |                                       cv_DATA_ALU_SAU_EN ( 1 bits)                                       |
-|                                         microprogram_word[16:16]                                         |
+|                                         microprogram_word[15:15]                                         |
 +==========================================================================================================+
 Use Count:
            FALSE (0) | 0 (default) (equate not used!) 
@@ -289,7 +289,7 @@ Decode Use Count:
 
 +==========================================================================================================+
 |                                           cv_CCR_OP ( 4 bits)                                            |
-|                                         microprogram_word[15:12]                                         |
+|                                         microprogram_word[14:11]                                         |
 +==========================================================================================================+
 Use Count:
      OP_oooooooo (0) | 0 (default) (equate not used!) 
@@ -316,7 +316,7 @@ Decode Use Count:
 
 +==========================================================================================================+
 |                                      cv_DATA_ALU_COND_SEL ( 2 bits)                                      |
-|                                         microprogram_word[11:10]                                         |
+|                                         microprogram_word[10: 9]                                         |
 +==========================================================================================================+
 Use Count:
         ZERO_BIT (0) |#################################### 36 (default) (clipped)
@@ -332,32 +332,26 @@ Decode Use Count:
 
 
 +==========================================================================================================+
-|                                     cv_MICRO_SEQ_COND_SEL ( 5 bits)                                      |
-|                                         microprogram_word[ 9: 5]                                         |
+|                                     cv_MICRO_SEQ_COND_SEL ( 4 bits)                                      |
+|                                         microprogram_word[ 8: 5]                                         |
 +==========================================================================================================+
 Use Count:
-          FALSE (00) | 0 (default) (equate not used!) 
-           TRUE (01) |################ 16
-   NOT_INDIRECT (02) |## 2
-     STACK_DONE (03) |#### 4
-     STACK_NEXT (04) |### 3
-       SAU_DONE (05) |# 1
-   SAU_NOT_DONE (06) |## 2
-        E_CLEAR (07) |# 1
-   NO_INTERRUPT (08) | 0 (equate not used!) 
-    BRANCH_COND (10) |# 1
+           FALSE (0) |################ 16 (default)
+        INDIRECT (1) |## 2
+      STACK_DONE (2) |####### 7
+        SAU_DONE (3) |### 3
+           E_SET (4) |# 1
+   INTERRUPT_REQ (5) | 0 (equate not used!) 
+     BRANCH_COND (8) |# 1
 
 Decode Use Count:
-          FALSE (00) | 0 (default) (equate not used!) 
-           TRUE (01) | 0 (equate not used!) 
-   NOT_INDIRECT (02) | 0 (equate not used!) 
-     STACK_DONE (03) | 0 (equate not used!) 
-     STACK_NEXT (04) | 0 (equate not used!) 
-       SAU_DONE (05) | 0 (equate not used!) 
-   SAU_NOT_DONE (06) | 0 (equate not used!) 
-        E_CLEAR (07) | 0 (equate not used!) 
-   NO_INTERRUPT (08) | 0 (equate not used!) 
-    BRANCH_COND (10) | 0 (equate not used!) 
+           FALSE (0) | 0 (default) (equate not used!) 
+        INDIRECT (1) | 0 (equate not used!) 
+      STACK_DONE (2) | 0 (equate not used!) 
+        SAU_DONE (3) | 0 (equate not used!) 
+           E_SET (4) | 0 (equate not used!) 
+   INTERRUPT_REQ (5) | 0 (equate not used!) 
+     BRANCH_COND (8) | 0 (equate not used!) 
 
 
 +==========================================================================================================+
@@ -365,8 +359,8 @@ Decode Use Count:
 |                                         microprogram_word[ 4: 4]                                         |
 +==========================================================================================================+
 Use Count:
-           FALSE (0) | 0 (default) (equate not used!) 
-            TRUE (1) | 0 (equate not used!) 
+           FALSE (0) |###### 6 (default)
+            TRUE (1) |######################## 24
 
 Decode Use Count:
            FALSE (0) | 0 (default) (equate not used!) 

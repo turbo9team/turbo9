@@ -120,7 +120,7 @@ INTERRUPT_LOOP:
   STACK_PUSH      AR
   DMEM_STORE_W
 
-  IF              STACK_NEXT
+  IF_NOT          STACK_DONE
   BRANCH          INTERRUPT_LOOP
   micro_op_end
 
@@ -285,7 +285,7 @@ LD_INDEXED:
   ADDR_INX_OR_LOAD_IND ; JTA word only (postbyte read live)
   DMEM_LOAD_W ; LOAD_IND can override
 
-  IF              NOT_INDIRECT
+  IF_NOT          INDIRECT
   BRANCH_TABLE_B
   micro_op_end
 
@@ -332,7 +332,7 @@ ST_INDEXED:
 
   ADDR_INX_OR_LOAD_IND ; JTA word only (postbyte read live)
 
-  IF              NOT_INDIRECT
+  IF_NOT          INDIRECT
   BRANCH_TABLE_B
   micro_op_end
 
@@ -458,7 +458,7 @@ SAU16:
 
   DATA_SAU_EN
 
-  IF              SAU_NOT_DONE
+  IF_NOT          SAU_DONE
   BRANCH          SAU16
   micro_op_end
 
@@ -481,7 +481,7 @@ SAU8:
 
   DATA_SAU_EN
 
-  IF              SAU_NOT_DONE
+  IF_NOT          SAU_DONE
   BRANCH          SAU8
   micro_op_end
 
@@ -1434,7 +1434,7 @@ BRANCH:
 
   SET_DATA_WIDTH  W_R1
 
-  IF              BRANCH_COND
+  IF              BRANCH_COND ; only valid in a JTA word
   BRANCH_TABLE_B
   micro_op_end
 
@@ -1540,7 +1540,7 @@ RTI_CCR:
   micro_op_end
 
 RTI_TEST_E:
-  IF              E_CLEAR
+  IF_NOT          E_SET
   BRANCH          RTS
   micro_op_end
 
@@ -1590,7 +1590,7 @@ PUL_LOOP:
   STACK_PULL      AR
   DMEM_LOAD_W
 
-  IF              STACK_NEXT
+  IF_NOT          STACK_DONE
   BRANCH          PUL_LOOP
   micro_op_end
 
@@ -1627,7 +1627,7 @@ PSH_LOOP:
   STACK_PUSH      AR
   DMEM_STORE_W
 
-  IF              STACK_NEXT
+  IF_NOT          STACK_DONE
   BRANCH          PSH_LOOP
   micro_op_end
 

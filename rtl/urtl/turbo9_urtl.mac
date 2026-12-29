@@ -49,7 +49,7 @@
 ; ////////////////////////////////////////////////////////////////////////////
 
 microprogram_word_begin
-  INIT  cv_MICRO_SEQ_OP           ; 3 bits
+  INIT  cv_MICRO_SEQ_OP           ; 2 bits
   INIT  cv_MICRO_SEQ_BRANCH_ADDR  ; 8 bits
   INIT  cv_DATA_ALU_A_SEL         ; 4 bits
   INIT  cv_DATA_ALU_B_SEL         ; 3 bits
@@ -207,17 +207,14 @@ ctrl_vec_end
 
 
 ; ///////////////////////////////////////// cv_MICRO_SEQ_COND_SEL definition
-ctrl_vec_begin cv_MICRO_SEQ_COND_SEL 5
-  FALSE             EQU $0 ; (default)
-  TRUE              EQU $1
-  NOT_INDIRECT      EQU $2
-  STACK_DONE        EQU $3
-  STACK_NEXT        EQU $4
-  SAU_DONE          EQU $5
-  SAU_NOT_DONE      EQU $6
-  E_CLEAR           EQU $7
-  NO_INTERRUPT      EQU $8
-  BRANCH_COND       EQU $10 ; One hot encoded!
+ctrl_vec_begin cv_MICRO_SEQ_COND_SEL 4
+  FALSE             EQU $0 ; 4'h0 (default)
+  INDIRECT          EQU $1 ; 4'h1
+  STACK_DONE        EQU $2 ; 4'h2
+  SAU_DONE          EQU $3 ; 4'h3
+  E_SET             EQU $4 ; 4'h4
+  INTERRUPT_REQ     EQU $5 ; 4'h5
+  BRANCH_COND       EQU $8 ; 4'h8 partial decode of bit 3, opcode bit 0 sets INV
 ctrl_vec_end
 ; /////////////////////////////////////////
 
@@ -337,27 +334,35 @@ ctrl_vec_end
 ; ////////////////////////////////////////////////////////////////////////////
 
 ; ///////////////////////////////////////// Next Address Marcos
-; Unconditional: JUMP <label> / JUMP_TABLE_B (cond TRUE).
-; Conditional:   IF <cond> then BRANCH <label> / BRANCH_TABLE_B. Without
-; the IF the cond stays FALSE (the default) and the BRANCH never takes.
+; Unconditional: JUMP <label> / JUMP_TABLE_B (cond FALSE, inverted).
+; Conditional:   IF or IF_NOT <cond>, then BRANCH <label> / BRANCH_TABLE_B.
+; Without an IF the cond stays FALSE (the default), the BRANCH never takes.
 macro_begin JUMP
-  cv_MICRO_SEQ_OP           set OP_JUMP
-  cv_MICRO_SEQ_COND_SEL     set TRUE
   cv_MICRO_SEQ_BRANCH_ADDR  arg 0
+  cv_MICRO_SEQ_OP           set OP_JUMP
+  cv_MICRO_SEQ_COND_SEL     set FALSE
+  cv_MICRO_SEQ_COND_INV     set TRUE
 macro_end
 
 macro_begin JUMP_TABLE_B
   cv_MICRO_SEQ_OP           set OP_JUMP_TABLE_B
-  cv_MICRO_SEQ_COND_SEL     set TRUE
+  cv_MICRO_SEQ_COND_SEL     set FALSE
+  cv_MICRO_SEQ_COND_INV     set TRUE
 macro_end
 
 macro_begin IF
   cv_MICRO_SEQ_COND_SEL     arg 0
+  cv_MICRO_SEQ_COND_INV     set FALSE
+macro_end
+
+macro_begin IF_NOT
+  cv_MICRO_SEQ_COND_SEL     arg 0
+  cv_MICRO_SEQ_COND_INV     set TRUE
 macro_end
 
 macro_begin BRANCH
-  cv_MICRO_SEQ_OP           set OP_JUMP
   cv_MICRO_SEQ_BRANCH_ADDR  arg 0
+  cv_MICRO_SEQ_OP           set OP_JUMP
 macro_end
 
 macro_begin BRANCH_TABLE_B
@@ -365,7 +370,7 @@ macro_begin BRANCH_TABLE_B
 macro_end
 
 macro_begin JUMP_TABLE_A_NEXT_PC
-  cv_MICRO_SEQ_OP    set OP_JUMP_TABLE_A_NEXT_PC
+  cv_MICRO_SEQ_OP           set OP_JUMP_TABLE_A_NEXT_PC
 macro_end
 ; /////////////////////////////////////////
 

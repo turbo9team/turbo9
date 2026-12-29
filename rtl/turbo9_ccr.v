@@ -58,9 +58,9 @@ module turbo9_ccr // Down on the corner, out in the street.
 
   // Inputs
   input   [3:0] CCR_OP_I,
-  input   [4:0] MICRO_SEQ_COND_SEL_I,
+  input   [3:0] MICRO_SEQ_COND_SEL_I,
   input         MICRO_SEQ_COND_INV_I,
-  input   [3:0] BRANCH_SEL_I,
+  input   [2:0] BRANCH_SEL_I,
   input         STACK_DONE_I,
   input         IDX_INDIRECT_EN_I,
   input         DATA_WIDTH_I,
@@ -80,7 +80,7 @@ module turbo9_ccr // Down on the corner, out in the street.
   output        CCR_F_NXT_O,
   output        CCR_I_NXT_O,
   output        NMI_MSK_NXT_O,
-  output reg    MICRO_SEQ_COND_O
+  output        MICRO_SEQ_COND_O
                                   
 );
 
@@ -108,37 +108,26 @@ localparam  IF_1ooooooo = 2'h3;
 
 //////////////////////////////////////// MICRO_SEQ_COND_SEL_I defines
 //
-localparam  FALSE         = 5'b00000;
-localparam  TRUE          = 5'b00001;
-localparam  NOT_INDIRECT  = 5'b00010;
-localparam  STACK_DONE    = 5'b00011;
-localparam  STACK_NEXT    = 5'b00100;
-localparam  SAU_DONE      = 5'b00101;
-localparam  SAU_NOT_DONE  = 5'b00110;
-localparam  E_CLEAR       = 5'b00111;
-localparam  NO_INTERRUPT  = 5'b01000;
-localparam  BRANCH_COND   = 5'b10000; // One hot decoded
+localparam  FALSE         = 4'h0;
+localparam  INDIRECT      = 4'h1;
+localparam  STACK_DONE    = 4'h2;
+localparam  SAU_DONE      = 4'h3;
+localparam  E_SET         = 4'h4;
+localparam  INTERRUPT_REQ = 4'h5;
+localparam  BRANCH_COND   = 4'h8; // Partial decode, bit 3
 
 //////////////////////////////////////// BRANCH_SEL_I defines
 //
-localparam  BRA = 4'h0;
-localparam  BRN = 4'h1;
-localparam  BHI = 4'h2; 
-localparam  BLS = 4'h3; 
-localparam  BCC = 4'h4;  // BHS
-localparam  BCS = 4'h5;  // BLO
-localparam  BNE = 4'h6; 
-localparam  BEQ = 4'h7; 
-localparam  BVC = 4'h8; 
-localparam  BVS = 4'h9; 
-localparam  BPL = 4'hA; 
-localparam  BMI = 4'hB; 
-localparam  BGE = 4'hC; 
-localparam  BLT = 4'hD; 
-localparam  BGT = 4'hE; 
-localparam  BLE = 4'hF; 
+localparam  BRA_NOT_BRN = 3'h0;
+localparam  BHI_NOT_BLS = 3'h1; 
+localparam  BCC_NOT_BCS = 3'h2;  // BHS_NOT_BLO
+localparam  BNE_NOT_BEQ = 3'h3; 
+localparam  BVC_NOT_BVS = 3'h4; 
+localparam  BPL_NOT_BMI = 3'h5; 
+localparam  BGE_NOT_BLT = 3'h6; 
+localparam  BGT_NOT_BLE = 3'h7; 
 
-reg branch_sig;
+reg micro_seq_cond;
 //
 ////////////////////////////////////////
 
@@ -394,77 +383,68 @@ end
 
 //////////////////////////////////////// Microsquencer Condition Select Logic
 //
-wire bra_sig = ~(1'b0);
-wire brn_sig =  (1'b0);
+//wire bra_sig = ~(1'b0);
+//wire brn_sig =  (1'b0);
+wire bra_not_brn_sig = ~(1'b0);
 //
-wire bhi_sig = ~(c_reg | z_reg);
-wire bls_sig =  (c_reg | z_reg);
+//wire bhi_sig = ~(c_reg | z_reg);
+//wire bls_sig =  (c_reg | z_reg);
+wire bhi_not_bls_sig = ~(c_reg | z_reg);
 //
-wire bcc_sig = ~(c_reg); // bhs_sig
-wire bcs_sig =  (c_reg); // blo_sig
+//wire bcc_sig = ~(c_reg); // bhs_sig
+//wire bcs_sig =  (c_reg); // blo_sig
+wire bcc_not_bcs_sig = ~(c_reg); // bhs_not_blo_sig
 //
-wire bne_sig = ~(z_reg);
-wire beq_sig =  (z_reg);
+//wire bne_sig = ~(z_reg);
+//wire beq_sig =  (z_reg);
+wire bne_not_beq_sig = ~(z_reg);
 //
-wire bvc_sig = ~(v_reg);
-wire bvs_sig =  (v_reg);
+//wire bvc_sig = ~(v_reg);
+//wire bvs_sig =  (v_reg);
+wire bvc_not_bvs_sig = ~(v_reg);
 //
-wire bpl_sig = ~(n_reg);
-wire bmi_sig =  (n_reg);
+//wire bpl_sig = ~(n_reg);
+//wire bmi_sig =  (n_reg);
+wire bpl_not_bmi_sig = ~(n_reg);
 //
-wire bge_sig = ~(n_reg ^ v_reg);
-wire blt_sig =  (n_reg ^ v_reg);
+//wire bge_sig = ~(n_reg ^ v_reg);
+//wire blt_sig =  (n_reg ^ v_reg);
+wire bge_not_blt_sig = ~(n_reg ^ v_reg);
 //
-wire bgt_sig = ~(z_reg | (n_reg ^ v_reg));
-wire ble_sig =  (z_reg | (n_reg ^ v_reg));
+//wire bgt_sig = ~(z_reg | (n_reg ^ v_reg));
+//wire ble_sig =  (z_reg | (n_reg ^ v_reg));
+wire bgt_not_ble_sig = ~(z_reg | (n_reg ^ v_reg));
 
 always @* begin
-  //unique case (BRANCH_SEL_I) // FIXME optimize logic
-  case (BRANCH_SEL_I)
-    BRA : branch_sig = bra_sig;
-    BRN : branch_sig = brn_sig;
-    BHI : branch_sig = bhi_sig;
-    BLS : branch_sig = bls_sig;
-    BCC : branch_sig = bcc_sig; // BHS
-    BCS : branch_sig = bcs_sig; // BLO
-    BNE : branch_sig = bne_sig;
-    BEQ : branch_sig = beq_sig;
-    BVC : branch_sig = bvc_sig;
-    BVS : branch_sig = bvs_sig;
-    BPL : branch_sig = bpl_sig;
-    BMI : branch_sig = bmi_sig;
-    BGE : branch_sig = bge_sig;
-    BLT : branch_sig = blt_sig;
-    BGT : branch_sig = bgt_sig;
-    BLE : branch_sig = ble_sig;
-  endcase
-end
-
-always @* begin // FIXME we could use an XOR to produce inverted conditions
-  if (MICRO_SEQ_COND_SEL_I[4]) begin
-    // FIXME we could use the low bits of COND_SEL for BRANCH_SEL
-    MICRO_SEQ_COND_O = branch_sig; // BRANCH_COND = 5'b1xxxx
+  if (MICRO_SEQ_COND_SEL_I[3]) begin //INFO: Partial decode BRANCH_COND
+    case (BRANCH_SEL_I)
+      BRA_NOT_BRN : micro_seq_cond = bra_not_brn_sig;
+      BHI_NOT_BLS : micro_seq_cond = bhi_not_bls_sig;
+      BCC_NOT_BCS : micro_seq_cond = bcc_not_bcs_sig; // bhs_not_blo_sig
+      BNE_NOT_BEQ : micro_seq_cond = bne_not_beq_sig;
+      BVC_NOT_BVS : micro_seq_cond = bvc_not_bvs_sig;
+      BPL_NOT_BMI : micro_seq_cond = bpl_not_bmi_sig;
+      BGE_NOT_BLT : micro_seq_cond = bge_not_blt_sig;
+      BGT_NOT_BLE : micro_seq_cond = bgt_not_ble_sig;
+    endcase
   end else begin
-    case (MICRO_SEQ_COND_SEL_I[3:0])
-      TRUE[3:0]         : MICRO_SEQ_COND_O = 1'b1;
-      NOT_INDIRECT[3:0] : MICRO_SEQ_COND_O = ~IDX_INDIRECT_EN_I;
-      STACK_DONE[3:0]   : MICRO_SEQ_COND_O = STACK_DONE_I;
-      STACK_NEXT[3:0]   : MICRO_SEQ_COND_O = ~STACK_DONE_I;
-      SAU_DONE[3:0]     : MICRO_SEQ_COND_O = DATA_ALU_SAU_DONE_I;
-      SAU_NOT_DONE[3:0] : MICRO_SEQ_COND_O = ~DATA_ALU_SAU_DONE_I;
-      E_CLEAR[3:0]      : MICRO_SEQ_COND_O = ~e_reg;
-      NO_INTERRUPT[3:0] : MICRO_SEQ_COND_O = ~INTERRUPT_REQ_I;
-      default           : MICRO_SEQ_COND_O = 1'b0; // FALSE (continue)
+    case (MICRO_SEQ_COND_SEL_I[2:0])
+      FALSE[2:0]       : micro_seq_cond = 1'b0;
+      INDIRECT[2:0]    : micro_seq_cond = IDX_INDIRECT_EN_I;
+      STACK_DONE[2:0]  : micro_seq_cond = STACK_DONE_I;
+      SAU_DONE[2:0]    : micro_seq_cond = DATA_ALU_SAU_DONE_I;
+      E_SET[2:0]       : micro_seq_cond = e_reg;
+      default          : micro_seq_cond = INTERRUPT_REQ_I; //INTERRUPT_REQ[2:0]
     endcase
   end
 end
 
+assign MICRO_SEQ_COND_O = micro_seq_cond ^ MICRO_SEQ_COND_INV_I;
+
 //
 ////////////////////////////////////////
 
-
 /////////////////////////////////////////////////////////////////////////////
-
 
 
 /////////////////////////////////////////////////////////////////////////////

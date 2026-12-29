@@ -80,6 +80,8 @@ module turbo9_reg_addr_ctrl
   input        [3:0] CV_ADDR_ALU_REG_SEL_I,
   input        [1:0] CV_DMEM_OP_I,
   input        [1:0] CV_STACK_OP_I,
+  input        [3:0] CV_MICRO_SEQ_COND_SEL_I,
+  input              CV_MICRO_SEQ_COND_INV_I,
 
   // Data ALU 
   output  reg        DATA_WIDTH_O,
@@ -97,7 +99,8 @@ module turbo9_reg_addr_ctrl
   // Other
   output  reg  [1:0] DMEM_OP,
   output             IDX_INDIRECT_EN_O,
-  output       [3:0] BRANCH_SEL_O,
+  output  reg  [2:0] BRANCH_SEL_O,
+  output  reg        MICRO_SEQ_COND_INV_O,
   output             STACK_DONE_O
 );
 
@@ -317,6 +320,16 @@ always @* begin
     DMEM_OP = DMEM_OP_IDLE;
   end else begin
     DMEM_OP = CV_DMEM_OP_I;
+  end
+end
+
+// Decode BRANCH_SEL
+always @* begin
+  BRANCH_SEL_O = INSTR_BRANCH_SEL_I[3:1]; // only valid in JTA addr
+  if (CV_MICRO_SEQ_COND_SEL_I[3]) begin // INFO: Partial decode BRANCH_COND
+    MICRO_SEQ_COND_INV_O = INSTR_BRANCH_SEL_I[0];
+  end else begin
+    MICRO_SEQ_COND_INV_O = CV_MICRO_SEQ_COND_INV_I;
   end
 end
 
@@ -634,9 +647,8 @@ F6   1111 0110
 /////////////////////////////////////////////////////////////////////////////
 //
 
-assign IDX_INDIRECT_EN_O = idx_ind_en;
-assign BRANCH_SEL_O      = INSTR_BRANCH_SEL_I;
-assign STACK_DONE_O      = stack_done;
+assign IDX_INDIRECT_EN_O    = idx_ind_en;
+assign STACK_DONE_O         = stack_done;
 
 //
 /////////////////////////////////////////////////////////////////////////////

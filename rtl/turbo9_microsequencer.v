@@ -99,12 +99,18 @@ always @* begin
   // Default State
   micro_pc_nxt = micro_pc_rst;
 
-  // Next State Logic
   // JTA ignores CONDITION_I. JUMP and JUMP_TABLE_B take it, FALSE = continue.
-  if      (MICRO_SEQ_OP_I[1]) micro_pc_nxt = JUMP_TABLE_A_I;          // INFO: Partial decode OP_JUMP_TABLE_A_NEXT_PC
-  else if (CONDITION_I)       micro_pc_nxt = MICRO_SEQ_OP_I[0] ? JUMP_TABLE_B_I            // INFO: Partial decode OP_JUMP_TABLE_B
-                                                               : MICRO_SEQ_BRANCH_ADDR_I;  // OP_JUMP
-  else                        micro_pc_nxt = micro_pc_inc;
+  if (MICRO_SEQ_OP_I[1]) begin
+    micro_pc_nxt = JUMP_TABLE_A_I; // INFO: Partial decode OP_JUMP_TABLE_A_NEXT_PC
+  end else if (CONDITION_I) begin
+    if (MICRO_SEQ_OP_I[0]) begin
+      micro_pc_nxt = JUMP_TABLE_B_I; // INFO: Partial decode OP_JUMP_TABLE_B
+    end else begin
+      micro_pc_nxt = MICRO_SEQ_BRANCH_ADDR_I; // OP_JUMP
+    end
+  end else begin
+    micro_pc_nxt = micro_pc_inc;
+  end
 
 end
 /////////////////////////////////////////////////////////////////////////////

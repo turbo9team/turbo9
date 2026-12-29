@@ -67,7 +67,7 @@ module turbo9_urtl_microcode
   output reg [0:0] CV_DATA_ALU_SAU_EN_O,
   output reg [3:0] CV_CCR_OP_O,
   output reg [1:0] CV_DATA_ALU_COND_SEL_O,
-  output reg [4:0] CV_MICRO_SEQ_COND_SEL_O,
+  output reg [3:0] CV_MICRO_SEQ_COND_SEL_O,
   output reg [0:0] CV_MICRO_SEQ_COND_INV_O,
   output reg [1:0] CV_DMEM_OP_O,
   output reg [1:0] CV_STACK_OP_O 
@@ -92,7 +92,7 @@ always @* begin
   CV_DATA_ALU_SAU_EN_O = 1'h0;  // FALSE
   CV_CCR_OP_O = 4'h0;  // OP_OOOOOOOO
   CV_DATA_ALU_COND_SEL_O = 2'h0;  // ZERO_BIT
-  CV_MICRO_SEQ_COND_SEL_O = 5'h0;  // FALSE
+  CV_MICRO_SEQ_COND_SEL_O = 4'h0;  // FALSE
   CV_MICRO_SEQ_COND_INV_O = 1'h0;  // FALSE
   CV_DMEM_OP_O = 2'h0;  // DMEM_OP_IDLE
   CV_STACK_OP_O = 2'h0;  // STACK_OP_IDLE
@@ -218,7 +218,8 @@ always @* begin
       CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h2;  // INTERRUPT_GO_VEC
       CV_ADDR_ALU_REG_SEL_O = 4'hf;  // ZERO
       CV_CCR_OP_O = 4'h6;  // OP_XOOOOOOO
-      CV_MICRO_SEQ_COND_SEL_O = 5'h3;  // STACK_DONE
+      CV_MICRO_SEQ_COND_SEL_O = 4'h2;  // STACK_DONE
+      CV_MICRO_SEQ_COND_INV_O = 1'h0;  // FALSE
       CV_STACK_OP_O = 2'h2;  // STACK_OP_PUSH
     end
 
@@ -232,7 +233,7 @@ always @* begin
     // 0120:   STACK_PUSH      AR
     // 0121:   DMEM_STORE_W
     // 0122: 
-    // 0123:   IF              STACK_NEXT
+    // 0123:   IF_NOT          STACK_DONE
     // 0124:   BRANCH          INTERRUPT_LOOP
     // 0125:   micro_op_end
     8'h01: begin
@@ -244,7 +245,8 @@ always @* begin
       CV_DATA_ALU_OP_O = 3'h0;  // A_PLUS_B
       CV_DATA_WIDTH_SEL_O = 3'h2;  // W_STACK_REG
       CV_DATA_ALU_COND_SEL_O = 2'h0;  // ZERO_BIT
-      CV_MICRO_SEQ_COND_SEL_O = 5'h4;  // STACK_NEXT
+      CV_MICRO_SEQ_COND_SEL_O = 4'h2;  // STACK_DONE
+      CV_MICRO_SEQ_COND_INV_O = 1'h1;  // TRUE
       CV_DMEM_OP_O = 2'h3;  // DMEM_OP_WR
       CV_STACK_OP_O = 2'h2;  // STACK_OP_PUSH
     end
@@ -270,7 +272,8 @@ always @* begin
       CV_ADDR_ALU_REG_SEL_O = 4'he;  // IDATA
       CV_DATA_WIDTH_SEL_O = 3'h3;  // W_16
       CV_CCR_OP_O = 4'h7;  // OP_OXOXOOOO
-      CV_MICRO_SEQ_COND_SEL_O = 5'h1;  // TRUE
+      CV_MICRO_SEQ_COND_SEL_O = 4'h0;  // FALSE
+      CV_MICRO_SEQ_COND_INV_O = 1'h1;  // TRUE
       CV_DMEM_OP_O = 2'h2;  // DMEM_OP_RD
     end
 
@@ -363,7 +366,8 @@ always @* begin
       CV_DATA_ALU_OP_O = 3'h0;  // A_PLUS_B
       CV_DATA_WIDTH_SEL_O = 3'h0;  // W_R1
       CV_DATA_ALU_COND_SEL_O = 2'h0;  // ZERO_BIT
-      CV_MICRO_SEQ_COND_SEL_O = 5'h1;  // TRUE
+      CV_MICRO_SEQ_COND_SEL_O = 4'h0;  // FALSE
+      CV_MICRO_SEQ_COND_INV_O = 1'h1;  // TRUE
       CV_DMEM_OP_O = 2'h2;  // DMEM_OP_RD
     end
 
@@ -437,14 +441,15 @@ always @* begin
     // 0285:   ADDR_INX_OR_LOAD_IND ; JTA word only (postbyte read live)
     // 0286:   DMEM_LOAD_W ; LOAD_IND can override
     // 0287: 
-    // 0288:   IF              NOT_INDIRECT
+    // 0288:   IF_NOT          INDIRECT
     // 0289:   BRANCH_TABLE_B
     // 0290:   micro_op_end
     8'h04: begin
       CV_MICRO_SEQ_OP_O = 2'h1;  // OP_JUMP_TABLE_B
       CV_ADDR_ALU_REG_SEL_O = 4'h0;  // INDEXED
       CV_DATA_WIDTH_SEL_O = 3'h1;  // W_R1_OR_IND
-      CV_MICRO_SEQ_COND_SEL_O = 5'h2;  // NOT_INDIRECT
+      CV_MICRO_SEQ_COND_SEL_O = 4'h1;  // INDIRECT
+      CV_MICRO_SEQ_COND_INV_O = 1'h1;  // TRUE
       CV_DMEM_OP_O = 2'h2;  // DMEM_OP_RD
     end
 
@@ -470,7 +475,8 @@ always @* begin
       CV_DATA_ALU_OP_O = 3'h0;  // A_PLUS_B
       CV_DATA_WIDTH_SEL_O = 3'h0;  // W_R1
       CV_DATA_ALU_COND_SEL_O = 2'h0;  // ZERO_BIT
-      CV_MICRO_SEQ_COND_SEL_O = 5'h1;  // TRUE
+      CV_MICRO_SEQ_COND_SEL_O = 4'h0;  // FALSE
+      CV_MICRO_SEQ_COND_INV_O = 1'h1;  // TRUE
       CV_DMEM_OP_O = 2'h2;  // DMEM_OP_RD
     end
 
@@ -507,14 +513,15 @@ always @* begin
     // 0332: 
     // 0333:   ADDR_INX_OR_LOAD_IND ; JTA word only (postbyte read live)
     // 0334: 
-    // 0335:   IF              NOT_INDIRECT
+    // 0335:   IF_NOT          INDIRECT
     // 0336:   BRANCH_TABLE_B
     // 0337:   micro_op_end
     8'h06: begin
       CV_MICRO_SEQ_OP_O = 2'h1;  // OP_JUMP_TABLE_B
       CV_ADDR_ALU_REG_SEL_O = 4'h0;  // INDEXED
       CV_DATA_WIDTH_SEL_O = 3'h1;  // W_R1_OR_IND
-      CV_MICRO_SEQ_COND_SEL_O = 5'h2;  // NOT_INDIRECT
+      CV_MICRO_SEQ_COND_SEL_O = 4'h1;  // INDIRECT
+      CV_MICRO_SEQ_COND_INV_O = 1'h1;  // TRUE
     end
 
 
@@ -532,7 +539,8 @@ always @* begin
       CV_DATA_ALU_WR_SEL_O = 4'hc;  // EA
       CV_DATA_ALU_OP_O = 3'h0;  // A_PLUS_B
       CV_DATA_ALU_COND_SEL_O = 2'h0;  // ZERO_BIT
-      CV_MICRO_SEQ_COND_SEL_O = 5'h1;  // TRUE
+      CV_MICRO_SEQ_COND_SEL_O = 4'h0;  // FALSE
+      CV_MICRO_SEQ_COND_INV_O = 1'h1;  // TRUE
     end
 
 
@@ -621,7 +629,8 @@ always @* begin
       CV_DATA_ALU_OP_O = 3'h0;  // A_PLUS_B
       CV_CCR_OP_O = 4'h8;  // OP_XXXXXXXX
       CV_DATA_ALU_COND_SEL_O = 2'h0;  // ZERO_BIT
-      CV_MICRO_SEQ_COND_SEL_O = 5'h1;  // TRUE
+      CV_MICRO_SEQ_COND_SEL_O = 4'h0;  // FALSE
+      CV_MICRO_SEQ_COND_INV_O = 1'h1;  // TRUE
     end
 
 
@@ -716,14 +725,15 @@ always @* begin
     // 0458: 
     // 0459:   DATA_SAU_EN
     // 0460: 
-    // 0461:   IF              SAU_NOT_DONE
+    // 0461:   IF_NOT          SAU_DONE
     // 0462:   BRANCH          SAU16
     // 0463:   micro_op_end
     8'h0e: begin
       CV_MICRO_SEQ_OP_O = 2'h0;  // OP_JUMP
       CV_MICRO_SEQ_BRANCH_ADDR_O = 8'he;  // SAU16
       CV_DATA_ALU_SAU_EN_O = 1'h1;  // TRUE
-      CV_MICRO_SEQ_COND_SEL_O = 5'h6;  // SAU_NOT_DONE
+      CV_MICRO_SEQ_COND_SEL_O = 4'h3;  // SAU_DONE
+      CV_MICRO_SEQ_COND_INV_O = 1'h1;  // TRUE
     end
 
 
@@ -740,7 +750,8 @@ always @* begin
       CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h11;  // SAU8_DONE
       CV_DATA_ALU_WR_SEL_O = 4'h4;  // R2
       CV_DATA_ALU_OP_O = 3'h7;  // SAU
-      CV_MICRO_SEQ_COND_SEL_O = 5'h1;  // TRUE
+      CV_MICRO_SEQ_COND_SEL_O = 4'h0;  // FALSE
+      CV_MICRO_SEQ_COND_INV_O = 1'h1;  // TRUE
     end
 
 
@@ -756,14 +767,15 @@ always @* begin
     // 0481: 
     // 0482:   DATA_SAU_EN
     // 0483: 
-    // 0484:   IF              SAU_NOT_DONE
+    // 0484:   IF_NOT          SAU_DONE
     // 0485:   BRANCH          SAU8
     // 0486:   micro_op_end
     8'h10: begin
       CV_MICRO_SEQ_OP_O = 2'h0;  // OP_JUMP
       CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h10;  // SAU8
       CV_DATA_ALU_SAU_EN_O = 1'h1;  // TRUE
-      CV_MICRO_SEQ_COND_SEL_O = 5'h6;  // SAU_NOT_DONE
+      CV_MICRO_SEQ_COND_SEL_O = 4'h3;  // SAU_DONE
+      CV_MICRO_SEQ_COND_INV_O = 1'h1;  // TRUE
     end
 
 
@@ -849,7 +861,8 @@ always @* begin
       CV_ADDR_ALU_REG_SEL_O = 4'h4;  // RR1_WR2
       CV_DATA_WIDTH_SEL_O = 3'h4;  // W_8
       CV_DATA_ALU_SAU_EN_O = 1'h1;  // TRUE
-      CV_MICRO_SEQ_COND_SEL_O = 5'h5;  // SAU_DONE
+      CV_MICRO_SEQ_COND_SEL_O = 4'h3;  // SAU_DONE
+      CV_MICRO_SEQ_COND_INV_O = 1'h0;  // FALSE
       CV_DMEM_OP_O = 2'h2;  // DMEM_OP_RD
     end
 
@@ -876,7 +889,8 @@ always @* begin
       CV_DATA_WIDTH_SEL_O = 3'h4;  // W_8
       CV_DATA_ALU_SAU_EN_O = 1'h1;  // TRUE
       CV_DATA_ALU_COND_SEL_O = 2'h0;  // ZERO_BIT
-      CV_MICRO_SEQ_COND_SEL_O = 5'h1;  // TRUE
+      CV_MICRO_SEQ_COND_SEL_O = 4'h0;  // FALSE
+      CV_MICRO_SEQ_COND_INV_O = 1'h1;  // TRUE
       CV_DMEM_OP_O = 2'h3;  // DMEM_OP_WR
     end
 
@@ -907,7 +921,8 @@ always @* begin
       CV_DATA_ALU_OP_O = 3'h0;  // A_PLUS_B
       CV_CCR_OP_O = 4'h8;  // OP_XXXXXXXX
       CV_DATA_ALU_COND_SEL_O = 2'h0;  // ZERO_BIT
-      CV_MICRO_SEQ_COND_SEL_O = 5'h1;  // TRUE
+      CV_MICRO_SEQ_COND_SEL_O = 4'h0;  // FALSE
+      CV_MICRO_SEQ_COND_INV_O = 1'h1;  // TRUE
     end
 
 
@@ -1076,7 +1091,8 @@ always @* begin
       CV_DATA_WIDTH_SEL_O = 3'h0;  // W_R1
       CV_CCR_OP_O = 4'h8;  // OP_XXXXXXXX
       CV_DATA_ALU_COND_SEL_O = 2'h0;  // ZERO_BIT
-      CV_MICRO_SEQ_COND_SEL_O = 5'h1;  // TRUE
+      CV_MICRO_SEQ_COND_SEL_O = 4'h0;  // FALSE
+      CV_MICRO_SEQ_COND_INV_O = 1'h1;  // TRUE
     end
 
 
@@ -1386,7 +1402,8 @@ always @* begin
       CV_DATA_WIDTH_SEL_O = 3'h0;  // W_R1
       CV_CCR_OP_O = 4'h8;  // OP_XXXXXXXX
       CV_DATA_ALU_COND_SEL_O = 2'h0;  // ZERO_BIT
-      CV_MICRO_SEQ_COND_SEL_O = 5'h1;  // TRUE
+      CV_MICRO_SEQ_COND_SEL_O = 4'h0;  // FALSE
+      CV_MICRO_SEQ_COND_INV_O = 1'h1;  // TRUE
     end
 
 
@@ -2091,7 +2108,7 @@ always @* begin
     // 1434: 
     // 1435:   SET_DATA_WIDTH  W_R1
     // 1436: 
-    // 1437:   IF              BRANCH_COND
+    // 1437:   IF              BRANCH_COND ; only valid in a JTA word
     // 1438:   BRANCH_TABLE_B
     // 1439:   micro_op_end
     8'h2f: begin
@@ -2102,7 +2119,8 @@ always @* begin
       CV_DATA_ALU_OP_O = 3'h0;  // A_PLUS_B
       CV_DATA_WIDTH_SEL_O = 3'h0;  // W_R1
       CV_DATA_ALU_COND_SEL_O = 2'h0;  // ZERO_BIT
-      CV_MICRO_SEQ_COND_SEL_O = 5'h10;  // BRANCH_COND
+      CV_MICRO_SEQ_COND_SEL_O = 4'h8;  // BRANCH_COND
+      CV_MICRO_SEQ_COND_INV_O = 1'h0;  // FALSE
     end
 
 
@@ -2146,7 +2164,8 @@ always @* begin
       CV_DATA_ALU_WR_SEL_O = 4'h8;  // R1
       CV_DATA_ALU_OP_O = 3'h0;  // A_PLUS_B
       CV_DATA_ALU_COND_SEL_O = 2'h0;  // ZERO_BIT
-      CV_MICRO_SEQ_COND_SEL_O = 5'h1;  // TRUE
+      CV_MICRO_SEQ_COND_SEL_O = 4'h0;  // FALSE
+      CV_MICRO_SEQ_COND_INV_O = 1'h1;  // TRUE
     end
 
 
@@ -2193,7 +2212,8 @@ always @* begin
       CV_DATA_ALU_OP_O = 3'h0;  // A_PLUS_B
       CV_DATA_WIDTH_SEL_O = 3'h0;  // W_R1
       CV_DATA_ALU_COND_SEL_O = 2'h0;  // ZERO_BIT
-      CV_MICRO_SEQ_COND_SEL_O = 5'h1;  // TRUE
+      CV_MICRO_SEQ_COND_SEL_O = 4'h0;  // FALSE
+      CV_MICRO_SEQ_COND_INV_O = 1'h1;  // TRUE
       CV_DMEM_OP_O = 2'h3;  // DMEM_OP_WR
       CV_STACK_OP_O = 2'h2;  // STACK_OP_PUSH
     end
@@ -2220,7 +2240,8 @@ always @* begin
       CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h31;  // JMP
       CV_ADDR_ALU_REG_SEL_O = 4'h8;  // AR
       CV_DATA_WIDTH_SEL_O = 3'h0;  // W_R1
-      CV_MICRO_SEQ_COND_SEL_O = 5'h1;  // TRUE
+      CV_MICRO_SEQ_COND_SEL_O = 4'h0;  // FALSE
+      CV_MICRO_SEQ_COND_INV_O = 1'h1;  // TRUE
       CV_DMEM_OP_O = 2'h2;  // DMEM_OP_RD
       CV_STACK_OP_O = 2'h1;  // STACK_OP_PULL
     end
@@ -2276,13 +2297,14 @@ always @* begin
 
     // 1541: 
     // 1542: RTI_TEST_E:
-    // 1543:   IF              E_CLEAR
+    // 1543:   IF_NOT          E_SET
     // 1544:   BRANCH          RTS
     // 1545:   micro_op_end
     8'h37: begin
       CV_MICRO_SEQ_OP_O = 2'h0;  // OP_JUMP
       CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h33;  // RTS
-      CV_MICRO_SEQ_COND_SEL_O = 5'h7;  // E_CLEAR
+      CV_MICRO_SEQ_COND_SEL_O = 4'h4;  // E_SET
+      CV_MICRO_SEQ_COND_INV_O = 1'h1;  // TRUE
     end
 
 
@@ -2300,7 +2322,8 @@ always @* begin
       CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h3b;  // PUL_LOOP
       CV_ADDR_ALU_REG_SEL_O = 4'h8;  // AR
       CV_DATA_WIDTH_SEL_O = 3'h2;  // W_STACK_REG
-      CV_MICRO_SEQ_COND_SEL_O = 5'h1;  // TRUE
+      CV_MICRO_SEQ_COND_SEL_O = 4'h0;  // FALSE
+      CV_MICRO_SEQ_COND_INV_O = 1'h1;  // TRUE
       CV_DMEM_OP_O = 2'h2;  // DMEM_OP_RD
       CV_STACK_OP_O = 2'h1;  // STACK_OP_PULL
     end
@@ -2327,7 +2350,8 @@ always @* begin
       CV_MICRO_SEQ_OP_O = 2'h0;  // OP_JUMP
       CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h30;  // NOP
       CV_ADDR_ALU_REG_SEL_O = 4'hf;  // ZERO
-      CV_MICRO_SEQ_COND_SEL_O = 5'h3;  // STACK_DONE
+      CV_MICRO_SEQ_COND_SEL_O = 4'h2;  // STACK_DONE
+      CV_MICRO_SEQ_COND_INV_O = 1'h0;  // FALSE
       CV_STACK_OP_O = 2'h1;  // STACK_OP_PULL
     end
 
@@ -2346,7 +2370,8 @@ always @* begin
       CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h3c;  // PUL_DONE
       CV_ADDR_ALU_REG_SEL_O = 4'h8;  // AR
       CV_DATA_WIDTH_SEL_O = 3'h2;  // W_STACK_REG
-      CV_MICRO_SEQ_COND_SEL_O = 5'h3;  // STACK_DONE
+      CV_MICRO_SEQ_COND_SEL_O = 4'h2;  // STACK_DONE
+      CV_MICRO_SEQ_COND_INV_O = 1'h0;  // FALSE
       CV_DMEM_OP_O = 2'h2;  // DMEM_OP_RD
       CV_STACK_OP_O = 2'h1;  // STACK_OP_PULL
     end
@@ -2364,7 +2389,7 @@ always @* begin
     // 1590:   STACK_PULL      AR
     // 1591:   DMEM_LOAD_W
     // 1592: 
-    // 1593:   IF              STACK_NEXT
+    // 1593:   IF_NOT          STACK_DONE
     // 1594:   BRANCH          PUL_LOOP
     // 1595:   micro_op_end
     8'h3b: begin
@@ -2378,7 +2403,8 @@ always @* begin
       CV_DATA_WIDTH_SEL_O = 3'h2;  // W_STACK_REG
       CV_CCR_OP_O = 4'h8;  // OP_XXXXXXXX
       CV_DATA_ALU_COND_SEL_O = 2'h0;  // ZERO_BIT
-      CV_MICRO_SEQ_COND_SEL_O = 5'h4;  // STACK_NEXT
+      CV_MICRO_SEQ_COND_SEL_O = 4'h2;  // STACK_DONE
+      CV_MICRO_SEQ_COND_INV_O = 1'h1;  // TRUE
       CV_DMEM_OP_O = 2'h2;  // DMEM_OP_RD
       CV_STACK_OP_O = 2'h1;  // STACK_OP_PULL
     end
@@ -2402,7 +2428,8 @@ always @* begin
       CV_DATA_ALU_OP_O = 3'h0;  // A_PLUS_B
       CV_CCR_OP_O = 4'h8;  // OP_XXXXXXXX
       CV_DATA_ALU_COND_SEL_O = 2'h0;  // ZERO_BIT
-      CV_MICRO_SEQ_COND_SEL_O = 5'h1;  // TRUE
+      CV_MICRO_SEQ_COND_SEL_O = 4'h0;  // FALSE
+      CV_MICRO_SEQ_COND_INV_O = 1'h1;  // TRUE
     end
 
 
@@ -2426,7 +2453,8 @@ always @* begin
       CV_MICRO_SEQ_OP_O = 2'h0;  // OP_JUMP
       CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h30;  // NOP
       CV_ADDR_ALU_REG_SEL_O = 4'hf;  // ZERO
-      CV_MICRO_SEQ_COND_SEL_O = 5'h3;  // STACK_DONE
+      CV_MICRO_SEQ_COND_SEL_O = 4'h2;  // STACK_DONE
+      CV_MICRO_SEQ_COND_INV_O = 1'h0;  // FALSE
       CV_STACK_OP_O = 2'h2;  // STACK_OP_PUSH
     end
 
@@ -2440,7 +2468,7 @@ always @* begin
     // 1627:   STACK_PUSH      AR
     // 1628:   DMEM_STORE_W
     // 1629: 
-    // 1630:   IF              STACK_NEXT
+    // 1630:   IF_NOT          STACK_DONE
     // 1631:   BRANCH          PSH_LOOP
     // 1632:   micro_op_end
     8'h3e: begin
@@ -2452,7 +2480,8 @@ always @* begin
       CV_DATA_ALU_OP_O = 3'h0;  // A_PLUS_B
       CV_DATA_WIDTH_SEL_O = 3'h2;  // W_STACK_REG
       CV_DATA_ALU_COND_SEL_O = 2'h0;  // ZERO_BIT
-      CV_MICRO_SEQ_COND_SEL_O = 5'h4;  // STACK_NEXT
+      CV_MICRO_SEQ_COND_SEL_O = 4'h2;  // STACK_DONE
+      CV_MICRO_SEQ_COND_INV_O = 1'h1;  // TRUE
       CV_DMEM_OP_O = 2'h3;  // DMEM_OP_WR
       CV_STACK_OP_O = 2'h2;  // STACK_OP_PUSH
     end
@@ -2482,7 +2511,8 @@ always @* begin
     8'hff: begin
       CV_MICRO_SEQ_OP_O = 2'h0;  // OP_JUMP
       CV_MICRO_SEQ_BRANCH_ADDR_O = 8'hff;  // TRAP
-      CV_MICRO_SEQ_COND_SEL_O = 5'h1;  // TRUE
+      CV_MICRO_SEQ_COND_SEL_O = 4'h0;  // FALSE
+      CV_MICRO_SEQ_COND_INV_O = 1'h1;  // TRUE
     end
 
 
@@ -2501,7 +2531,7 @@ always @* begin
       CV_DATA_ALU_SAU_EN_O = 1'h0;  // FALSE
       CV_CCR_OP_O = 4'h0;  // OP_OOOOOOOO
       CV_DATA_ALU_COND_SEL_O = 2'h0;  // ZERO_BIT
-      CV_MICRO_SEQ_COND_SEL_O = 5'h0;  // FALSE
+      CV_MICRO_SEQ_COND_SEL_O = 4'h0;  // FALSE
       CV_MICRO_SEQ_COND_INV_O = 1'h0;  // FALSE
       CV_DMEM_OP_O = 2'h0;  // DMEM_OP_IDLE
       CV_STACK_OP_O = 2'h0;  // STACK_OP_IDLE

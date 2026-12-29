@@ -102,14 +102,14 @@ module turbo9_uop_generator
   output  [2:0] UOP_DATA_ALU_OP_O,
   output  [3:0] UOP_CCR_OP_O,
   output  [1:0] UOP_DATA_ALU_COND_SEL_O,
-  output  [4:0] UOP_MICRO_SEQ_COND_SEL_O,
+  output  [3:0] UOP_MICRO_SEQ_COND_SEL_O,
   output        UOP_MICRO_SEQ_COND_INV_O,
   output  [1:0] UOP_DMEM_OP_O,
   output        UOP_DATA_WIDTH_O,
   output        UOP_DATA_ALU_SAU_EN_O,
   output  [3:0] UOP_DATA_ALU_SAU_OP_O,
   output        UOP_IDX_INDIRECT_EN_O,
-  output  [3:0] UOP_BRANCH_SEL_O,
+  output  [2:0] UOP_BRANCH_SEL_O,
   output [15:0] UOP_DATA_O,
   output        UOP_DIRECT_EN_O,
   output  [7:0] UOP_JUMP_TABLE_B_O,
@@ -124,16 +124,7 @@ module turbo9_uop_generator
 
 //////////////////////////////////////// MICRO_SEQ_COND_SEL defines (turbo9_urtl.mac)
 //
-localparam  FALSE         = 5'b00000;
-localparam  TRUE          = 5'b00001;
-localparam  NOT_INDIRECT  = 5'b00010;
-localparam  STACK_DONE    = 5'b00011;
-localparam  STACK_NEXT    = 5'b00100;
-localparam  SAU_DONE      = 5'b00101;
-localparam  SAU_NOT_DONE  = 5'b00110;
-localparam  E_CLEAR       = 5'b00111;
-localparam  NO_INTERRUPT  = 5'b01000;
-localparam  BRANCH_COND   = 5'b10000; // One hot decoded
+localparam  INTERRUPT_REQ = 4'h5;
 
 wire   [7:0] microcode_adr;   
 
@@ -213,13 +204,14 @@ wire  [1:0] cv_data_alu_cond_sel;
 reg   [1:0] uop_data_alu_cond_sel_reg;
 localparam  uop_data_alu_cond_sel_rst = 2'h0;
 
-wire  [4:0] cv_micro_seq_cond_sel;
-reg   [4:0] uop_micro_seq_cond_sel_reg;
-localparam  uop_micro_seq_cond_sel_rst = 5'h01; // INFO: cond = true initialize pipeline reg after reset
+wire  [3:0] cv_micro_seq_cond_sel;
+reg   [3:0] uop_micro_seq_cond_sel_reg;
+localparam  uop_micro_seq_cond_sel_rst = 4'h0;  // INFO: FALSE, inverted below = TRUE after reset
 
 wire        cv_micro_seq_cond_inv;
+wire        micro_seq_cond_inv;
 reg         uop_micro_seq_cond_inv_reg;
-localparam  uop_micro_seq_cond_inv_rst = 1'b0;  // INFO: not inverted, keeps the reset JUMP unconditional
+localparam  uop_micro_seq_cond_inv_rst = 1'b1;  // INFO: inverted FALSE keeps the reset JUMP unconditional
 
 wire  [1:0] cv_dmem_op;
 wire  [1:0] dmem_op;
@@ -248,9 +240,9 @@ wire        stack_done;
 reg         uop_stack_done_reg;
 localparam  uop_stack_done_rst = 1'b0; // INFO: reset to 1'b0 so we don't push anything on RESET
 
-wire  [3:0] branch_sel;
-reg   [3:0] uop_branch_sel_reg;
-localparam  uop_branch_sel_rst = 1'b0;
+wire  [2:0] branch_sel;
+reg   [2:0] uop_branch_sel_reg;
+localparam  uop_branch_sel_rst = 3'h0;
 
 
 //////////////////////////////////////// Instruction Decoded Fields
@@ -297,7 +289,6 @@ localparam   uop_interrupt_flags_rst = 2'h0; // INFO: set the following on RESET
   //////////////////////////////////////// Instruction Boundary
   //
   assign next_instr_req = jta_micro_op & ~interrupt_req; // decode: next instr
-  //assign cwai_op        = jta_micro_op |(uop_micro_seq_cond_sel_reg == NO_INTERRUPT); 
   assign interrupt_ack  = jta_micro_op &  interrupt_req; // dispatch, no decode ACK
 
   //////////////////////////////////////// Interrupt Control
@@ -398,6 +389,8 @@ localparam   uop_interrupt_flags_rst = 2'h0; // INFO: set the following on RESET
     .CV_ADDR_ALU_REG_SEL_I           (cv_addr_alu_reg_sel            ),
     .CV_DMEM_OP_I                    (cv_dmem_op                     ),
     .CV_STACK_OP_I                   (cv_stack_op                    ),
+    .CV_MICRO_SEQ_COND_SEL_I         (cv_micro_seq_cond_sel          ),
+    .CV_MICRO_SEQ_COND_INV_I         (cv_micro_seq_cond_inv          ),
     //
     // Data ALU 
     .DATA_WIDTH_O                    (data_width                     ),
@@ -416,6 +409,7 @@ localparam   uop_interrupt_flags_rst = 2'h0; // INFO: set the following on RESET
     .DMEM_OP                         (dmem_op                        ),
     .IDX_INDIRECT_EN_O               (idx_indirect_en                ),
     .BRANCH_SEL_O                    (branch_sel                     ),
+    .MICRO_SEQ_COND_INV_O            (micro_seq_cond_inv             ),
     .STACK_DONE_O                    (stack_done                     )
   );
 /////////////////////////////////////////////////////////////////////////////
@@ -504,11 +498,12 @@ always @(posedge CLK_I, posedge RST_I) begin
       uop_ccr_op_reg                <= cv_ccr_op;
       uop_data_alu_cond_sel_reg     <= cv_data_alu_cond_sel;
       uop_micro_seq_cond_sel_reg    <= cv_micro_seq_cond_sel;
-      uop_micro_seq_cond_inv_reg    <= cv_micro_seq_cond_inv;
+      uop_micro_seq_cond_inv_reg    <= micro_seq_cond_inv;
       uop_dmem_op_reg               <= dmem_op;
       uop_data_width_reg            <= data_width;
       uop_data_alu_sau_en_reg       <= cv_data_alu_sau_en;
       uop_stack_done_reg            <= stack_done;
+      uop_branch_sel_reg            <= branch_sel;
       //
       // INFO: Fields load on jta_micro_op & ~STALL, not on decode's
       // next_instr_ack: decode stalls any REQ it does not ACK, so this is the
@@ -518,12 +513,11 @@ always @(posedge CLK_I, posedge RST_I) begin
         uop_direct_en_reg       <= instr_direct_en;
         uop_jump_table_b_reg    <= instr_jump_table_b;
         uop_data_alu_sau_op_reg <= INSTR_DATA_ALU_SAU_OP_I;
-        uop_branch_sel_reg      <= branch_sel;
         uop_idx_indirect_en_reg <= idx_indirect_en;
         //
       end
       //
-      if (jta_micro_op || (uop_micro_seq_cond_sel_reg == NO_INTERRUPT)) begin 
+      if (jta_micro_op || ((uop_micro_seq_cond_sel_reg == INTERRUPT_REQ) && uop_micro_seq_cond_inv_reg)) begin
         //
         uop_interrupt_flags_reg <= interrupt_flags;
         uop_data_reg            <= instr_idata;

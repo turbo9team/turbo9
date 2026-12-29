@@ -84,7 +84,7 @@ module turbo9_interrupt_ctrl
   output reg [15:0] INTERRUPT_IDATA_O,        // IDATA to uop_data_reg
   output reg  [3:0] INTERRUPT_AR_SEL_O,       // AR to reg_addr_ctrl
   output reg  [3:0] INTERRUPT_R1_SEL_O,       // R1 to reg_addr_ctrl
-  output reg  [3:0] INTERRUPT_R2_SEL_O,       // R2 to reg_addr_ctrl
+  output      [3:0] INTERRUPT_R2_SEL_O,       // R2 to reg_addr_ctrl (not muxed)
   output reg        INTERRUPT_INH_EN_O,       // INH_EN to reg_addr_ctrl
   output reg        INTERRUPT_DIRECT_EN_O,    // DIRECT_EN to uop_direct_en_reg
   output reg  [7:0] INTERRUPT_STK_POSTBYTE_O, // stack postbyte to reg_addr_ctrl
@@ -109,7 +109,7 @@ localparam  SWI3_VEC = 16'hFFF2;
 //////////////////////////////////////// Microcode addresses (keep in sync with turbo9_urtl.asm)
 //
 localparam  INTERRUPT_ADDR        = 8'h00; // INTERRUPT label (ORG $00)
-localparam  INTERRUPT_GO_VEC_ADDR = 8'h02; // INTERRUPT_GO_VEC label
+localparam  INTERRUPT_GO_VEC_ADDR = 8'h04; // INTERRUPT_GO_VEC label (keep in sync with turbo9_urtl.asm)
 
 localparam  IF_11o1oooo = 2'h0;
 localparam  IF_1oo1oooo = 2'h1;
@@ -243,14 +243,14 @@ end
 //                             ASSIGN OUTPUTS
 /////////////////////////////////////////////////////////////////////////////
 
-assign INTERRUPT_REQ_O = interrupt_req_reg;
+assign INTERRUPT_REQ_O    = interrupt_req_reg;
+assign INTERRUPT_R2_SEL_O = INSTR_R2_SEL_I; // dispatch does not use R2
 
 always @* begin
   if (interrupt_req_reg == 1'b0) begin
     INTERRUPT_IDATA_O        = INSTR_IDATA_I;
     INTERRUPT_AR_SEL_O       = INSTR_AR_SEL_I;
     INTERRUPT_R1_SEL_O       = INSTR_R1_SEL_I;
-    INTERRUPT_R2_SEL_O       = INSTR_R2_SEL_I;
     INTERRUPT_INH_EN_O       = INSTR_INH_EN_I;
     INTERRUPT_DIRECT_EN_O    = INSTR_DIRECT_EN_I;
     INTERRUPT_STK_POSTBYTE_O = INSTR_STK_POSTBYTE_I;
@@ -260,7 +260,6 @@ always @* begin
   end else begin
     INTERRUPT_AR_SEL_O       = S;
     INTERRUPT_R1_SEL_O       = PC;
-    INTERRUPT_R2_SEL_O       = DMEM_RD;
     INTERRUPT_INH_EN_O       = 1'b0;
     INTERRUPT_DIRECT_EN_O    = 1'b0;
     INTERRUPT_FLAGS_O        = interrupt_type_reg;

@@ -343,6 +343,7 @@ turbo9_uop_generator I_turbo9_uop_generator
   .UOP_DATA_ALU_COND_SEL_O         (DEC_EXE_UOP_DATA_ALU_COND_SEL_O  ),
   .UOP_MICRO_SEQ_COND_SEL_O        (DEC_EXE_UOP_MICRO_SEQ_COND_SEL_O ),
   .UOP_MICRO_SEQ_COND_INV_O        (DEC_EXE_UOP_MICRO_SEQ_COND_INV_O ),
+  .UOP_WAIT_INTERRUPT_O            (                                 ),
   .UOP_DMEM_OP_O                   (DEC_EXE_UOP_DMEM_OP_O            ),
   .UOP_DATA_WIDTH_O                (DEC_EXE_UOP_DATA_WIDTH_O         ),
   .UOP_DATA_ALU_SAU_EN_O           (DEC_EXE_UOP_DATA_ALU_SAU_EN_O    ),

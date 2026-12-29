@@ -86,23 +86,22 @@
 INTERRUPT:
   ; For RESET:
   ;   R1 is reset to PC
-  ;   R2 is reset to DMEM_RD
   ;   IDATA is reset to $FFFE
 
-  decode pg1_JTA INTERRUPT  $3F ; SWI
-  decode pg1_AR  S          $3F ; SWI
-  decode pg1_R1  PC         $3F ; SWI
-  decode pg1_R2  DMEM_RD    $3F ; SWI
+  decode pg1_JTA INTERRUPT        $3F ; SWI
+  decode pg1_AR  S                $3F ; SWI
+  decode pg1_R1  PC               $3F ; SWI
+  decode pg1_JTB INTERRUPT_GO_VEC $3F ; SWI
 
-  decode pg2_JTA INTERRUPT  $3F ; SWI2
-  decode pg2_AR  S          $3F ; SWI2
-  decode pg2_R1  PC         $3F ; SWI2
-  decode pg2_R2  DMEM_RD    $3F ; SWI2
+  decode pg2_JTA INTERRUPT        $3F ; SWI2
+  decode pg2_AR  S                $3F ; SWI2
+  decode pg2_R1  PC               $3F ; SWI2
+  decode pg2_JTB INTERRUPT_GO_VEC $3F ; SWI2
 
-  decode pg3_JTA INTERRUPT  $3F ; SWI3
-  decode pg3_AR  S          $3F ; SWI3
-  decode pg3_R1  PC         $3F ; SWI3
-  decode pg3_R2  DMEM_RD    $3F ; SWI3
+  decode pg3_JTA INTERRUPT        $3F ; SWI3
+  decode pg3_AR  S                $3F ; SWI3
+  decode pg3_R1  PC               $3F ; SWI3
+  decode pg3_JTB INTERRUPT_GO_VEC $3F ; SWI3
 
   STACK_PUSH      ZERO  ; Prime the decode pipeline!
 
@@ -124,8 +123,18 @@ INTERRUPT_LOOP:
   BRANCH          INTERRUPT_LOOP
   micro_op_end
 
+  ; JTB is INTERRUPT_GO_VEC (SWI decode, hardware dispatch) or CWAI_WAIT
+  JUMP_TABLE_B
+  micro_op_end
+
+  ; CWAI: state already stacked. The wait word that sees a request also
+  ; reloads the vector and flags (uop_wait_interrupt_reg), then falls through
+CWAI_WAIT:
+  IF_NOT          INTERRUPT_REQ
+  BRANCH          CWAI_WAIT
+  micro_op_end
+
   ; R1 is PC
-  ; R2 is DMEM_RD
 
 INTERRUPT_GO_VEC:
   SET_DATA_WIDTH  W_16
@@ -135,7 +144,32 @@ INTERRUPT_GO_VEC:
 
   CCR_OP_W        OP_oXoXoooo ; Set I & F per INTERRUPT_FLAGS
 
-  JUMP            JMP
+  micro_op_end
+
+  ; Reads DMEM_RD directly, so R2 is free (CWAI uses it for CCR)
+  DATA_PASS_B     DMEM_RD
+  DATA_WRITE      R1 ; PC
+
+  JUMP            GO_NEW_PC ; PC must be written before "JUMP_TABLE_A_NEXT_PC"
+  micro_op_end
+
+; //////////////////////////////////////////// CWAI
+; //
+CWAI:
+  decode pg1_JTA CWAI      $3C ; CWAI (imm)
+  decode pg1_JTB CWAI_WAIT $3C ; CWAI (imm)
+  decode pg1_AR  S         $3C ; CWAI (imm)
+  decode pg1_R1  PC        $3C ; CWAI (imm)
+  decode pg1_R2  CCR       $3C ; CWAI (imm)
+
+  DATA_AND        R2, IDATA ; CC AND #imm
+  DATA_WRITE      R2
+
+  SET_DATA_WIDTH  W_8
+
+  CCR_OP_W        OP_XXXXXXXX
+
+  JUMP            INTERRUPT ; E = 1, push all, then JTB = CWAI_WAIT
   micro_op_end
 
 
@@ -1633,8 +1667,6 @@ PSH_LOOP:
 
   JUMP_TABLE_A_NEXT_PC
   micro_op_end
-
-
 
 
 ; ////////////////////////////////////////////////////////////////////////////

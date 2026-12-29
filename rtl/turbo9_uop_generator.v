@@ -104,6 +104,7 @@ module turbo9_uop_generator
   output  [1:0] UOP_DATA_ALU_COND_SEL_O,
   output  [3:0] UOP_MICRO_SEQ_COND_SEL_O,
   output        UOP_MICRO_SEQ_COND_INV_O,
+  output        UOP_WAIT_INTERRUPT_O,
   output  [1:0] UOP_DMEM_OP_O,
   output        UOP_DATA_WIDTH_O,
   output        UOP_DATA_ALU_SAU_EN_O,
@@ -124,7 +125,7 @@ module turbo9_uop_generator
 
 //////////////////////////////////////// MICRO_SEQ_COND_SEL defines (turbo9_urtl.mac)
 //
-localparam  INTERRUPT_REQ = 4'h5;
+localparam  INTERRUPT_REQ_COND = 4'h5;
 
 wire   [7:0] microcode_adr;   
 
@@ -213,6 +214,9 @@ wire        micro_seq_cond_inv;
 reg         uop_micro_seq_cond_inv_reg;
 localparam  uop_micro_seq_cond_inv_rst = 1'b1;  // INFO: inverted FALSE keeps the reset JUMP unconditional
 
+reg         uop_wait_interrupt_reg;              // CWAI wait word (IF_NOT INTERRUPT_REQ_COND)
+localparam  uop_wait_interrupt_rst = 1'b0;
+
 wire  [1:0] cv_dmem_op;
 wire  [1:0] dmem_op;
 reg   [1:0] uop_dmem_op_reg;
@@ -254,7 +258,7 @@ reg          uop_direct_en_reg;
 localparam   uop_direct_en_rst = 1'b0;
 
 reg    [7:0] uop_jump_table_b_reg;
-localparam   uop_jump_table_b_rst = 8'h02; // INTERRUPT_GO_VEC (keep in sync with interrupt_ctrl)
+localparam   uop_jump_table_b_rst = 8'h04; // INTERRUPT_GO_VEC (keep in sync with turbo9_urtl.asm, interrupt_ctrl)
 
 reg    [1:0] uop_interrupt_flags_reg;
 localparam   uop_interrupt_flags_rst = 2'h0; // INFO: set the following on RESET: IF_11o1oooo
@@ -288,8 +292,8 @@ localparam   uop_interrupt_flags_rst = 2'h0; // INFO: set the following on RESET
 
   //////////////////////////////////////// Instruction Boundary
   //
-  assign next_instr_req = jta_micro_op & ~interrupt_req; // decode: next instr
-  assign interrupt_ack  = jta_micro_op &  interrupt_req; // dispatch, no decode ACK
+  assign next_instr_req =  jta_micro_op                          & ~interrupt_req; // decode: next instr
+  assign interrupt_ack  = (jta_micro_op | uop_wait_interrupt_reg) &  interrupt_req; // dispatch or CWAI wake, no decode ACK
 
   //////////////////////////////////////// Interrupt Control
   //
@@ -439,6 +443,7 @@ always @(posedge CLK_I, posedge RST_I) begin
     // uop_data_alu_cond_sel_reg     <= uop_data_alu_cond_sel_rst;   // INFO: RESET_NO
     uop_micro_seq_cond_sel_reg    <= uop_micro_seq_cond_sel_rst;     // INFO: RESET_YES Unconditional jump
     uop_micro_seq_cond_inv_reg    <= uop_micro_seq_cond_inv_rst;     // INFO: RESET_YES Unconditional jump
+    uop_wait_interrupt_reg        <= uop_wait_interrupt_rst;         // INFO: RESET_YES Enables the uop_data_reg load
     uop_dmem_op_reg               <= uop_dmem_op_rst;                // INFO: RESET_YES Needed for stall logic on startup
     // uop_data_width_reg            <= uop_data_width_rst;          // INFO: RESET_NO
     // uop_data_alu_sau_en_reg       <= uop_data_alu_sau_en_rst;     // INFO: RESET_NO
@@ -467,6 +472,7 @@ always @(posedge CLK_I, posedge RST_I) begin
     uop_data_alu_cond_sel_reg     <= uop_data_alu_cond_sel_rst;
     uop_micro_seq_cond_sel_reg    <= uop_micro_seq_cond_sel_rst;
     uop_micro_seq_cond_inv_reg    <= uop_micro_seq_cond_inv_rst;
+    uop_wait_interrupt_reg        <= uop_wait_interrupt_rst;
     uop_dmem_op_reg               <= uop_dmem_op_rst;
     uop_data_width_reg            <= uop_data_width_rst;
     uop_data_alu_sau_en_reg       <= uop_data_alu_sau_en_rst;
@@ -499,6 +505,7 @@ always @(posedge CLK_I, posedge RST_I) begin
       uop_data_alu_cond_sel_reg     <= cv_data_alu_cond_sel;
       uop_micro_seq_cond_sel_reg    <= cv_micro_seq_cond_sel;
       uop_micro_seq_cond_inv_reg    <= micro_seq_cond_inv;
+      uop_wait_interrupt_reg        <= (cv_micro_seq_cond_sel == INTERRUPT_REQ_COND);
       uop_dmem_op_reg               <= dmem_op;
       uop_data_width_reg            <= data_width;
       uop_data_alu_sau_en_reg       <= cv_data_alu_sau_en;
@@ -517,7 +524,7 @@ always @(posedge CLK_I, posedge RST_I) begin
         //
       end
       //
-      if (jta_micro_op || ((uop_micro_seq_cond_sel_reg == INTERRUPT_REQ) && uop_micro_seq_cond_inv_reg)) begin
+      if (jta_micro_op || uop_wait_interrupt_reg) begin
         //
         uop_interrupt_flags_reg <= interrupt_flags;
         uop_data_reg            <= instr_idata;
@@ -550,6 +557,7 @@ assign  UOP_CCR_OP_O                = uop_ccr_op_reg;
 assign  UOP_DATA_ALU_COND_SEL_O     = uop_data_alu_cond_sel_reg;    
 assign  UOP_MICRO_SEQ_COND_SEL_O    = uop_micro_seq_cond_sel_reg;   
 assign  UOP_MICRO_SEQ_COND_INV_O    = uop_micro_seq_cond_inv_reg;
+assign  UOP_WAIT_INTERRUPT_O        = uop_wait_interrupt_reg;
 assign  UOP_DMEM_OP_O               = uop_dmem_op_reg;              
 assign  UOP_DATA_WIDTH_O            = uop_data_width_reg;
 assign  UOP_DATA_ALU_SAU_EN_O       = uop_data_alu_sau_en_reg;

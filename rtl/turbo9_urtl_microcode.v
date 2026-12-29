@@ -272,7 +272,7 @@ always @* begin
     8'h03: begin
       CV_MICRO_SEQ_OP_O = 2'h0;  // OP_JUMP
       CV_MICRO_SEQ_BRANCH_ADDR_O = 8'h3;  // INTERRUPT_CWAI
-      CV_MICRO_SEQ_COND_SEL_O = 4'h5;  // INTERRUPT_REQ
+      CV_MICRO_SEQ_COND_SEL_O = 4'h7;  // INTERRUPT_REQ
       CV_MICRO_SEQ_COND_INV_O = 1'h1;  // TRUE
     end
 

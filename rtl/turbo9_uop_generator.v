@@ -125,7 +125,7 @@ module turbo9_uop_generator
 
 //////////////////////////////////////// MICRO_SEQ_COND_SEL defines (turbo9_urtl.mac)
 //
-localparam  INTERRUPT_REQ_COND = 4'h5;
+localparam  INTERRUPT_REQ_COND = 4'h7;
 
 wire   [7:0] microcode_adr;   
 

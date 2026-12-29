@@ -347,7 +347,7 @@ Use Count:
       STACK_DONE (2) |####### 7
         SAU_DONE (3) |### 3
            E_SET (4) |# 1
-   INTERRUPT_REQ (5) |# 1
+   INTERRUPT_REQ (7) |# 1
      BRANCH_COND (8) |# 1
 
 Decode Use Count:
@@ -356,7 +356,7 @@ Decode Use Count:
       STACK_DONE (2) | 0 (equate not used!) 
         SAU_DONE (3) | 0 (equate not used!) 
            E_SET (4) | 0 (equate not used!) 
-   INTERRUPT_REQ (5) | 0 (equate not used!) 
+   INTERRUPT_REQ (7) | 0 (equate not used!) 
      BRANCH_COND (8) | 0 (equate not used!) 
 
 

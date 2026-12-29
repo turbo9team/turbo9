@@ -213,7 +213,7 @@ ctrl_vec_begin cv_MICRO_SEQ_COND_SEL 4
   STACK_DONE        EQU $2 ; 4'h2
   SAU_DONE          EQU $3 ; 4'h3
   E_SET             EQU $4 ; 4'h4
-  INTERRUPT_REQ     EQU $5 ; 4'h5
+  INTERRUPT_REQ     EQU $7 ; 4'h7
   BRANCH_COND       EQU $8 ; 4'h8 partial decode of bit 3, opcode bit 0 sets INV
 ctrl_vec_end
 ; /////////////////////////////////////////

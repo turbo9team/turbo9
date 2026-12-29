@@ -113,7 +113,7 @@ localparam  INDIRECT      = 4'h1;
 localparam  STACK_DONE    = 4'h2;
 localparam  SAU_DONE      = 4'h3;
 localparam  E_SET         = 4'h4;
-localparam  INTERRUPT_REQ = 4'h5;
+localparam  INTERRUPT_REQ = 4'h7;
 localparam  BRANCH_COND   = 4'h8; // Partial decode, bit 3
 
 //////////////////////////////////////// BRANCH_SEL_I defines

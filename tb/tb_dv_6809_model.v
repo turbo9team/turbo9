@@ -174,6 +174,9 @@ module tb_dv_6809_model
   integer     nmi_taken_cnt;  // NMIs taken (main loop writes)
   integer     boundary_cnt;   // instruction starts + dispatches, for the irq agent
   reg  [15:0] boundary_pc;    // PC at the latest boundary, for the irq agent
+  reg         cwai_wait;      // CWAI stacked, waiting for an unmasked request
+  wire        interrupt_pending = (nmi_edge_cnt != nmi_taken_cnt) |
+                                  (firq_reg & ~`cc_f) | (irq_reg & ~`cc_i);
 
   ////////////////////////////////////////////////////////////////////////////
   // Interrupt Capture
@@ -232,6 +235,7 @@ module tb_dv_6809_model
     `cc_f = 1'b1;
 
     nmi_taken_cnt = 0;
+    cwai_wait     = 1'b0;
     boundary_cnt  = 0;
     boundary_pc   = 16'h0000;
 
@@ -263,10 +267,20 @@ module tb_dv_6809_model
       //
       // Every boundary (instruction start or dispatch) bumps boundary_cnt, so
       // the irq agent counts boundaries the same way it does on the DUT.
-      boundary_pc = `pc; // before the fetch moves it
-      boundary_cnt++;
+      // A CWAI wake is not a boundary: wait here clock by clock instead.
+      if (cwai_wait) begin
+        while (~RST_I & ~interrupt_pending) begin
+          @ (posedge CLK_I);
+          #1;
+        end
+      end else begin
+        boundary_pc = `pc; // before the fetch moves it
+        boundary_cnt++;
+      end
 
-      if (nmi_edge_cnt != nmi_taken_cnt) begin
+      if (RST_I) begin
+        // reset during a CWAI wait, nothing to dispatch
+      end else if (nmi_edge_cnt != nmi_taken_cnt) begin
         nmi_taken_cnt = nmi_edge_cnt; // edges while pending collapse to one
         interrupt_entry("NMI ", 1'b1, 1'b1, 16'hFFFC);
       end else if (firq_reg & ~`cc_f) begin
@@ -1258,6 +1272,17 @@ module tb_dv_6809_model
           end
         end
 
+        ///////////////////////////////////////////// CWAI (imm)
+        8'h3C : begin
+          bus_cycles += 8; // 8+12 = 20
+          imm8_ea(`ea);
+          read_mem8(`ea, data8_a);
+          `cc &= data8_a;
+          `cc_e = 1'b1;
+          push_regs(8'hFF, `s, `u);
+          cwai_wait = 1'b1; // loop top waits, then interrupt_entry skips the push
+        end
+
         ///////////////////////////////////////////// MUL
         //
         // 8 by 8 unsigned multiply
@@ -2074,14 +2099,20 @@ module tb_dv_6809_model
   // Interrupt Entry (NMI / FIRQ / IRQ)
   ////////////////////////////////////////////////////////////////////////////
   // E is written before the CC push, I/F after (stacked CC has the old I/F).
+  // A CWAI wake skips both: CWAI already set E and pushed everything.
   task interrupt_entry(input [(4*8)-1:0] name, input entire, input set_f, input [15:0] vector);
   begin
 `ifdef TURBO9_TB_MODEL_VERBOSE
-    $display("[TB: tb_dv_6809_model] @ 0x%4x : Taking %0s", `pc, name);
+    $display("[TB: tb_dv_6809_model] @ 0x%4x : Taking %0s%0s", `pc, name, (cwai_wait ? " (CWAI wake)" : ""));
 `endif
-    bus_cycles += 7; // 7+12 = 19 (E=1) / 7+3 = 10 (E=0)
-    `cc_e = entire;
-    push_regs((entire ? 8'hFF : 8'h81), `s, `u);
+    if (cwai_wait) begin
+      bus_cycles += 2; // vector fetch only
+      cwai_wait   = 1'b0;
+    end else begin
+      bus_cycles += 7; // 7+12 = 19 (E=1) / 7+3 = 10 (E=0)
+      `cc_e = entire;
+      push_regs((entire ? 8'hFF : 8'h81), `s, `u);
+    end
     `cc_i = 1'b1;
     if (set_f) `cc_f = 1'b1;
     read_mem16(vector, `pc);

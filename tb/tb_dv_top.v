@@ -91,6 +91,7 @@ module tb_dv_top;
   `include "tc_dv_swi_instr.v"      // Testcase for software interrupts
   `include "tc_dv_irq_rand_instr.v" // Testcase for random IRQ/FIRQ/NMI
   `include "tc_dv_nmi_instr.v"      // Testcase for NMI arming
+  `include "tc_dv_cwai_instr.v"     // Testcase for CWAI
 
   localparam TEARDOWN_CYCLES = 16; // let the UART agents close their console files
 
@@ -270,6 +271,7 @@ module tb_dv_top;
       "tc_dv_swi_instr"      : tc_dv_swi_instr;      // Software Interrupt Test
       "tc_dv_irq_rand_instr" : tc_dv_irq_rand_instr; // Random Interrupt Test
       "tc_dv_nmi_instr"      : tc_dv_nmi_instr;      // NMI Arming Test
+      "tc_dv_cwai_instr"     : tc_dv_cwai_instr;     // CWAI Test
       // [TURBO9_REGRESS_TEST_CASES_END]
       
       // [TURBO9_DEBUG_TEST_CASES_START]

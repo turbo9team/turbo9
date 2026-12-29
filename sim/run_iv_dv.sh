@@ -360,10 +360,11 @@ for t in "${TESTS[@]}"; do
     echo "Run command: ${CMD[*]}"
     "${CMD[@]}" > "${t}.iv.run.raw.log" 2>&1
     rc=$?
+    echo "${rc}" > "${t}.iv.run.rc"
     if [[ ${rc} -eq 0 ]]; then
       echo "${NAME}: Run OK for ${TB}.${t}"
     else
-      echo "${NAME}: Run FAILED for ${TB}.${t}"
+      echo "${NAME}: Run FAILED for ${TB}.${t} (exit code ${rc})"
     fi
   ) &
 done
@@ -380,9 +381,15 @@ for t in "${TESTS[@]}"; do
     grep -v "warning: dumping array word" "${t}.iv.run.raw.log" > "${t}.iv.run.log"
     grep "\[TB;" "${t}.iv.run.log" >> "../${TB}.summary.iv.run.log"
     rm -f "${t}.iv.run.raw.log"
+    # A vvp killed by a signal (e.g. a segfault in Icarus itself) loses its
+    # buffered output, so name the signal instead of leaving a cut-off log.
+    rc="$(cat "${t}.iv.run.rc" 2>/dev/null || echo 0)"
+    rm -f "${t}.iv.run.rc"
+    if [[ ${rc} -gt 128 ]]; then
+      echo "[TB; run_iv_dv.sh   ] Test FAIL for ${t}: vvp exited with code ${rc} (SIG$(kill -l $((rc - 128)))), simulator crash (see ${t}/${t}.iv.run.log)" >> "../${TB}.summary.iv.run.log"
     # Require the bench's verdict: a vvp that never ran or died prints no
     # "[TB;" FAIL line and would otherwise pass.
-    if ! grep -q "Testbench PASS!" "${t}.iv.run.log"; then
+    elif ! grep -q "Testbench PASS!" "${t}.iv.run.log"; then
       echo "[TB; run_iv_dv.sh   ] Test FAIL for ${t}: no \"Testbench PASS!\" (see ${t}/${t}.iv.run.log)" >> "../${TB}.summary.iv.run.log"
     fi
   )

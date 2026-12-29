@@ -167,9 +167,12 @@ module tb_dv_6809_model
   reg         irq_reg;        // IRQ_I sampled
   reg         firq_reg;       // FIRQ_I sampled
   reg         nmi_dly_reg;    // NMI_I delayed (edge detect)
-  reg         nmi_armed_reg;  // set by the first change of S after reset
+  reg         nmi_armed_reg;  // set by the first write to S after reset
   reg  [15:0] s_dly_reg;      // S delayed (arming)
-  wire        nmi_armed = nmi_armed_reg | (`s != s_dly_reg); // armed in the clock S changes
+  integer     s_load_cnt;     // S loads that may keep the value (main loop writes)
+  integer     s_load_dly_cnt; // s_load_cnt delayed (arming)
+  wire        nmi_armed = nmi_armed_reg | (`s != s_dly_reg) |  // armed in the clock S is written
+                          (s_load_cnt != s_load_dly_cnt);
   integer     nmi_edge_cnt;   // armed NMI edges (capture block writes)
   integer     nmi_taken_cnt;  // NMIs taken (main loop writes)
   integer     boundary_cnt;   // instruction starts + dispatches, for the irq agent
@@ -187,22 +190,26 @@ module tb_dv_6809_model
   // The main loop runs just after a posedge, before these NBAs land, so it
   // sees the pins one clock late, like the DUT's interrupt_req_reg. CC masks
   // are applied in the loop, where CC is final for the previous instruction.
-  // Arming is on a change of S: rewriting S with the same value does not arm.
-  // The model writes S at the end of an instruction (e.g. the start code's
-  // PULU), so an edge in that same clock must already count as armed.
+  // Arming is on any write to S, like the RTL. A change of S catches every
+  // push/pull/JSR/RTS. s_load_cnt catches the loads that can rewrite the same
+  // value (LDS, LEAS, TFR/EXG, PULU S). The model writes S at the end of an
+  // instruction (e.g. the start code's PULU), so an edge in that same clock
+  // must already count as armed.
   always @(posedge CLK_I) begin
     if (RST_I) begin
-      irq_reg       <= 1'b0;
-      firq_reg      <= 1'b0;
-      nmi_dly_reg   <= 1'b0;
-      nmi_armed_reg <= 1'b0;
-      s_dly_reg     <= 16'h0000;
-      nmi_edge_cnt  <= 0;
+      irq_reg        <= 1'b0;
+      firq_reg       <= 1'b0;
+      nmi_dly_reg    <= 1'b0;
+      nmi_armed_reg  <= 1'b0;
+      s_dly_reg      <= 16'h0000;
+      s_load_dly_cnt <= 0;
+      nmi_edge_cnt   <= 0;
     end else begin
-      irq_reg       <= IRQ_I;
-      firq_reg      <= FIRQ_I;
-      nmi_dly_reg   <= NMI_I;
-      s_dly_reg     <= `s;
+      irq_reg        <= IRQ_I;
+      firq_reg       <= FIRQ_I;
+      nmi_dly_reg    <= NMI_I;
+      s_dly_reg      <= `s;
+      s_load_dly_cnt <= s_load_cnt;
       if (nmi_armed)                        nmi_armed_reg <= 1'b1;
       if (NMI_I & ~nmi_dly_reg & nmi_armed) nmi_edge_cnt  <= nmi_edge_cnt + 1;
     end
@@ -238,6 +245,7 @@ module tb_dv_6809_model
     `cc_f = 1'b1;
 
     nmi_taken_cnt = 0;
+    s_load_cnt    = 0;
     cwai_wait     = 1'b0;
     wait_state    = 1'b0;
     boundary_cnt  = 0;
@@ -844,6 +852,7 @@ module tb_dv_6809_model
               `cc_v = 1'b0;
               // `cc_c = 1'b0; // Not affected
               `s = data16_y;
+              s_load_cnt++;
             end
            
             ///////////////////////////////////////////// STS
@@ -1215,6 +1224,7 @@ module tb_dv_6809_model
           //`cc_v = 1'b0; // Not affected
           //`cc_c = 1'b0; // Not affected
           `s = data16_y;
+          s_load_cnt++;
         end
 
         ///////////////////////////////////////////// LEAU
@@ -1257,6 +1267,7 @@ module tb_dv_6809_model
           bus_cycles += 5;
           read_mem8(`pc++, `postbyte);
           pull_regs(`postbyte, `u, `s);
+          if (`postbyte[6]) s_load_cnt++; // PULU S
         end
 
         ///////////////////////////////////////////// RTS (stack)
@@ -2086,6 +2097,7 @@ module tb_dv_6809_model
       4'b1110 : tmp              = data16; // Undefined
       default : tmp              = data16; // Undefined
     endcase
+    if (idx == 4'b0100) s_load_cnt++; // S load (TFR/EXG)
   end
   endtask
 

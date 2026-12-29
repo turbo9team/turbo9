@@ -13,15 +13,15 @@ microcode address $00.
 
 ## Summary
 
-| Source | Vector | Priority | Masked by     | Stacked          | E | Sets I | Sets F |
-|--------|--------|----------|---------------|------------------|---|--------|--------|
-| RESET  | $FFFE  | 1        | none          | nothing          | 1 | yes    | yes    |
-| NMI    | $FFFC  | 2        | not yet armed | entire state     | 1 | yes    | yes    |
-| FIRQ   | $FFF6  | 3        | F             | PC, CC           | 0 | yes    | yes    |
-| IRQ    | $FFF8  | 4        | I             | entire state     | 1 | yes    | no     |
-| SWI    | $FFFA  | n/a      | none          | entire state     | 1 | yes    | yes    |
-| SWI2   | $FFF4  | n/a      | none          | entire state     | 1 | no     | no     |
-| SWI3   | $FFF2  | n/a      | none          | entire state     | 1 | no     | no     |
+| Source | Vector | Priority | Masked by            | Stacked      | E | Sets I | Sets F |
+|--------|--------|----------|----------------------|--------------|---|--------|--------|
+| RESET  | $FFFE  | 1        | none                 | nothing      | 1 | yes    | yes    |
+| NMI    | $FFFC  | 2        | before S initialized | entire state | 1 | yes    | yes    |
+| FIRQ   | $FFF6  | 3        | F                    | PC, CC       | 0 | yes    | yes    |
+| IRQ    | $FFF8  | 4        | I                    | entire state | 1 | yes    | no     |
+| SWI    | $FFFA  | n/a      | none                 | entire state | 1 | yes    | yes    |
+| SWI2   | $FFF4  | n/a      | none                 | entire state | 1 | no     | no     |
+| SWI3   | $FFF2  | n/a      | none                 | entire state | 1 | no     | no     |
 
 - Priority applies to the hardware lines only (1 = highest). The SWIs are
   instructions, so they run when they are executed.

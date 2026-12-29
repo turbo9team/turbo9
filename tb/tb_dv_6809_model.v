@@ -175,8 +175,11 @@ module tb_dv_6809_model
   integer     boundary_cnt;   // instruction starts + dispatches, for the irq agent
   reg  [15:0] boundary_pc;    // PC at the latest boundary, for the irq agent
   reg         cwai_wait;      // CWAI stacked, waiting for an unmasked request
+  reg         wait_state;     // in a CWAI/SYNC wait, for the irq agent
   wire        interrupt_pending = (nmi_edge_cnt != nmi_taken_cnt) |
                                   (firq_reg & ~`cc_f) | (irq_reg & ~`cc_i);
+  wire        sync_wake         = (nmi_edge_cnt != nmi_taken_cnt) |
+                                  firq_reg | irq_reg; // masks ignored
 
   ////////////////////////////////////////////////////////////////////////////
   // Interrupt Capture
@@ -236,6 +239,7 @@ module tb_dv_6809_model
 
     nmi_taken_cnt = 0;
     cwai_wait     = 1'b0;
+    wait_state    = 1'b0;
     boundary_cnt  = 0;
     boundary_pc   = 16'h0000;
 
@@ -268,7 +272,9 @@ module tb_dv_6809_model
       // Every boundary (instruction start or dispatch) bumps boundary_cnt, so
       // the irq agent counts boundaries the same way it does on the DUT.
       // A CWAI wake is not a boundary: wait here clock by clock instead.
+      // wait_state drops 1 clock after the wake, like the DUT wait word.
       if (cwai_wait) begin
+        wait_state = 1'b1;
         while (~RST_I & ~interrupt_pending) begin
           @ (posedge CLK_I);
           #1;
@@ -931,10 +937,24 @@ module tb_dv_6809_model
           bus_cycles += 2;
         end
 
-        ///////////////////////////////////////////// SYNC (inh) FIXME
+        ///////////////////////////////////////////// SYNC (inh)
+        //
+        // Wait for any line, masked or not. Same clocks as the DUT: first
+        // check right after the opcode fetch clock, decide 1 clock after the
+        // wake (no idle cycles, even without TURBO9_TB_MODEL_FAST). The next
+        // loop top is a normal boundary: unmasked takes the interrupt,
+        // masked runs the next opcode.
+        //
         8'h13 : begin
-          $display("[TB: tb_dv_6809_model] ERROR: Unimplemented SYNC opcode!");
-          hasta_la_vista_baby;
+          wait_state = 1'b1;
+          while (~RST_I & ~sync_wake) begin
+            @ (posedge CLK_I);
+            #1;
+          end
+          @ (posedge CLK_I);
+          #1;
+          wait_state = 1'b0;
+          bus_cycles = 0; // 6809 >= 4
         end
 
         ///////////////////////////////////////////// EMUL
@@ -2106,6 +2126,11 @@ module tb_dv_6809_model
     $display("[TB: tb_dv_6809_model] @ 0x%4x : Taking %0s%0s", `pc, name, (cwai_wait ? " (CWAI wake)" : ""));
 `endif
     if (cwai_wait) begin
+      // One clock for the DUT's ack/GO_VEC words, so a 2-clock pulse that
+      // starts at the wake is gone by the handler's first boundary on both.
+      @ (posedge CLK_I);
+      #1;
+      wait_state  = 1'b0;
       bus_cycles += 2; // vector fetch only
       cwai_wait   = 1'b0;
     end else begin

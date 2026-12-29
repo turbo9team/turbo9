@@ -239,7 +239,7 @@
         //
         write_reset_vector(1'b0);
         write_interrupt_vectors(1'b0);
-        irq_agent_load(1'b1);
+        I_tb_dv_irq_agent.irq_agent_load(1'b1, seed);
 
 
         ///////////////// Copy testbench program into model and DUT memory
@@ -310,7 +310,7 @@
       end
     end
 
-    irq_agent_load(1'b0); // leave the pins quiet for the next testcase
+    I_tb_dv_irq_agent.irq_agent_load(1'b0, seed); // leave the pins quiet for the next testcase
   end
   endtask
 

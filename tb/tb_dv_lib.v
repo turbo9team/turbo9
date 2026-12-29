@@ -492,52 +492,6 @@
 
 
   ////////////////////////////////////////////////////////////////////////////
-  // Load the Interrupt Agent
-  ////////////////////////////////////////////////////////////////////////////
-  // Random vectors (IRQ/FIRQ at irq_density, NMI at nmi_density percent per
-  // boundary), or fixed ones from +irq_vec/+firq_vec/+nmi_vec (hex) for
-  // directed debug. Bit 0 is always 0 (the agent arms on boundary 0).
-  task irq_agent_load(input enable);
-    reg [31:0] vec [0:2];
-    reg [31:0] plusarg_vec;
-    integer    line;
-    integer    bit_idx;
-  begin
-    for (line = 0; line < 3; line++) begin
-      for (bit_idx = 0; bit_idx < 32; bit_idx++) begin
-        vec[line][bit_idx] = (({$random(seed)} % 100) <
-                              ((line == 2) ? I_tb_dv_irq_agent.nmi_density : I_tb_dv_irq_agent.density));
-      end
-    end
-    if ($value$plusargs("irq_vec=%h",  plusarg_vec)) vec[0] = plusarg_vec;
-    if ($value$plusargs("firq_vec=%h", plusarg_vec)) vec[1] = plusarg_vec;
-    if ($value$plusargs("nmi_vec=%h",  plusarg_vec)) vec[2] = plusarg_vec;
-    I_tb_dv_irq_agent.enable    = enable;
-    I_tb_dv_irq_agent.irq_bits  = vec[0] & ~32'h1;
-    I_tb_dv_irq_agent.firq_bits = vec[1] & ~32'h1;
-    I_tb_dv_irq_agent.nmi_bits  = vec[2] & ~32'h1;
-    $display("[TB: irq_agent_load ] enable=%b IRQ=0x%8x FIRQ=0x%8x NMI=0x%8x",
-             enable, I_tb_dv_irq_agent.irq_bits, I_tb_dv_irq_agent.firq_bits, I_tb_dv_irq_agent.nmi_bits);
-  end
-  endtask
-
-
-  ////////////////////////////////////////////////////////////////////////////
-  // Set the Interrupt Agent (directed vectors)
-  ////////////////////////////////////////////////////////////////////////////
-  task irq_agent_set(input enable, input [31:0] irq, input [31:0] firq, input [31:0] nmi);
-  begin
-    I_tb_dv_irq_agent.enable    = enable;
-    I_tb_dv_irq_agent.irq_bits  = irq  & ~32'h1;
-    I_tb_dv_irq_agent.firq_bits = firq & ~32'h1;
-    I_tb_dv_irq_agent.nmi_bits  = nmi  & ~32'h1;
-    $display("[TB: irq_agent_set  ] enable=%b IRQ=0x%8x FIRQ=0x%8x NMI=0x%8x",
-             enable, I_tb_dv_irq_agent.irq_bits, I_tb_dv_irq_agent.firq_bits, I_tb_dv_irq_agent.nmi_bits);
-  end
-  endtask
-
-
-  ////////////////////////////////////////////////////////////////////////////
   // Save Testbench Memory
   ////////////////////////////////////////////////////////////////////////////
   task save_tb_mem(input [(32*8)-1:0] test_name, input [7:0] prebyte, input [7:0] opcode, input integer itr_idx);

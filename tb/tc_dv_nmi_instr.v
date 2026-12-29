@@ -157,7 +157,7 @@
         //
         write_tb_mem16p(`asm_reset_vector, `asm_code_under_test); $display("setting Reset Vector to `asm_code_under_test (no start code)");
         write_interrupt_vectors(1'b0);
-        irq_agent_set(1'b1, 32'h0, 32'h0, nmi_pat_list[pat_idx]);
+        I_tb_dv_irq_agent.irq_agent_set(1'b1, 32'h0, 32'h0, nmi_pat_list[pat_idx]);
 
 
         ///////////////// Copy testbench program into model and DUT memory
@@ -228,7 +228,7 @@
       end
     end
 
-    irq_agent_set(1'b0, 32'h0, 32'h0, 32'h0); // leave the pins quiet for the next testcase
+    I_tb_dv_irq_agent.irq_agent_set(1'b0, 32'h0, 32'h0, 32'h0); // leave the pins quiet for the next testcase
   end
   endtask
 

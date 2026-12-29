@@ -91,7 +91,7 @@ module tb_dv_top;
   `include "tc_dv_swi_instr.v"      // Testcase for software interrupts
   `include "tc_dv_irq_rand_instr.v" // Testcase for random IRQ/FIRQ/NMI
   `include "tc_dv_nmi_instr.v"      // Testcase for NMI arming
-  `include "tc_dv_cwai_instr.v"     // Testcase for CWAI
+  `include "tc_dv_irq_wait_instr.v" // Testcase for CWAI/SYNC waits
 
   localparam TEARDOWN_CYCLES = 16; // let the UART agents close their console files
 
@@ -271,7 +271,7 @@ module tb_dv_top;
       "tc_dv_swi_instr"      : tc_dv_swi_instr;      // Software Interrupt Test
       "tc_dv_irq_rand_instr" : tc_dv_irq_rand_instr; // Random Interrupt Test
       "tc_dv_nmi_instr"      : tc_dv_nmi_instr;      // NMI Arming Test
-      "tc_dv_cwai_instr"     : tc_dv_cwai_instr;     // CWAI Test
+      "tc_dv_irq_wait_instr" : tc_dv_irq_wait_instr; // CWAI/SYNC Wait Test
       // [TURBO9_REGRESS_TEST_CASES_END]
       
       // [TURBO9_DEBUG_TEST_CASES_START]
@@ -431,10 +431,14 @@ module tb_dv_top;
     .CLK_I                (sysclk                                          ),
     .RST_I                (tb_rst_sync                                     ),
 
-    // Inputs: DUT and Model boundaries
+    // Inputs: DUT and Model boundaries and waits (5 = SYNC, 7 = CWAI wait word)
     .DUT_BOUNDARY_I       (`dut_useq.JTA_MICRO_OP_O & ~`dut_useq.STALL_MICROCYCLE_I),
+    .DUT_WAIT_I           (((`dut_uopgen.uop_micro_seq_cond_sel_reg == 4'h5) |
+                            (`dut_uopgen.uop_micro_seq_cond_sel_reg == 4'h7)) &
+                           ~`dut_useq.STALL_MICROCYCLE_I                   ),
     .DUT_PC_I             (`dut_pc                                         ),
     .MODEL_BOUNDARY_CNT_I (`model_cpu.boundary_cnt                         ),
+    .MODEL_WAIT_I         (`model_cpu.wait_state                           ),
     .MODEL_PC_I           (`model_cpu.boundary_pc                          ),
 
     // Outputs: forced onto the core pins (the soc_tops tie them to 1'b0)

@@ -169,7 +169,8 @@
 `define dut_uart_rx_full    `dut_soc.I_t6551.rx_data_reg_full
 
 // DUT core internals for the irq agent (same below every soc_top variant)
-`define dut_useq            `dut_core.I_turbo9_pipeline.I_turbo9_decode_stage.I_turbo9_uop_generator.I_turbo9_microsequencer
+`define dut_uopgen          `dut_core.I_turbo9_pipeline.I_turbo9_decode_stage.I_turbo9_uop_generator
+`define dut_useq            `dut_uopgen.I_turbo9_microsequencer
 `define dut_pc              `dut_core.I_turbo9_pipeline.I_turbo9_execute_stage.I_turbo9_register_array.pc_reg
 `define model_cpu           I_tb_dv_soc_top_model.I_tb_dv_6809_model
 

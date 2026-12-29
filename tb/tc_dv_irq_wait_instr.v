@@ -33,7 +33,7 @@
 // [TURBO9_LICENSE_END]
 //////////////////////////////////////////////////////////////////////////////
 // Engineer: Kevin Phillipson
-// Description: Testcase: CWAI with random IRQ/FIRQ/NMI wake
+// Description: Testcase: CWAI/SYNC waits under random IRQ/FIRQ/NMI and pulses
 //
 //////////////////////////////////////////////////////////////////////////////
 // History:
@@ -44,64 +44,58 @@
 // [TURBO9_HEADER_END]
 
 /////////////////////////////////////////////////////////////////////////////
-//                      CWAI Testcase (random wake)
 /////////////////////////////////////////////////////////////////////////////
-// CWAI #imm with a random CC (I/F included) and imm. The agent sets random
-// lines at the CWAI boundary, the only time they can change before the wake.
-// If nothing would be unmasked after CC &= imm, NMI is forced so it wakes.
-// The handler frame on U shows the wake (B = vector, CC = E/I/F).
-//
-//   code_under_test:
-//     cwai  #imm
-//     jmp   done_s_ptr
+//                  CWAI/SYNC Wait Interrupt Testcase
+/////////////////////////////////////////////////////////////////////////////
+// Code under test is 12 random picks of INC [>ptr], CWAI #imm and SYNC, then
+// JMP to done, with a random CC (I/F included). INC [>ptr] is 3+ clocks on
+// both sides, so a short IRQ/FIRQ pulse at its start is dropped on both.
+// ptr and its target sit at the data block start, below the handler frames. The irq agent drives random
+// IRQ/FIRQ/NMI levels and 1-clock pulses per event (boundary or wait start),
+// and its watchdog NMI wakes any wait nothing else does. Handler frames on U
+// show what was taken where.
 
-  `define TEST_CWAI_RESET_CYCLES   40  // (16  nominal)
-  `define TEST_CWAI_START_CYCLES   200 // (100 nominal)
-  `define TEST_CWAI_FINISH_CYCLES  500 // (100 nominal)
+  `define TEST_IRQ_WAIT_RESET_CYCLES   40   // (16   nominal)
+  `define TEST_IRQ_WAIT_START_CYCLES   200  // (100  nominal)
+  `define TEST_IRQ_WAIT_FINISH_CYCLES  5000 // (1000 nominal)
+  `define TEST_IRQ_WAIT_SLOTS          12
 
   ////////////////////////////////////////////////////////////////////////////
-  // Test CWAI
+  // Test CWAI/SYNC Waits with Interrupts
   ////////////////////////////////////////////////////////////////////////////
-  task tc_dv_cwai_instr;
+  task tc_dv_irq_wait_instr;
 
     reg [15:0] addr_ptr;
     reg [31:0] rand32;
+    reg [63:0] inc_mask; // bit k = INC [>ptr] at code_under_test+k
 
-    reg [ 7:0] init_cc;
-    reg [ 7:0] imm;
-    reg [ 7:0] cc_wait; // CC while waiting (init_cc & imm)
-    reg        irq;
-    reg        firq;
-    reg        nmi;
-
+    integer slot_idx;
     integer error_cnt;
     integer rand_itr_idx;
 
 
   begin
-    $display("[TB: tc_dv_cwai_instr]");
-    $display("[TB: tc_dv_cwai_instr]");
-    $display("[TB: tc_dv_cwai_instr] ////////////////////////////////////////////////////////////////////");
-    $write("[TB; tc_dv_cwai_instr] // Testcase ");
-    print_opcode_info(8'h00, 8'h3C, 1'b1);
-    $display("[TB: tc_dv_cwai_instr] ////////////////////////////////////////////////////////////////////");
+    $display("[TB: tc_dv_irq_wait_instr]");
+    $display("[TB: tc_dv_irq_wait_instr]");
+    $display("[TB: tc_dv_irq_wait_instr] ////////////////////////////////////////////////////////////////////");
+    $display("[TB: tc_dv_irq_wait_instr] // Testcase CWAI/SYNC waits, %0d random slots", `TEST_IRQ_WAIT_SLOTS);
+    $display("[TB: tc_dv_irq_wait_instr] ////////////////////////////////////////////////////////////////////");
 
     rand_itr_idx = 1;
     error_cnt = 0;
     while ((rand_itr_idx <= rand_itr_total) && (error_cnt == 0)) begin
 
-      $display("[TB: tc_dv_cwai_instr]");
-      $write("[TB: tc_dv_cwai_instr] Random Iteration %0d of %0d for ", rand_itr_idx, rand_itr_total);
-      print_opcode_info(8'h00, 8'h3C, 1'b1);
+      $display("[TB: tc_dv_irq_wait_instr]");
+      $display("[TB: tc_dv_irq_wait_instr] Random Iteration %0d of %0d", rand_itr_idx, rand_itr_total);
 
 
       ///////////////// Loading testbench template
       //
       if (rand_itr_idx == 1) begin
-        $display("[TB: tc_dv_cwai_instr] Loading testbench template: %0s", hex_file);
+        $display("[TB: tc_dv_irq_wait_instr] Loading testbench template: %0s", hex_file);
         $readmemh(hex_file,`tb_mem);
       end else begin
-        $display("[TB: tc_dv_cwai_instr] Skip loading testbench template for subsequent randomization iterations");
+        $display("[TB: tc_dv_irq_wait_instr] Skip loading testbench template for subsequent randomization iterations");
       end
 
 
@@ -111,29 +105,35 @@
       $display("writing random data from `asm_code_under_test to `asm_data_block_last_byte");
 
 
-      ///////////////// Pick CC, imm and the lines set at the CWAI boundary
+      ///////////////// Point ptr at the byte after it
       //
-      rand32  = {$random(seed)}; // {} = unsigned
-      init_cc = rand32[ 7:0];
-      imm     = rand32[15:8];
-      irq     = rand32[16];
-      firq    = rand32[17];
-      nmi     = rand32[18];
-      cc_wait = init_cc & imm;
-      if (~nmi & ~(firq & ~cc_wait[6]) & ~(irq & ~cc_wait[4])) begin
-        nmi = 1'b1;
-        $display("[TB: tc_dv_cwai_instr] nothing unmasked, forcing NMI");
-      end
-      $display("[TB: tc_dv_cwai_instr] CC=0x%2x imm=0x%2x (wait CC=0x%2x) IRQ=%b FIRQ=%b NMI=%b",
-               init_cc, imm, cc_wait, irq, firq, nmi);
+      write_tb_mem16p(`asm_data_addr, `asm_data_addr + 16'd2); $display("setting ptr at `asm_data_addr to its INC target");
 
 
-      ///////////////// Write opcode under test
+      ///////////////// Write random INC/CWAI/SYNC slots under test
       //
       addr_ptr = `asm_code_under_test;
-      write_opcode(8'h00, 8'h3C, addr_ptr, 1'b0);
-      write_tb_mem8p(addr_ptr++, imm); $display(" #$%2x", imm);
-      $display(" *** OPCODE UNDER TEST *** ");
+      inc_mask = 64'h0;
+      for (slot_idx = 0; slot_idx < `TEST_IRQ_WAIT_SLOTS; slot_idx++) begin
+        rand32 = {$random(seed)}; // {} = unsigned
+        case (rand32 % 3)
+          0: begin
+            inc_mask[addr_ptr - `asm_code_under_test] = 1'b1;
+            write_opcode(8'h00, 8'h6C, addr_ptr, 1'b0); // INC [>ptr]
+            write_tb_mem8(addr_ptr++, 8'h9F);
+            write_tb_mem16(addr_ptr, `asm_data_addr);
+            addr_ptr += 2;
+            $display(" [$%4x]", `asm_data_addr);
+          end
+          1: begin
+            write_opcode(8'h00, 8'h3C, addr_ptr, 1'b0); // CWAI #imm
+            write_tb_mem8p(addr_ptr++, rand32[15:8]);
+            $display(" #$%2x", rand32[15:8]);
+          end
+          default: write_opcode(8'h00, 8'h13, addr_ptr, 1'b1); // SYNC
+        endcase
+      end
+      $display(" *** CODE UNDER TEST *** ");
 
 
       ///////////////// Write JMP opcode & program done address
@@ -149,7 +149,6 @@
 
       ///////////////// Initialize the processor state on the stack
       //
-      write_tb_mem8p( `asm_init_cc,  init_cc);              $display("setting CC stack intialization value");
       write_tb_mem16p(`asm_init_u_s, `asm_data_block_end);  $display("setting U to `asm_data_block_end for the handler frames");
       write_tb_mem16p(`asm_init_pc,  `asm_code_under_test); $display("setting PC stack intialization value to `asm_code_under_test");
 
@@ -158,7 +157,8 @@
       //
       write_reset_vector(1'b0);
       write_interrupt_vectors(1'b0);
-      irq_agent_set(1'b1, {irq, 1'b0}, {firq, 1'b0}, {nmi, 1'b0}); // bit 1 = CWAI boundary
+      I_tb_dv_irq_agent.irq_agent_load(1'b1, seed);
+      I_tb_dv_irq_agent.irq_agent_pulse_load(inc_mask, seed);
 
 
       ///////////////// Copy testbench program into model and DUT memory
@@ -168,61 +168,59 @@
 
       ///////////////// Reset DUT and Model
       //
-      $display("[TB: tc_dv_cwai_instr] Resetting DUT and Model");
+      $display("[TB: tc_dv_irq_wait_instr] Resetting DUT and Model");
       reset = 1'b1;
       wait_clk_cycles(4);
 
 
       ///////////////// Ensure the output port are cleared
       //
-      $display("[TB: tc_dv_cwai_instr] Waiting for output ports of Model and DUT to clear...");
-      wait_bits_clear(8'hFF, `TEST_CWAI_RESET_CYCLES, error_cnt);
+      $display("[TB: tc_dv_irq_wait_instr] Waiting for output ports of Model and DUT to clear...");
+      wait_bits_clear(8'hFF, `TEST_IRQ_WAIT_RESET_CYCLES, error_cnt);
 
 
       ///////////////// Release Reset and begin testcase
       //
-      $display("[TB: tc_dv_cwai_instr] Release reset and begin testcase!");
+      $display("[TB: tc_dv_irq_wait_instr] Release reset and begin testcase!");
       reset = 1'b0;
 
 
       ///////////////// Waiting for indication of begining of code under test
       //
-      $display("[TB: tc_dv_cwai_instr] Waiting for Model and DUT to indicate begining of code under test...");
-      wait_bits_set(8'h01, `TEST_CWAI_START_CYCLES, error_cnt);
+      $display("[TB: tc_dv_irq_wait_instr] Waiting for Model and DUT to indicate begining of code under test...");
+      wait_bits_set(8'h01, `TEST_IRQ_WAIT_START_CYCLES, error_cnt);
 
 
       ///////////////// Waiting for indication of completed code under test
       //
-      $display("[TB: tc_dv_cwai_instr] Waiting for Model and DUT to indicate completion of code under test...");
-      wait_bits_set(8'h02, `TEST_CWAI_FINISH_CYCLES, error_cnt);
+      $display("[TB: tc_dv_irq_wait_instr] Waiting for Model and DUT to indicate completion of code under test...");
+      wait_bits_set(8'h02, `TEST_IRQ_WAIT_FINISH_CYCLES, error_cnt);
 
       wait_clk_cycles(4); // wait a few cycles to capture the output port in waveform dump
 
       error_cnt += `model_error; //add model error to error count
 
 
-      $display("[TB: tc_dv_cwai_instr] Resetting DUT and Model");
+      $display("[TB: tc_dv_irq_wait_instr] Resetting DUT and Model");
       reset = 1'b1;
       wait_clk_cycles(4);
 
       ///////////////// Running a diff on the memories
       //
-      $display("[TB: tc_dv_cwai_instr] Comparing DUT memory and Model memory...");
+      $display("[TB: tc_dv_irq_wait_instr] Comparing DUT memory and Model memory...");
       error_cnt += mem_diff_cnt(1'b0, 1'b0);
 
 
       ///////////////// Test PASS / FAIL summary
       //
       if (error_cnt == 0) begin
-        $write("[TB: tc_dv_cwai_instr] Test PASS for iteration %0d of %0d for ", rand_itr_idx, rand_itr_total);
-        print_opcode_info(8'h00, 8'h3C, 1'b1);
+        $display("[TB: tc_dv_irq_wait_instr] Test PASS for iteration %0d of %0d", rand_itr_idx, rand_itr_total);
         pass_test_cnt++;
       end else begin
-        $display("[TB: tc_dv_cwai_instr] ERROR count: %0d", error_cnt);
-        $write("[TB; tc_dv_cwai_instr] Test FAIL for iteration %0d of %0d for ", rand_itr_idx, rand_itr_total);
-        print_opcode_info(8'h00, 8'h3C, 1'b1);
-        save_tb_mem("tc_dv_cwai_instr", 8'h00, 8'h3C, rand_itr_idx);
-        $display("[TB: tc_dv_cwai_instr] Exiting randomization iteration loop... ");
+        $display("[TB: tc_dv_irq_wait_instr] ERROR count: %0d", error_cnt);
+        $display("[TB; tc_dv_irq_wait_instr] Test FAIL for iteration %0d of %0d", rand_itr_idx, rand_itr_total);
+        save_tb_mem("tc_dv_irq_wait_instr", 8'h00, 8'h13, rand_itr_idx);
+        $display("[TB: tc_dv_irq_wait_instr] Exiting randomization iteration loop... ");
         fail_test_cnt++;
       end
 
@@ -230,7 +228,6 @@
       rand_itr_idx++;
     end
 
-    irq_agent_set(1'b0, 32'h0, 32'h0, 32'h0); // leave the pins quiet for the next testcase
+    I_tb_dv_irq_agent.irq_agent_load(1'b0, seed); // leave the pins quiet for the next testcase
   end
   endtask
-

@@ -1115,8 +1115,8 @@ module tb_dv_6809_model
           //
           data16_a = read_reg(data8_a[7:4]);
           data16_b = read_reg(data8_a[3:0]);
-          write_reg(data8_a[7:4],data16_b);
           write_reg(data8_a[3:0],data16_a);
+          write_reg(data8_a[7:4],data16_b); // R1 last: wins the overlap on EXG D,A / D,B (DUT order)
         end
 
         ///////////////////////////////////////////// TFR (inh)

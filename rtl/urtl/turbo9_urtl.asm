@@ -123,15 +123,15 @@ INTERRUPT_LOOP:
   BRANCH          INTERRUPT_LOOP
   micro_op_end
 
-  ; JTB is INTERRUPT_GO_VEC (SWI decode, hardware dispatch) or CWAI_WAIT
+  ; JTB is INTERRUPT_GO_VEC (SWI decode, hardware dispatch) or INTERRUPT_CWAI
   JUMP_TABLE_B
   micro_op_end
 
   ; CWAI: state already stacked. The wait word that sees a request also
   ; reloads the vector and flags (uop_wait_interrupt_reg), then falls through
-CWAI_WAIT:
+INTERRUPT_CWAI:
   IF_NOT          INTERRUPT_REQ
-  BRANCH          CWAI_WAIT
+  BRANCH          INTERRUPT_CWAI
   micro_op_end
 
   ; R1 is PC
@@ -152,26 +152,6 @@ INTERRUPT_GO_VEC:
 
   JUMP            GO_NEW_PC ; PC must be written before "JUMP_TABLE_A_NEXT_PC"
   micro_op_end
-
-; //////////////////////////////////////////// CWAI
-; //
-CWAI:
-  decode pg1_JTA CWAI      $3C ; CWAI (imm)
-  decode pg1_JTB CWAI_WAIT $3C ; CWAI (imm)
-  decode pg1_AR  S         $3C ; CWAI (imm)
-  decode pg1_R1  PC        $3C ; CWAI (imm)
-  decode pg1_R2  CCR       $3C ; CWAI (imm)
-
-  DATA_AND        R2, IDATA ; CC AND #imm
-  DATA_WRITE      R2
-
-  SET_DATA_WIDTH  W_8
-
-  CCR_OP_W        OP_XXXXXXXX
-
-  JUMP            INTERRUPT ; E = 1, push all, then JTB = CWAI_WAIT
-  micro_op_end
-
 
 
 ; ////////////////////////////////////////////////////////////////////////////
@@ -399,30 +379,41 @@ ABX:
   JUMP_TABLE_A_NEXT_PC
   micro_op_end
 
-; //////////////////////////////////////////// EXG
+; //////////////////////////////////////////// EXG / TFR
 ; //
 EXG:
-  decode pg1_JTA EXG $1E ; EXG(inh)
-; R1 = postbyte[7:0] $1E ; EXG(inh)
-; R2 = postbyte[3:0] $1E ; EXG(inh)
+  decode pg1_JTA EXG $1E      ; EXG(inh)
+  decode pg1_JTB EXG_DONE $1E ; EXG(inh)
+; R1 = postbyte[7:0] $1E      ; EXG(inh)
+; R2 = postbyte[3:0] $1E      ; EXG(inh)
 
-  DATA_PASS_A     R1
+  decode pg1_JTA TFR $1F       ; TFR(inh)
+  decode pg1_JTB GO_NEW_PC $1F ; TFR(inh)
+; R1 = postbyte[7:0] $1F       ; TFR(inh)
+; R2 = postbyte[3:0] $1F       ; TFR(inh)
+  
+  DATA_PASS_A     R2
   DATA_WRITE      EA
   micro_op_end
 
-  DATA_PASS_A     R2
-  DATA_WRITE      R1
+TFR:
+  DATA_PASS_A     R1
+  DATA_WRITE      R2
   
   CCR_OP_W        OP_XXXXXXXX ; Just in case CCR is destination
+  
+  JUMP_TABLE_B    ; TFR -> GO_NEW_PC, EXG -> EXG_DONE
   micro_op_end
 
+EXG_DONE:
   DATA_PASS_A     EA
-  DATA_WRITE      R2
+  DATA_WRITE      R1
 
   CCR_OP_W        OP_XXXXXXXX ; Just in case CCR is destination
 
   JUMP            GO_NEW_PC ; Just in case PC is destination
   micro_op_end
+
 
 
 ; //////////////////////////////////////////// LEA S or U
@@ -583,21 +574,6 @@ CPY_LOOP:
   micro_op_end
 
 
-
-; //////////////////////////////////////////// TFR
-; //
-TFR:
-  decode pg1_JTA TFR $1F ; TFR(inh)
-; R1 = postbyte[7:0] $1F ; TFR(inh)
-; R2 = postbyte[3:0] $1F ; TFR(inh)
-
-  DATA_PASS_A     R1
-  DATA_WRITE      R2
-
-  CCR_OP_W        OP_XXXXXXXX ; Just in case CCR is destination
-
-  JUMP            GO_NEW_PC ; Just in case PC is destination
-  micro_op_end
 
 ; //
 ; ////////////////////////////////////////////////////////////////////////////
@@ -813,6 +789,27 @@ CMP:
 
   JUMP_TABLE_A_NEXT_PC
   micro_op_end
+
+
+; //////////////////////////////////////////// CWAI
+; //
+CWAI:
+  decode pg1_JTA CWAI           $3C ; CWAI (imm)
+  decode pg1_JTB INTERRUPT_CWAI $3C ; CWAI (imm)
+  decode pg1_AR  S              $3C ; CWAI (imm)
+  decode pg1_R1  PC             $3C ; CWAI (imm)
+  decode pg1_R2  CCR            $3C ; CWAI (imm)
+
+  DATA_AND        R2, IDATA ; CC AND #imm
+  DATA_WRITE      R2
+
+  SET_DATA_WIDTH  W_8
+
+  CCR_OP_W        OP_XXXXXXXX
+
+  JUMP            INTERRUPT ; E = 1, push all, then JTB = INTERRUPT_CWAI
+  micro_op_end
+
 
 ; //////////////////////////////////////////// EOR
 ; //

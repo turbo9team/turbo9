@@ -61,37 +61,37 @@ module turbo9_urtl_decode_pg2_JTB(
 
 always @* begin
   case (OPCODE_I)
-    8'h20 : PG2_JTB_O = 8'h35; // JMP         LBRA LBRN LBHI LBLS
-    8'h21 : PG2_JTB_O = 8'h35; // JMP         LBRA LBRN LBHI LBLS
-    8'h22 : PG2_JTB_O = 8'h35; // JMP         LBRA LBRN LBHI LBLS
-    8'h23 : PG2_JTB_O = 8'h35; // JMP         LBRA LBRN LBHI LBLS
-    8'h24 : PG2_JTB_O = 8'h35; // JMP         LBCC LBCS LBNE LBEQ
-    8'h25 : PG2_JTB_O = 8'h35; // JMP         LBCC LBCS LBNE LBEQ
-    8'h26 : PG2_JTB_O = 8'h35; // JMP         LBCC LBCS LBNE LBEQ
-    8'h27 : PG2_JTB_O = 8'h35; // JMP         LBCC LBCS LBNE LBEQ
-    8'h28 : PG2_JTB_O = 8'h35; // JMP         LBVC LBVS LBPL LBMI
-    8'h29 : PG2_JTB_O = 8'h35; // JMP         LBVC LBVS LBPL LBMI
-    8'h2A : PG2_JTB_O = 8'h35; // JMP         LBVC LBVS LBPL LBMI
-    8'h2B : PG2_JTB_O = 8'h35; // JMP         LBVC LBVS LBPL LBMI
-    8'h2C : PG2_JTB_O = 8'h35; // JMP         LBGE LBLT LBGT LBLE
-    8'h2D : PG2_JTB_O = 8'h35; // JMP         LBGE LBLT LBGT LBLE
-    8'h2E : PG2_JTB_O = 8'h35; // JMP         LBGE LBLT LBGT LBLE
-    8'h2F : PG2_JTB_O = 8'h35; // JMP         LBGE LBLT LBGT LBLE
+    8'h20 : PG2_JTB_O = 8'h34; // JMP         LBRA LBRN LBHI LBLS
+    8'h21 : PG2_JTB_O = 8'h34; // JMP         LBRA LBRN LBHI LBLS
+    8'h22 : PG2_JTB_O = 8'h34; // JMP         LBRA LBRN LBHI LBLS
+    8'h23 : PG2_JTB_O = 8'h34; // JMP         LBRA LBRN LBHI LBLS
+    8'h24 : PG2_JTB_O = 8'h34; // JMP         LBCC LBCS LBNE LBEQ
+    8'h25 : PG2_JTB_O = 8'h34; // JMP         LBCC LBCS LBNE LBEQ
+    8'h26 : PG2_JTB_O = 8'h34; // JMP         LBCC LBCS LBNE LBEQ
+    8'h27 : PG2_JTB_O = 8'h34; // JMP         LBCC LBCS LBNE LBEQ
+    8'h28 : PG2_JTB_O = 8'h34; // JMP         LBVC LBVS LBPL LBMI
+    8'h29 : PG2_JTB_O = 8'h34; // JMP         LBVC LBVS LBPL LBMI
+    8'h2A : PG2_JTB_O = 8'h34; // JMP         LBVC LBVS LBPL LBMI
+    8'h2B : PG2_JTB_O = 8'h34; // JMP         LBVC LBVS LBPL LBMI
+    8'h2C : PG2_JTB_O = 8'h34; // JMP         LBGE LBLT LBGT LBLE
+    8'h2D : PG2_JTB_O = 8'h34; // JMP         LBGE LBLT LBGT LBLE
+    8'h2E : PG2_JTB_O = 8'h34; // JMP         LBGE LBLT LBGT LBLE
+    8'h2F : PG2_JTB_O = 8'h34; // JMP         LBGE LBLT LBGT LBLE
     8'h3F : PG2_JTB_O = 8'h4; // INTERRUPT_GO_VEC SWI2
-    8'h93 : PG2_JTB_O = 8'h20; // CMP         CMPD (dir idx ext)
-    8'h9C : PG2_JTB_O = 8'h20; // CMP         CMPY (dir idx ext)
-    8'h9E : PG2_JTB_O = 8'h22; // LD          LDY (dir idx ext)
-    8'hA3 : PG2_JTB_O = 8'h20; // CMP         CMPD (dir idx ext)
-    8'hAC : PG2_JTB_O = 8'h20; // CMP         CMPY (dir idx ext)
-    8'hAE : PG2_JTB_O = 8'h22; // LD          LDY (dir idx ext)
-    8'hAF : PG2_JTB_O = 8'h27; // ST          STY (idx)
-    8'hB3 : PG2_JTB_O = 8'h20; // CMP         CMPD (dir idx ext)
-    8'hBC : PG2_JTB_O = 8'h20; // CMP         CMPY (dir idx ext)
-    8'hBE : PG2_JTB_O = 8'h22; // LD          LDY (dir idx ext)
-    8'hDE : PG2_JTB_O = 8'h22; // LD          LDS (dir idx ext)
-    8'hEE : PG2_JTB_O = 8'h22; // LD          LDS (dir idx ext)
-    8'hEF : PG2_JTB_O = 8'h27; // ST          STS (idx)
-    8'hFE : PG2_JTB_O = 8'h22; // LD          LDS (dir idx ext)
+    8'h93 : PG2_JTB_O = 8'h1e; // CMP         CMPD (dir idx ext)
+    8'h9C : PG2_JTB_O = 8'h1e; // CMP         CMPY (dir idx ext)
+    8'h9E : PG2_JTB_O = 8'h21; // LD          LDY (dir idx ext)
+    8'hA3 : PG2_JTB_O = 8'h1e; // CMP         CMPD (dir idx ext)
+    8'hAC : PG2_JTB_O = 8'h1e; // CMP         CMPY (dir idx ext)
+    8'hAE : PG2_JTB_O = 8'h21; // LD          LDY (dir idx ext)
+    8'hAF : PG2_JTB_O = 8'h26; // ST          STY (idx)
+    8'hB3 : PG2_JTB_O = 8'h1e; // CMP         CMPD (dir idx ext)
+    8'hBC : PG2_JTB_O = 8'h1e; // CMP         CMPY (dir idx ext)
+    8'hBE : PG2_JTB_O = 8'h21; // LD          LDY (dir idx ext)
+    8'hDE : PG2_JTB_O = 8'h21; // LD          LDS (dir idx ext)
+    8'hEE : PG2_JTB_O = 8'h21; // LD          LDS (dir idx ext)
+    8'hEF : PG2_JTB_O = 8'h26; // ST          STS (idx)
+    8'hFE : PG2_JTB_O = 8'h21; // LD          LDS (dir idx ext)
     default : PG2_JTB_O = 8'hFF; // from decode_init
   endcase
 end

@@ -443,7 +443,7 @@ always @(posedge CLK_I, posedge RST_I) begin
 `ifdef TURBO9_RTL_MIN_RESET 
     instr_inh_en_reg      <= instr_inh_en_rst;      // INFO: RESET_YES DMEM_OP not forced idle for the reset vector fetch
     instr_r1_sel_reg      <= instr_r1_sel_rst;      // INFO: RESET_YES R1 = PC for the reset vector write
-    instr_r2_sel_reg      <= instr_r2_sel_rst;      // INFO: RESET_YES unused by RESET, RESET_NO candidate
+    //instr_r2_sel_reg      <= instr_r2_sel_rst;    // INFO: RESET_NO unused by RESET
     //instr_ar_sel_reg      <= instr_ar_sel_rst;    // INFO: RESET_NO
 `else
     instr_inh_en_reg      <= instr_inh_en_rst;

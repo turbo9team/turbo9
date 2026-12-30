@@ -450,7 +450,7 @@ always @(posedge CLK_I, posedge RST_I) begin
     uop_dmem_op_reg               <= uop_dmem_op_rst;                // INFO: RESET_YES Needed for stall logic on startup
     // uop_data_width_reg            <= uop_data_width_rst;          // INFO: RESET_NO
     // uop_data_alu_sau_en_reg       <= uop_data_alu_sau_en_rst;     // INFO: RESET_NO
-    uop_stack_done_reg            <= uop_stack_done_rst;             // INFO: RESET_YES not read until cond_sel = STACK_DONE, RESET_NO candidate
+    // uop_stack_done_reg            <= uop_stack_done_rst;          // INFO: RESET_NO not read until cond_sel = STACK_DONE
     //
     uop_data_reg                  <= uop_data_rst;                   // INFO: RESET_YES Reset Vector Address
     uop_direct_en_reg             <= uop_direct_en_rst;              // INFO: RESET_YES IDATA DIRECT_EN mux needs it for the reset vector fetch

@@ -359,22 +359,22 @@ always @(posedge CLK_I, posedge RST_I) begin
 `endif
 
   if (RST_I) begin
-    adr_o_reg               <= adr_o_rst;
-    dat_o_reg               <= dat_o_rst;
-    we_o_reg                <= we_o_rst;
-    stb_o_reg               <= stb_o_rst;
-    cyc_o_reg               <= cyc_o_rst;
-    tag_dmem_rd_o_reg       <= tag_dmem_rd_o_rst;
-    tag_dmem_wr_o_reg       <= tag_dmem_wr_o_rst;
-    tag_pmem_rd_o_reg       <= tag_pmem_rd_o_rst;
-    tag_dmem_rd_o_16bit_reg <= tag_dmem_rd_o_16bit_rst;
-    tag_dmem_wr_o_16bit_reg <= tag_dmem_wr_o_16bit_rst;
+    adr_o_reg               <= adr_o_rst;               // INFO: RESET_YES ADR_O known during reset
+    dat_o_reg               <= dat_o_rst;               // INFO: RESET_YES DAT_O known during reset
+    we_o_reg                <= we_o_rst;                // INFO: RESET_YES bus idle
+    stb_o_reg               <= stb_o_rst;               // INFO: RESET_YES Wishbone: STB_O negated during reset
+    cyc_o_reg               <= cyc_o_rst;               // INFO: RESET_YES Wishbone: CYC_O negated during reset
+    tag_dmem_rd_o_reg       <= tag_dmem_rd_o_rst;       // INFO: RESET_YES no transfer tagged
+    tag_dmem_wr_o_reg       <= tag_dmem_wr_o_rst;       // INFO: RESET_YES no transfer tagged
+    tag_pmem_rd_o_reg       <= tag_pmem_rd_o_rst;       // INFO: RESET_YES no transfer tagged
+    tag_dmem_rd_o_16bit_reg <= tag_dmem_rd_o_16bit_rst; // INFO: RESET_YES no transfer tagged
+    tag_dmem_wr_o_16bit_reg <= tag_dmem_wr_o_16bit_rst; // INFO: RESET_YES no transfer tagged
     //tag_pmem_rd_o_16bit_reg <= tag_pmem_rd_o_16bit_rst;
-    tag_16bit_o_reg         <= tag_16bit_o_rst;
-    pending_cnt_reg         <= pending_cnt_rst;
-    dat_o_lo_byte_reg       <= dat_o_lo_byte_rst;
-    dat_i_hi_byte_reg       <= dat_i_hi_byte_rst;
-    tag_16bit_i_reg         <= tag_16bit_i_rst;
+    tag_16bit_o_reg         <= tag_16bit_o_rst;         // INFO: RESET_YES no transfer tagged
+    pending_cnt_reg         <= pending_cnt_rst;         // INFO: RESET_YES running count of acks outstanding, drives CYC_O
+    dat_o_lo_byte_reg       <= dat_o_lo_byte_rst;       // INFO: RESET_YES low byte of a 16-bit write
+    dat_i_hi_byte_reg       <= dat_i_hi_byte_rst;       // INFO: RESET_YES high byte of a 16-bit read
+    tag_16bit_i_reg         <= tag_16bit_i_rst;         // INFO: RESET_YES ack width of the read in flight
 
   end else begin
 

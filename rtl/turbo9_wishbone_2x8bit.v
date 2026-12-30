@@ -450,21 +450,21 @@ always @(posedge CLK_I, posedge RST_I) begin
 `endif
 
   if (RST_I) begin
-    even_adr_o_reg          <= even_adr_o_rst;
-    even_dat_o_reg          <= even_dat_o_rst;
-    even_we_o_reg           <= even_we_o_rst;
-    even_stb_o_reg          <= even_stb_o_rst;
-    odd_adr_o_reg           <= odd_adr_o_rst;
-    odd_dat_o_reg           <= odd_dat_o_rst;
-    odd_we_o_reg            <= odd_we_o_rst;
-    odd_stb_o_reg           <= odd_stb_o_rst;
-    cyc_o_reg               <= cyc_o_rst;
-    even_tag_dmem_rd_o_reg  <= even_tag_dmem_rd_o_rst;
-    even_tag_dmem_wr_o_reg  <= even_tag_dmem_wr_o_rst;
-    even_tag_pmem_rd_o_reg  <= even_tag_pmem_rd_o_rst;
-    even_tag_adr0_o_reg     <= even_tag_adr0_o_rst;
-    even_tag_width_o_reg    <= even_tag_width_o_rst;
-    pending_cnt_reg         <= pending_cnt_rst;
+    even_adr_o_reg          <= even_adr_o_rst;         // INFO: RESET_YES ADR_O known during reset
+    even_dat_o_reg          <= even_dat_o_rst;         // INFO: RESET_YES DAT_O known during reset
+    even_we_o_reg           <= even_we_o_rst;          // INFO: RESET_YES bus idle
+    even_stb_o_reg          <= even_stb_o_rst;         // INFO: RESET_YES Wishbone: STB_O negated during reset
+    odd_adr_o_reg           <= odd_adr_o_rst;          // INFO: RESET_YES ADR_O known during reset
+    odd_dat_o_reg           <= odd_dat_o_rst;          // INFO: RESET_YES DAT_O known during reset
+    odd_we_o_reg            <= odd_we_o_rst;           // INFO: RESET_YES bus idle
+    odd_stb_o_reg           <= odd_stb_o_rst;          // INFO: RESET_YES Wishbone: STB_O negated during reset
+    cyc_o_reg               <= cyc_o_rst;              // INFO: RESET_YES Wishbone: CYC_O negated during reset
+    even_tag_dmem_rd_o_reg  <= even_tag_dmem_rd_o_rst; // INFO: RESET_YES no transfer tagged
+    even_tag_dmem_wr_o_reg  <= even_tag_dmem_wr_o_rst; // INFO: RESET_YES no transfer tagged
+    even_tag_pmem_rd_o_reg  <= even_tag_pmem_rd_o_rst; // INFO: RESET_YES no transfer tagged
+    even_tag_adr0_o_reg     <= even_tag_adr0_o_rst;    // INFO: RESET_YES no transfer tagged
+    even_tag_width_o_reg    <= even_tag_width_o_rst;   // INFO: RESET_YES no transfer tagged
+    pending_cnt_reg         <= pending_cnt_rst;        // INFO: RESET_YES running count of acks outstanding, drives CYC_O
   end else begin
     if (~stall_i) begin
       even_adr_o_reg          <= even_adr_o_nxt;

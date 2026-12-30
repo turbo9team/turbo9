@@ -558,7 +558,11 @@ always @(posedge CLK_I) begin
 always @(posedge CLK_I, posedge RST_I) begin
 `endif
   if (RST_I) begin
+`ifdef TURBO9_RTL_MIN_RESET
+    //msb_byte_reg  <= msb_byte_rst; // INFO: RESET_NO
+`else
     msb_byte_reg    <= msb_byte_rst; // INFO: Could remove if data_mem_ctrl register was used
+`endif
   end else begin
     if (~STALL_I) begin // STALL_I should be generated externally and must be _registered_
       msb_byte_reg  <= msb_byte_nxt;

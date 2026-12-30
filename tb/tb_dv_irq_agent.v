@@ -42,6 +42,7 @@
 //   File created
 // 12.29.2026 - Kevin Phillipson
 //   Wait start events, 1-clock pulses, wake watchdog
+//   64 events per vector
 //
 //////////////////////////////////////////////////////////////////////////////
 // [TURBO9_HEADER_END]
@@ -103,7 +104,7 @@ module tb_dv_irq_agent
   output reg        MODEL_NMI_O
 );
 
-  localparam EVENTS    = 32;
+  localparam EVENTS    = 64;
   localparam WDOG_CLKS = 16;
 
   ////////////////////////////////////////////////////////////////////////////
@@ -145,13 +146,13 @@ module tb_dv_irq_agent
   // boundary), or fixed ones from +irq_vec/+firq_vec/+nmi_vec (hex) for
   // directed debug. Bit 0 is always 0 (the agent arms on boundary 0).
   task irq_agent_load(input en, inout integer seed);
-    reg [31:0] vec [0:2];
-    reg [31:0] plusarg_vec;
+    reg [EVENTS-1:0] vec [0:2];
+    reg [EVENTS-1:0] plusarg_vec;
     integer    line;
     integer    bit_idx;
   begin
     for (line = 0; line < 3; line++) begin
-      for (bit_idx = 0; bit_idx < 32; bit_idx++) begin
+      for (bit_idx = 0; bit_idx < EVENTS; bit_idx++) begin
         vec[line][bit_idx] = (({$random(seed)} % 100) < ((line == 2) ? nmi_density : density));
       end
     end
@@ -159,11 +160,11 @@ module tb_dv_irq_agent
     if ($value$plusargs("firq_vec=%h", plusarg_vec)) vec[1] = plusarg_vec;
     if ($value$plusargs("nmi_vec=%h",  plusarg_vec)) vec[2] = plusarg_vec;
     enable    = en;
-    irq_bits  = vec[0] & ~32'h1;
-    firq_bits = vec[1] & ~32'h1;
-    nmi_bits  = vec[2] & ~32'h1;
+    irq_bits  = vec[0] & ~1;
+    firq_bits = vec[1] & ~1;
+    nmi_bits  = vec[2] & ~1;
     irq_agent_pulse_clear;
-    $display("[TB: irq_agent_load ] enable=%b IRQ=0x%8x FIRQ=0x%8x NMI=0x%8x",
+    $display("[TB: irq_agent_load ] enable=%b IRQ=0x%16x FIRQ=0x%16x NMI=0x%16x",
              enable, irq_bits, firq_bits, nmi_bits);
   end
   endtask
@@ -176,8 +177,8 @@ module tb_dv_irq_agent
   // inc_mask bit k = an instruction 3+ clocks long on both sides at
   // code_under_test+k, where IRQ/FIRQ pulses may also fire.
   task irq_agent_pulse_load(input [63:0] inc_mask_in, inout integer seed);
-    reg [31:0] vec   [0:2];
-    reg [31:0] level [0:2];
+    reg [EVENTS-1:0] vec   [0:2];
+    reg [EVENTS-1:0] level [0:2];
     integer    line;
     integer    bit_idx;
   begin
@@ -185,17 +186,17 @@ module tb_dv_irq_agent
     level[1] = firq_bits;
     level[2] = nmi_bits;
     for (line = 0; line < 3; line++) begin
-      for (bit_idx = 0; bit_idx < 32; bit_idx++) begin
+      for (bit_idx = 0; bit_idx < EVENTS; bit_idx++) begin
         vec[line][bit_idx] = (({$random(seed)} % 100) < ((line == 2) ? nmi_density : density));
       end
-      vec[line] = vec[line] & ~32'h1 & ~((level[line] | vec[line]) >> 1);
+      vec[line] = vec[line] & ~1 & ~((level[line] | vec[line]) >> 1);
     end
     irq_pulse_bits  = vec[0];
     firq_pulse_bits = vec[1];
     nmi_pulse_bits  = vec[2];
     pulse_clks      = 1 + ({$random(seed)} % 2);
     inc_mask        = inc_mask_in;
-    $display("[TB: irq_agent_pulse] IRQ=0x%8x FIRQ=0x%8x NMI=0x%8x width=%0d INC=0x%16x",
+    $display("[TB: irq_agent_pulse] IRQ=0x%16x FIRQ=0x%16x NMI=0x%16x width=%0d INC=0x%16x",
              irq_pulse_bits, firq_pulse_bits, nmi_pulse_bits, pulse_clks, inc_mask);
   end
   endtask
@@ -205,9 +206,9 @@ module tb_dv_irq_agent
   ////////////////////////////////////////////////////////////////////////////
   task irq_agent_pulse_clear;
   begin
-    irq_pulse_bits  = 32'h0;
-    firq_pulse_bits = 32'h0;
-    nmi_pulse_bits  = 32'h0;
+    irq_pulse_bits  = {EVENTS{1'b0}};
+    firq_pulse_bits = {EVENTS{1'b0}};
+    nmi_pulse_bits  = {EVENTS{1'b0}};
     pulse_clks      = 1;
     inc_mask        = 64'h0;
   end
@@ -216,14 +217,14 @@ module tb_dv_irq_agent
   ////////////////////////////////////////////////////////////////////////////
   // Set the Interrupt Agent (directed vectors)
   ////////////////////////////////////////////////////////////////////////////
-  task irq_agent_set(input en, input [31:0] irq, input [31:0] firq, input [31:0] nmi);
+  task irq_agent_set(input en, input [EVENTS-1:0] irq, input [EVENTS-1:0] firq, input [EVENTS-1:0] nmi);
   begin
     enable    = en;
-    irq_bits  = irq  & ~32'h1;
-    firq_bits = firq & ~32'h1;
-    nmi_bits  = nmi  & ~32'h1;
+    irq_bits  = irq  & ~1;
+    firq_bits = firq & ~1;
+    nmi_bits  = nmi  & ~1;
     irq_agent_pulse_clear;
-    $display("[TB: irq_agent_set  ] enable=%b IRQ=0x%8x FIRQ=0x%8x NMI=0x%8x",
+    $display("[TB: irq_agent_set  ] enable=%b IRQ=0x%16x FIRQ=0x%16x NMI=0x%16x",
              enable, irq_bits, firq_bits, nmi_bits);
   end
   endtask
@@ -244,7 +245,7 @@ module tb_dv_irq_agent
   wire [15:0] dut_pc_ofs    = DUT_PC_I - ARM_PC;
   wire        dut_pulse_ok  = dut_wait_rise | // IRQ/FIRQ pulses
                               (DUT_BOUNDARY_I & (dut_pc_ofs < 16'd64) & inc_mask[dut_pc_ofs[5:0]]);
-  wire  [4:0] dut_nxt       = dut_idx + 1;
+  wire  [5:0] dut_nxt       = dut_idx + 1;
 
   always @(negedge CLK_I) begin
     if (RST_I) begin
@@ -316,7 +317,7 @@ module tb_dv_irq_agent
   wire [15:0] model_pc_ofs    = MODEL_PC_I - ARM_PC;
   wire        model_pulse_ok  = model_wait_rise | // IRQ/FIRQ pulses
                                 (model_boundary & (model_pc_ofs < 16'd64) & inc_mask[model_pc_ofs[5:0]]);
-  wire  [4:0] model_nxt       = model_idx + 1;
+  wire  [5:0] model_nxt       = model_idx + 1;
 
   always @(negedge CLK_I) begin
     if (RST_I) begin

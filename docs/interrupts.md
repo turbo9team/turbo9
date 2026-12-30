@@ -78,7 +78,8 @@ microcode address $00.
   - 6809 Spec: I and F set, the rest undefined
   - Turbo9 Behavior: E = 1. With `TURBO9_RTL_MIN_RESET` the other CC bits
     are not reset (undefined, as on the 6809). Otherwise they reset to 0.
-- DP = $00. A, B, X, Y, U, S are not reset.
+- DP = $00. A, B, X, Y, U, S are reset to 0, or not reset with
+  `TURBO9_RTL_MIN_RESET`.
 - NMI is disarmed until the first write to S.
 
 ## IRQ
@@ -113,7 +114,8 @@ microcode address $00.
   so it is not lost.
 - Arming: NMI is disarmed by reset and armed by the first write to S
   (for example LDS). Edges before arming are dropped, not held.
-  - 6809 Spec: NMI is disabled after reset until S is loaded
+  - 6809 Spec: NMI is disabled after reset until S is loaded. The reset
+    flowchart arms NMI on an MPU write to S.
   - Turbo9 Behavior: any write to S arms it, even one that writes the
     same value. The NMI mask is internal: it is not part of CC and is
     never stacked.

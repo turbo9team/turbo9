@@ -44,8 +44,9 @@
 # ////////////////////////////////////////////////////////////////////////////
 # [TURBO9_HEADER_END]
 
-# turbo9 + turbo9_s only, the every-RTL-change check. run_regress.sh covers
-# all six variants.
+# turbo9 + turbo9_s only, plus turbo9_s with TURBO9_RTL_MIN_RESET. The
+# every-RTL-change check. run_regress.sh covers all six variants.
 ../sim/run_iv_dv.sh --regress --plusarg=rand_itr=1 --define=TURBO9_TB_DUT_TURBO9     --name=dut_turbo9
 ../sim/run_iv_dv.sh --regress --plusarg=rand_itr=1 --define=TURBO9_TB_DUT_TURBO9_S   --name=dut_turbo9_s
+../sim/run_iv_dv.sh --regress --plusarg=rand_itr=1 --define=TURBO9_TB_DUT_TURBO9_S   --define=TURBO9_RTL_MIN_RESET --name=dut_turbo9_s_min_reset
 

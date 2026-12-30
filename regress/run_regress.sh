@@ -47,6 +47,8 @@
 # All variants.
 ../sim/run_iv_dv.sh --regress --plusarg=rand_itr=10 --define=TURBO9_TB_DUT_TURBO9     --name=dut_turbo9
 ../sim/run_iv_dv.sh --regress --plusarg=rand_itr=10 --define=TURBO9_TB_DUT_TURBO9_S   --name=dut_turbo9_s
+../sim/run_iv_dv.sh --regress --plusarg=rand_itr=10 --define=TURBO9_TB_DUT_TURBO9     --define=TURBO9_RTL_MIN_RESET --name=dut_turbo9_min_reset
+../sim/run_iv_dv.sh --regress --plusarg=rand_itr=10 --define=TURBO9_TB_DUT_TURBO9_S   --define=TURBO9_RTL_MIN_RESET --name=dut_turbo9_s_min_reset
 ../sim/run_iv_dv.sh --regress --plusarg=rand_itr=10 --define=TURBO9_TB_DUT_TURBO9_R   --name=dut_turbo9_r
 ../sim/run_iv_dv.sh --regress --plusarg=rand_itr=10 --define=TURBO9_TB_DUT_TURBO9_GT  --name=dut_turbo9_gt
 ../sim/run_iv_dv.sh --regress --plusarg=rand_itr=10 --define=TURBO9_TB_DUT_TURBO9_GTS --name=dut_turbo9_gts

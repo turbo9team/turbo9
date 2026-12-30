@@ -288,7 +288,7 @@ always @(posedge CLK_I, posedge RST_I) begin
     // u_reg      <= u_rst;  // INFO: RESET_NO
     // s_reg      <= s_rst;  // INFO: RESET_NO
     // pc_reg     <= pc_rst; // INFO: RESET_NO
-    dpr_reg    <= dpr_rst;   // INFO: RESET_YES
+    dpr_reg    <= dpr_rst;   // INFO: RESET_YES 6809 clears DP on reset
     // ea_reg     <= ea_rst; // INFO: RESET_NO
     // new_pc_wr_en_reg <= new_pc_wr_en_rst; // INFO: RESET_NO
 `else

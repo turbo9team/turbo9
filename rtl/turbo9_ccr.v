@@ -153,6 +153,16 @@ reg     f_reg, f_nxt;       // Fast Interrupt Mask
 reg     e_reg, e_nxt;       // Entire State on Stack
 reg     nmi_msk_reg;        // NMI Mask (not in CC, not stacked)
 wire    nmi_msk_nxt;
+
+localparam  c_rst       = 1'b0;
+localparam  v_rst       = 1'b0;
+localparam  z_rst       = 1'b0;
+localparam  n_rst       = 1'b0;
+localparam  i_rst       = 1'b1;
+localparam  h_rst       = 1'b0;
+localparam  f_rst       = 1'b1;
+localparam  e_rst       = 1'b0;
+localparam  nmi_msk_rst = 1'b1; // INFO: NMI disarmed until the first write to S
                    
 //
 ////////////////////////////////////////
@@ -344,25 +354,25 @@ always @(posedge CLK_I, posedge RST_I) begin
   if (RST_I) begin
     //
 `ifdef TURBO9_RTL_MIN_RESET 
-    // c_reg <=  1'b0;        // INFO: RESET_NO 
-    // v_reg <=  1'b0;        // INFO: RESET_NO
-    // z_reg <=  1'b0;        // INFO: RESET_NO
-    // n_reg <=  1'b0;        // INFO: RESET_NO
-    // i_reg <=  1'b1;        // INFO: RESET_NO
-    // h_reg <=  1'b0;        // INFO: RESET_NO
-    // f_reg <=  1'b1;        // INFO: RESET_NO
-    // e_reg <=  1'b0;        // INFO: RESET_NO
-    nmi_msk_reg <=  1'b1;     // INFO: RESET_YES 1 -> NMI masked
+    // c_reg       <= c_rst;       // INFO: RESET_NO
+    // v_reg       <= v_rst;       // INFO: RESET_NO
+    // z_reg       <= z_rst;       // INFO: RESET_NO
+    // n_reg       <= n_rst;       // INFO: RESET_NO
+    // i_reg       <= i_rst;       // INFO: RESET_NO set by the RESET INTERRUPT routine (IF_11o1oooo)
+    // h_reg       <= h_rst;       // INFO: RESET_NO
+    // f_reg       <= f_rst;       // INFO: RESET_NO set by the RESET INTERRUPT routine (IF_11o1oooo)
+    // e_reg       <= e_rst;       // INFO: RESET_NO set by the RESET INTERRUPT routine (IF_11o1oooo)
+    nmi_msk_reg    <= nmi_msk_rst; // INFO: RESET_YES NMI disarmed until the first write to S
 `else
-    c_reg <=  1'b0;
-    v_reg <=  1'b0;
-    z_reg <=  1'b0;
-    n_reg <=  1'b0;
-    i_reg <=  1'b1;
-    h_reg <=  1'b0;
-    f_reg <=  1'b1;
-    e_reg <=  1'b0;
-    nmi_msk_reg <=  1'b1;
+    c_reg          <= c_rst;
+    v_reg          <= v_rst;
+    z_reg          <= z_rst;
+    n_reg          <= n_rst;
+    i_reg          <= i_rst;
+    h_reg          <= h_rst;
+    f_reg          <= f_rst;
+    e_reg          <= e_rst;
+    nmi_msk_reg    <= nmi_msk_rst;
 `endif
     //
   end else begin

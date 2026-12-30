@@ -238,7 +238,7 @@ reg         rr1_wr2_en;
 reg [7:0]   stk_postbyte_msk;
 reg [7:0]   stk_postbyte_nxt;
 reg [7:0]   stk_postbyte_reg;
-localparam  stk_postbyte_rst = 8'h00; // Required for RESET
+localparam  stk_postbyte_rst = 8'h00; // INFO: nothing to push on RESET
 
 reg  [3:0]  stk_a_sel_nxt;
 reg  [3:0]  stk_a_sel_reg;
@@ -253,15 +253,15 @@ reg         stack_done;
 //
 reg          instr_inh_en;
 reg          instr_inh_en_reg;
-localparam   instr_inh_en_rst = 1'b0; 
+localparam   instr_inh_en_rst = 1'b0; // INFO: INH would force DMEM_OP idle and block the reset vector fetch
 
 reg    [3:0] instr_r1_sel;
 reg    [3:0] instr_r1_sel_reg;
-localparam   instr_r1_sel_rst = 4'b0101; //INFO: PC reg_sel_type 
+localparam   instr_r1_sel_rst = 4'b0101; // INFO: PC, INTERRUPT_GO_VEC writes the vector to R1
 
 reg    [3:0] instr_r2_sel;
 reg    [3:0] instr_r2_sel_reg;
-localparam   instr_r2_sel_rst = 4'b1101; //INFO: DMEM_RD reg_sel_type
+localparam   instr_r2_sel_rst = 4'b1101; // INFO: DMEM_RD, unused since INTERRUPT_GO_VEC reads DMEM_RD directly
 
 reg    [3:0] instr_ar_sel;
 reg    [3:0] instr_ar_sel_reg;
@@ -441,9 +441,9 @@ always @(posedge CLK_I, posedge RST_I) begin
   if (RST_I) begin
     //
 `ifdef TURBO9_RTL_MIN_RESET 
-    instr_inh_en_reg      <= instr_inh_en_rst;      // INFO: RESET_YES
-    instr_r1_sel_reg      <= instr_r1_sel_rst;      // INFO: RESET_YES
-    instr_r2_sel_reg      <= instr_r2_sel_rst;      // INFO: RESET_YES
+    instr_inh_en_reg      <= instr_inh_en_rst;      // INFO: RESET_YES DMEM_OP not forced idle for the reset vector fetch
+    instr_r1_sel_reg      <= instr_r1_sel_rst;      // INFO: RESET_YES R1 = PC for the reset vector write
+    instr_r2_sel_reg      <= instr_r2_sel_rst;      // INFO: RESET_YES unused by RESET, RESET_NO candidate
     //instr_ar_sel_reg      <= instr_ar_sel_rst;    // INFO: RESET_NO
 `else
     instr_inh_en_reg      <= instr_inh_en_rst;

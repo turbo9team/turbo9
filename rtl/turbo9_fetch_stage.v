@@ -105,6 +105,7 @@ reg         fetch_state_reg;
 reg         fetch_state_nxt;
 localparam  FETCH_LOAD_QUEUE_STATE = 1'b0;
 localparam  FETCH_FLUSH_ACKS_STATE = 1'b1;
+localparam  fetch_state_rst        = FETCH_LOAD_QUEUE_STATE;
 
 wire   [2:0] ack_pending_add_a;
 wire   [2:0] ack_pending_add_b;
@@ -294,13 +295,13 @@ always @(posedge CLK_I, posedge RST_I) begin
 
  if (RST_I) begin
     //
-    pc_base_reg       <= pc_base_rst;             // INFO: RESET_YES
-    fetch_state_reg   <= FETCH_LOAD_QUEUE_STATE;  // INFO: RESET_YES
-    pc_offset_reg     <= pc_offset_rst;           // INFO: RESET_YES
-    ack_pending_reg   <= ack_pending_rst;         // INFO: RESET_YES
-    ack_1_pending_reg <= ack_1_pending_rst;       // INFO: RESET_YES
-    ack_0_pending_reg <= ack_0_pending_rst;       // INFO: RESET_YES
-    ack_to_flush_reg  <= ack_to_flush_rst;        // INFO: RESET_YES
+    pc_base_reg       <= pc_base_rst;             // INFO: RESET_YES no reads at a random address, PMEM_ADR_O[0] sets the S/GTS read length
+    fetch_state_reg   <= fetch_state_rst;         // INFO: RESET_YES start in LOAD_QUEUE, not dropping acks
+    pc_offset_reg     <= pc_offset_rst;           // INFO: RESET_YES drives PMEM_RD_REQ_O before the first load_pc
+    ack_pending_reg   <= ack_pending_rst;         // INFO: RESET_YES running count of reads in flight, never resyncs
+    ack_1_pending_reg <= ack_1_pending_rst;       // INFO: RESET_YES decoded ack_pending == 1
+    ack_0_pending_reg <= ack_0_pending_rst;       // INFO: RESET_YES decoded ack_pending == 0
+    ack_to_flush_reg  <= ack_to_flush_rst;        // INFO: RESET_YES no stale reads to drop
     //
   end else begin
     //

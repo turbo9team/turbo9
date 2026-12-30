@@ -260,6 +260,7 @@ reg           wishbone_state_reg;
 reg           wishbone_state_nxt;
 localparam    WISHBONE_CYCLE0 = 1'b0;
 localparam    WISHBONE_CYCLE1 = 1'b1;
+localparam    wishbone_state_rst = WISHBONE_CYCLE0;
 wire          wishbone_multicycle = (wishbone_state_reg != WISHBONE_CYCLE0);
 
 reg    [2:0]  pending_cnt_reg;
@@ -441,20 +442,20 @@ always @(posedge CLK_I, posedge RST_I) begin
 `ifdef TURBO9_RTL_MIN_RESET
     //adr_o_reg                <= adr_o_rst;              // INFO: RESET_NO
     //dat_o_reg                <= dat_o_rst;              // INFO: RESET_NO
-    sel_o_reg                <= sel_o_rst;                // INFO: RESET_YES
-    we_o_reg                 <= we_o_rst;                 // INFO: RESET_YES
-    stb_o_reg                <= stb_o_rst;                // INFO: RESET_YES
-    cyc_o_reg                <= cyc_o_rst;                // INFO: RESET_YES
-    tag_dmem_rd_o_reg        <= tag_dmem_rd_o_rst;        // INFO: RESET_YES
-    tag_dmem_wr_o_reg        <= tag_dmem_wr_o_rst;        // INFO: RESET_YES
-    tag_pmem_rd_o_reg        <= tag_pmem_rd_o_rst;        // INFO: RESET_YES
-    tag_dmem_rd_o_cycle1_reg <= tag_dmem_rd_o_cycle1_rst; // INFO: RESET_YES
-    tag_dmem_wr_o_cycle1_reg <= tag_dmem_wr_o_cycle1_rst; // INFO: RESET_YES
-    tag_width_o_reg          <= tag_width_o_rst;          // INFO: RESET_YES
-    tag_adr0_o_reg           <= tag_adr0_o_rst;           // INFO: RESET_YES
-    pending_cnt_reg          <= pending_cnt_rst;          // INFO: RESET_YES
+    sel_o_reg                <= sel_o_rst;                // INFO: RESET_YES bus idle
+    we_o_reg                 <= we_o_rst;                 // INFO: RESET_YES bus idle
+    stb_o_reg                <= stb_o_rst;                // INFO: RESET_YES Wishbone: STB_O negated during reset
+    cyc_o_reg                <= cyc_o_rst;                // INFO: RESET_YES Wishbone: CYC_O negated during reset
+    tag_dmem_rd_o_reg        <= tag_dmem_rd_o_rst;        // INFO: RESET_YES no transfer tagged
+    tag_dmem_wr_o_reg        <= tag_dmem_wr_o_rst;        // INFO: RESET_YES no transfer tagged
+    tag_pmem_rd_o_reg        <= tag_pmem_rd_o_rst;        // INFO: RESET_YES no transfer tagged
+    tag_dmem_rd_o_cycle1_reg <= tag_dmem_rd_o_cycle1_rst; // INFO: RESET_YES no transfer tagged
+    tag_dmem_wr_o_cycle1_reg <= tag_dmem_wr_o_cycle1_rst; // INFO: RESET_YES no transfer tagged
+    tag_width_o_reg          <= tag_width_o_rst;          // INFO: RESET_YES no transfer tagged
+    tag_adr0_o_reg           <= tag_adr0_o_rst;           // INFO: RESET_YES no transfer tagged
+    pending_cnt_reg          <= pending_cnt_rst;          // INFO: RESET_YES running count of acks outstanding, drives CYC_O
     //lsb_byte_reg             <= lsb_byte_rst;           // INFO: RESET_NO
-    wishbone_state_reg       <= WISHBONE_CYCLE0;          // INFO: RESET_YES
+    wishbone_state_reg       <= wishbone_state_rst;       // INFO: RESET_YES CYCLE1 would strobe with a random WE/ADR
 `else
     adr_o_reg                <= adr_o_rst;
     dat_o_reg                <= dat_o_rst;
@@ -471,7 +472,7 @@ always @(posedge CLK_I, posedge RST_I) begin
     tag_adr0_o_reg           <= tag_adr0_o_rst;
     pending_cnt_reg          <= pending_cnt_rst;
     lsb_byte_reg             <= lsb_byte_rst;
-    wishbone_state_reg       <= WISHBONE_CYCLE0;
+    wishbone_state_reg       <= wishbone_state_rst;
 `endif
     //
   end else begin

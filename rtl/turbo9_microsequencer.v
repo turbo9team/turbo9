@@ -128,7 +128,7 @@ always @(posedge CLK_I, posedge RST_I) begin
   if (RST_I) begin
 
 `ifdef TURBO9_RTL_MIN_RESET 
-    micro_pc_reg         <= micro_pc_rst;          // INFO: RESET_YES
+    micro_pc_reg         <= micro_pc_rst;          // INFO: RESET_YES INTERRUPT routine ($00)
     microcycle_start_reg <= microcycle_start_rst;  // INFO: RESET_YES
 `else
     micro_pc_reg         <= micro_pc_rst;

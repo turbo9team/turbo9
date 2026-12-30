@@ -217,7 +217,7 @@ reg         uop_micro_seq_cond_inv_reg;
 localparam  uop_micro_seq_cond_inv_rst = 1'b1;  // INFO: inverted FALSE keeps the reset JUMP unconditional
 
 reg         uop_wait_interrupt_reg;              // CWAI wait word (IF_NOT INTERRUPT_REQ_COND)
-localparam  uop_wait_interrupt_rst = 1'b0;
+localparam  uop_wait_interrupt_rst = 1'b0; // INFO: 0 so the first clock doesn't reload the reset IDATA/flags
 
 wire  [1:0] cv_dmem_op;
 wire  [1:0] dmem_op;
@@ -244,7 +244,7 @@ localparam  uop_idx_indirect_en_rst = 1'b0;
 
 wire        stack_done;
 reg         uop_stack_done_reg;
-localparam  uop_stack_done_rst = 1'b0; // INFO: reset to 1'b0 so we don't push anything on RESET
+localparam  uop_stack_done_rst = 1'b0; // INFO: not read until cond_sel = STACK_DONE (stk_postbyte $00 stops the RESET push)
 
 wire  [2:0] branch_sel;
 reg   [2:0] uop_branch_sel_reg;
@@ -257,10 +257,10 @@ reg   [15:0] uop_data_reg;
 localparam   uop_data_rst = 16'hFFFE; // INFO: Reset Vector
 
 reg          uop_direct_en_reg;
-localparam   uop_direct_en_rst = 1'b0;
+localparam   uop_direct_en_rst = 1'b0; // INFO: IDATA not DP-paged for the reset vector fetch
 
 reg    [7:0] uop_jump_table_b_reg;
-localparam   uop_jump_table_b_rst = 8'h04; // INTERRUPT_GO_VEC (keep in sync with turbo9_urtl.asm, interrupt_ctrl)
+localparam   uop_jump_table_b_rst = 8'h04; // INFO: INTERRUPT_GO_VEC (keep in sync with turbo9_urtl.asm, interrupt_ctrl)
 
 reg    [1:0] uop_interrupt_flags_reg;
 localparam   uop_interrupt_flags_rst = 2'h0; // INFO: set the following on RESET: IF_11o1oooo
@@ -446,11 +446,11 @@ always @(posedge CLK_I, posedge RST_I) begin
     // uop_data_alu_cond_sel_reg     <= uop_data_alu_cond_sel_rst;   // INFO: RESET_NO
     uop_micro_seq_cond_sel_reg    <= uop_micro_seq_cond_sel_rst;     // INFO: RESET_YES Unconditional jump
     uop_micro_seq_cond_inv_reg    <= uop_micro_seq_cond_inv_rst;     // INFO: RESET_YES Unconditional jump
-    uop_wait_interrupt_reg        <= uop_wait_interrupt_rst;         // INFO: RESET_YES Enables the uop_data_reg load
+    uop_wait_interrupt_reg        <= uop_wait_interrupt_rst;         // INFO: RESET_YES keeps the reset IDATA/flags (gates their reload)
     uop_dmem_op_reg               <= uop_dmem_op_rst;                // INFO: RESET_YES Needed for stall logic on startup
     // uop_data_width_reg            <= uop_data_width_rst;          // INFO: RESET_NO
     // uop_data_alu_sau_en_reg       <= uop_data_alu_sau_en_rst;     // INFO: RESET_NO
-    uop_stack_done_reg            <= uop_stack_done_rst;             // INFO: RESET_YES reset to 1'b0 so we don't push anything on RESET
+    uop_stack_done_reg            <= uop_stack_done_rst;             // INFO: RESET_YES not read until cond_sel = STACK_DONE, RESET_NO candidate
     //
     uop_data_reg                  <= uop_data_rst;                   // INFO: RESET_YES Reset Vector Address
     uop_direct_en_reg             <= uop_direct_en_rst;              // INFO: RESET_YES IDATA DIRECT_EN mux needs it for the reset vector fetch

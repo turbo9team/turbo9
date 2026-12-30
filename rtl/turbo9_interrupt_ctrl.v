@@ -142,22 +142,27 @@ localparam D                 = 4'b0000;
 
 wire        nmi_ack;
 reg         nmi_dly_reg;
+localparam  nmi_dly_rst = 1'b0;
 wire        nmi_posedge;
 
 wire        nmi_req_nxt;
 reg         nmi_req_reg;
+localparam  nmi_req_rst = 1'b0; // INFO: drop a latched edge (6809 "Clr NMI Logic")
 
 wire        firq_req;
 wire        irq_req;
 
 wire        interrupt_req_nxt;
 reg         interrupt_req_reg;
+localparam  interrupt_req_rst = 1'b0;
 
 wire        sync_op_req_nxt;
 reg         sync_op_req_reg;
+localparam  sync_op_req_rst = 1'b0;
 
 wire  [1:0] interrupt_type_nxt;
 reg   [1:0] interrupt_type_reg;
+localparam  interrupt_type_rst = INSTR_TYPE; // INFO: no hardware request
 
 /////////////////////////////////////////////////////////////////////////////
 
@@ -216,8 +221,15 @@ always @(posedge CLK_I) begin
 always @(posedge CLK_I, posedge RST_I) begin
 `endif
   if (RST_I) begin
-    nmi_dly_reg <= 1'b0;
-    nmi_req_reg <= 1'b0;
+    //
+`ifdef TURBO9_RTL_MIN_RESET
+    // nmi_dly_reg <= nmi_dly_rst; // INFO: RESET_NO edge blocked by nmi_msk until S is written
+    nmi_req_reg    <= nmi_req_rst; // INFO: RESET_YES drop a latched edge (it holds until taken)
+`else
+    nmi_dly_reg    <= nmi_dly_rst;
+    nmi_req_reg    <= nmi_req_rst;
+`endif
+    //
   end else begin
     nmi_dly_reg  <= NMI_I;
     nmi_req_reg  <= nmi_req_nxt;
@@ -235,9 +247,15 @@ always @(posedge CLK_I, posedge RST_I) begin
 `endif
   if (RST_I) begin
     //
-    interrupt_req_reg  <= 1'b0;        // INFO: RESET_YES
-    interrupt_type_reg <= INSTR_TYPE;  // INFO: RESET_YES
-    sync_op_req_reg    <= 1'b0;        // INFO: RESET_YES
+`ifdef TURBO9_RTL_MIN_RESET
+    // interrupt_req_reg  <= interrupt_req_rst;  // INFO: RESET_NO recomputed every clock, read only on a JTA or wait word
+    // interrupt_type_reg <= interrupt_type_rst; // INFO: RESET_NO recomputed every clock, read only on a JTA or wait word
+    // sync_op_req_reg    <= sync_op_req_rst;    // INFO: RESET_NO recomputed every clock, read only by the SYNC wait word
+`else
+    interrupt_req_reg  <= interrupt_req_rst;
+    interrupt_type_reg <= interrupt_type_rst;
+    sync_op_req_reg    <= sync_op_req_rst;
+`endif
     //
   end else begin
     interrupt_req_reg  <= interrupt_req_nxt;

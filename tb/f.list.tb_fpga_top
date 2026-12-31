@@ -27,7 +27,7 @@
 ../../rtl/t6551_rx.v
 ../../rtl/t6551_tx.v
 
-../../rtl/clk_counter.v
+../../rtl/rti_counter.v
 
 ../../rtl/turbo9.v
 ../../rtl/turbo9_s.v

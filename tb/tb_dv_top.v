@@ -520,10 +520,10 @@ module tb_dv_top;
 
   always @(posedge sysclk)
   begin
-    if (`dut_clk_cnt_ctrl[1:0] == 2'b10) begin
+    if (`dut_rti_cnt_ctrl[0]) begin // CNTE, counting
       if (`dut_cycle_cnt[15:0] == 0) $display("[TB: tb_dv_top      ] DUT clock cycle count: %d", `dut_cycle_cnt);
     end
-    if (`model_clk_cnt_ctrl[1:0] == 2'b10) begin
+    if (`model_rti_cnt_ctrl[0]) begin // CNTE, counting
       if (`model_cycle_cnt[15:0] == 0) $display("[TB: tb_dv_top      ] Model E clock cycle count: %d", `model_cycle_cnt);
     end
   end

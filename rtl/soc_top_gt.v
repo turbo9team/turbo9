@@ -57,8 +57,8 @@
   // I/O Space: FF09 - FF00
   //
   // FF09         ROM_ENABLE        (read)  /  ROM_ENABLE   (write)
-  // FF08         CLK_CNT_CTRL[1:0] (read)  /  CLK_CNT_CTRL (write)
-  // FF04 : FF07  CLK_CNT[31:0]     (read)
+  // FF08         RTI_CNT_CTRL      (read)  /  RTI_CNT_CTRL (write)
+  // FF04 : FF07  RTI_CNT[31:0]     (read, FF04 latches FF05-FF07)
   // FF03         ACIA_STATUS       (read)
   // FF02         ACIA_RX_DATA      (read)  /  ACIA_TX_DATA (write)
   // FF01         GPI PORT          (read)
@@ -162,8 +162,9 @@ wire  [7:0] acia_status_rd_dat;
 reg         acia_data_wr_en;
 reg         acia_data_rd_en;
 
-reg         clk_cnt_ctrl_wr_en;
-wire  [7:0] clk_cnt_ctrl_dat;
+reg         rti_cnt_ctrl_wr_en;
+reg         rti_cnt_rd_msb;
+wire  [7:0] rti_cnt_ctrl_dat;
 
 reg         rom_enable_we;
 reg         rom_enable_reg;
@@ -182,7 +183,8 @@ reg         gpo_port_we;
 wire  [7:0] gpo_port_rd_dat;
 wire  [7:0] gpi_port_rd_dat;
 
-wire [31:0] clk_cnt_rd_dat;
+wire [31:0] rti_cnt_rd_dat;
+wire        rti_cnt_irq;
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -203,8 +205,8 @@ wire [31:0] clk_cnt_rd_dat;
     .RST_I  (SOFT_RST_I),
     .CLK_I  (CLK_I),
 
-    // Inputs: Interrupts (tied off, no sources yet)
-    .IRQ_I  (1'b0),
+    // Inputs: Interrupts (IRQ from the RTI counter, FIRQ/NMI tied off)
+    .IRQ_I  (rti_cnt_irq),
     .FIRQ_I (1'b0),
     .NMI_I  (1'b0),
 
@@ -293,7 +295,7 @@ endgenerate
     rom_enable_we = 1'b0;
     gpo_port_we = 1'b0;
     acia_data_wr_en = 1'b0;
-    clk_cnt_ctrl_wr_en = 1'b0;
+    rti_cnt_ctrl_wr_en = 1'b0;
     //
     case (dmem_turbo9_adr[15:8])
       //
@@ -303,7 +305,7 @@ endgenerate
           default: ram_we             = dmem_turbo9_we_en;
           /////////// FF09 - FF00 : I/O Space
           8'h09:   rom_enable_we      = dmem_turbo9_we_en;
-          8'h08:   clk_cnt_ctrl_wr_en = dmem_turbo9_we_en;
+          8'h08:   rti_cnt_ctrl_wr_en = dmem_turbo9_we_en;
           8'h02:   acia_data_wr_en    = dmem_turbo9_we_en;
           8'h00:   gpo_port_we        = dmem_turbo9_we_en;
         endcase
@@ -409,20 +411,22 @@ endgenerate
     .STATUS_DATA_O    (acia_status_rd_dat )
   );
 
-  // Clock Count Timer
-  clk_counter I_clk_counter
+  // Clock Counter & RTI
+  rti_counter I_rti_counter
   (
     // Inputs: Clock & Reset
-    .RST_I                (SOFT_RST_I     ),
-    .CLK_I                (CLK_I          ),
+    .RST_I        (SOFT_RST_I        ),
+    .CLK_I        (CLK_I             ),
 
     // Inputs
-    .DATA_I               (dmem_turbo9_wr_dat      ),
-    .CLK_CNT_CTRL_WR_EN_I (clk_cnt_ctrl_wr_en ),
+    .DATA_I       (dmem_turbo9_wr_dat),
+    .CTRL_WR_EN_I (rti_cnt_ctrl_wr_en),
+    .CNT_RD_MSB_I (rti_cnt_rd_msb    ),
 
     // Outputs
-    .CLK_CNT_CTRL_DATA_O  (clk_cnt_ctrl_dat   ),
-    .CLK_CNT_DATA_O       (clk_cnt_rd_dat     )
+    .CTRL_DATA_O  (rti_cnt_ctrl_dat  ),
+    .CNT_DATA_O   (rti_cnt_rd_dat    ),
+    .IRQ_O        (rti_cnt_irq       )
   );
 
 
@@ -430,7 +434,8 @@ endgenerate
   always @* begin
     // Defaults
     dmem_turbo9_rd_dat = 8'h00;
-    acia_data_rd_en = 1'b0;
+    acia_data_rd_en    = 1'b0;
+    rti_cnt_rd_msb     = 1'b0;
     //
     case (dmem_turbo9_adr_reg[15:8])
       //
@@ -440,11 +445,14 @@ endgenerate
           default: dmem_turbo9_rd_dat = dmem_mem_rd_dat;
           /////////// FF09 - FF00 : I/O Space
           8'h09:   dmem_turbo9_rd_dat = {7'd0, rom_enable_reg};
-          8'h08:   dmem_turbo9_rd_dat = clk_cnt_ctrl_dat;
-          8'h07:   dmem_turbo9_rd_dat = clk_cnt_rd_dat[ 7: 0];
-          8'h06:   dmem_turbo9_rd_dat = clk_cnt_rd_dat[15: 8];
-          8'h05:   dmem_turbo9_rd_dat = clk_cnt_rd_dat[23:16];
-          8'h04:   dmem_turbo9_rd_dat = clk_cnt_rd_dat[31:24];
+          8'h08:   dmem_turbo9_rd_dat = rti_cnt_ctrl_dat;
+          8'h07:   dmem_turbo9_rd_dat = rti_cnt_rd_dat[ 7: 0];
+          8'h06:   dmem_turbo9_rd_dat = rti_cnt_rd_dat[15: 8];
+          8'h05:   dmem_turbo9_rd_dat = rti_cnt_rd_dat[23:16];
+          8'h04: begin
+            dmem_turbo9_rd_dat = rti_cnt_rd_dat[31:24];
+            rti_cnt_rd_msb     = dmem_turbo9_re_en_reg;
+          end
           8'h03:   dmem_turbo9_rd_dat = acia_status_rd_dat;
           8'h02: begin
             dmem_turbo9_rd_dat   = acia_data_rd_dat;

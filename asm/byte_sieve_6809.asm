@@ -69,8 +69,8 @@
 ; I/O Space: FF09 - FF00
 ;
 ; FF09          ROM_ENABLE        (read)  /  ROM_ENABLE   (write)
-; FF08          CLK_CNT_CTRL[1:0] (read)  /  CLK_CNT_CTRL (write)
-; FF04 : FF07   CLK_CNT[31:0]     (read)
+; FF08          RTI_CNT_CTRL      (read)  /  RTI_CNT_CTRL (write)
+; FF04 : FF07   RTI_CNT[31:0]     (read, FF04 latches FF05-FF07)
 ; FF03          ACIA_STATUS       (read)
 ; FF02          ACIA_RX_DATA      (read)  /  ACIA_TX_DATA (write)
 ; FF01          GPI PORT          (read)
@@ -111,8 +111,9 @@ code_under_test:
   ldd   #string_prog_title
   jsr   print_string
 
-  clr   clk_cnt_ctrl    ; Set clk_cnt_ctrl    = 0, clearing clk_counter
-  inc   clk_cnt_ctrl    ; Set clk_cnt_ctrl[0] = 1, starting clk_counter
+  nop                   ; pad so the loops keep the addresses (and 16-bit fetch timing) of the old start
+  lda   #$03
+  sta   clk_cnt_ctrl    ; CNTC | CNTE: clear and start the clock counter
 
 
 ; ////////////////////////////////////////////////////////////////////////////
@@ -227,8 +228,8 @@ interation_loop_done_1
 
 main_done:
 
-; //////////////////////// Stop Clock Counter / Test Bench
-  inc   clk_cnt_ctrl    ; set clk_cnt_ctrl[1] = 1 to stop clock counter
+; //////////////////////// Latch Clock Count
+  ldy   >clk_cnt        ; CNT[31:16], latches CNT[15:0] for the print below (print code leaves Y alone)
 
 ; //////////////////////// Print Primes Found
   ldd   #string_primes_found
@@ -250,7 +251,7 @@ main_done:
 ; //////////////// Print Clock Count
   ldd   #string_clk_cnt
   jsr   print_string
-  ldd   >clk_cnt
+  tfr   y,d
   jsr   puthex_16bit
 
   ldd   >(clk_cnt+2)

@@ -80,8 +80,8 @@ union WORD
 
 // I/O Space: FFEF - FF00
 //
-// FF08          CLK_CNT_CTRL[1:0] (read)  /  CLK_CNT_CTRL (write)
-// FF04 : FF07   CLK_CNT[31:0]     (read)
+// FF08          RTI_CNT_CTRL      (read)  /  RTI_CNT_CTRL (write)
+// FF04 : FF07   RTI_CNT[31:0]     (read, FF04 latches FF05-FF07)
 // FF03          ACIA_STATUS       (read)
 // FF02          ACIA_RX_DATA      (read)  /  ACIA_TX_DATA (write)
 // FF01          GPI PORT          (read)
@@ -109,11 +109,9 @@ union WORD
   union LONG clk_cnt;
 
 #define COUNTER_START   \
-  CLK_CNT_CTRL = 0x00;  \
-  CLK_CNT_CTRL = 0x01;
+  CLK_CNT_CTRL = 0x03;
 
 #define COUNTER_STOP      \
-  CLK_CNT_CTRL = 0x02;    \
   clk_cnt.ui[0] = CLK_CNT_H; \
   clk_cnt.ui[1] = CLK_CNT_L; \
 

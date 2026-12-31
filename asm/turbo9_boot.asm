@@ -66,8 +66,8 @@
 ; I/O Space: FF09 - FF00
 ;
 ; FF09          ROM_ENABLE        (read)  /  ROM_ENABLE   (write)
-; FF08          CLK_CNT_CTRL[1:0] (read)  /  CLK_CNT_CTRL (write)
-; FF04 : FF07   CLK_CNT[31:0]     (read)
+; FF08          RTI_CNT_CTRL      (read)  /  RTI_CNT_CTRL (write)
+; FF04 : FF07   RTI_CNT[31:0]     (read, FF04 latches FF05-FF07)
 ; FF03          ACIA_STATUS       (read)
 ; FF02          ACIA_RX_DATA      (read)  /  ACIA_TX_DATA (write)
 ; FF01          GPI PORT          (read)

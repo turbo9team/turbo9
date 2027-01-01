@@ -60,6 +60,8 @@ fi
 
 FILENAME=$1
 
+make || exit 1
+
 run_s192hex() {
   if ! ./s192hex "$@"; then
     echo "${NAME}: s192hex failed: $*" >&2
@@ -89,6 +91,5 @@ if [[ "${FILENAME}" == "turbo9_boot" ]]; then
   echo "Copying turbo9_boot*.hex to ../rtl/."
   cp turbo9_boot*.hex ../rtl/.
   echo "Creating turbo9_boot_io_lib.sym"
-  grep _io_lib "turbo9_boot.sym" > "turbo9_boot_io_lib.sym"
-  sed -i 's/_io_lib//g' "turbo9_boot_io_lib.sym"
+  grep _io_lib "turbo9_boot.sym" | sed 's/_io_lib//g' > "turbo9_boot_io_lib.sym"
 fi

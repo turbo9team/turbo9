@@ -63,6 +63,15 @@ TB_SRC=../tb/${TB}.v
 FLIST=../tb/f.list.${TB}
 NAME=$0
 
+########################################## Portable absolute path
+#
+# macOS realpath has no -m. The file itself doesn't have to exist.
+abspath() {
+  local dir
+  dir="$(cd "$(dirname "$1")" > /dev/null 2>&1 && pwd -P)" || dir="$(dirname "$1")"
+  echo "${dir}/$(basename "$1")"
+}
+
 ########################################## Known macros / plusargs (documentation only)
 #
 # Hand-maintained: this list is short and changes rarely, and a maintained
@@ -232,7 +241,8 @@ if [[ "${#UNDEFINES[@]}" -gt 0 ]]; then
     done
     [[ "${_drop}" -eq 0 ]] && _filtered_defines+=("${d}")
   done
-  DEFINES=("${_filtered_defines[@]}")
+  # ${A[@]+...}: bash 3.2 (macOS) calls an empty array unbound under set -u
+  DEFINES=(${_filtered_defines[@]+"${_filtered_defines[@]}"})
 fi
 
 if [[ -z "${TEST}" && "${REGRESS}" -eq 0 ]]; then
@@ -269,14 +279,14 @@ fi
 HAVE_SEED=0
 HAVE_HEX=0
 HAVE_S19=0
-for pa in "${PLUSARGS[@]}"; do
+for pa in ${PLUSARGS[@]+"${PLUSARGS[@]}"}; do
   [[ "${pa}" == seed=*     ]] && HAVE_SEED=1
   [[ "${pa}" == hex_file=* ]] && HAVE_HEX=1
   [[ "${pa}" == s19_file=* ]] && HAVE_S19=1
 done
 
 if [[ "${HAVE_SEED}" -eq 0 ]]; then
-  SEED=$(( $(date +%s%N) % (2**31) ))
+  SEED=$(( (RANDOM << 16 | RANDOM << 1 | RANDOM & 1) & 0x7fffffff ))
   PLUSARGS+=("seed=${SEED}")
 else
   for pa in "${PLUSARGS[@]}"; do
@@ -301,14 +311,14 @@ mkdir -p "${WORKDIR}"
 cd "${WORKDIR}"
 
 DEFINE_FLAGS=()
-for d in "${DEFINES[@]}"; do
+for d in ${DEFINES[@]+"${DEFINES[@]}"}; do
   DEFINE_FLAGS+=("-D${d}")
 done
 
 echo ""
 echo "Defines: ${DEFINES[*]:-none}"
 echo "Compiling ${TB}..."
-if ! iverilog -Wall -Wno-timescale -f "../${FLIST}" -g2001 "${DEFINE_FLAGS[@]}" -o "${TB}.vvp" > "${TB}.iv.com.log" 2>&1; then
+if ! iverilog -Wall -Wno-timescale -f "../${FLIST}" -g2001 ${DEFINE_FLAGS[@]+"${DEFINE_FLAGS[@]}"} -o "${TB}.vvp" > "${TB}.iv.com.log" 2>&1; then
   echo "${NAME}: Compile FAILED for ${TB}"
   for t in "${TESTS[@]}"; do
     mkdir -p "${t}"
@@ -330,21 +340,21 @@ for t in "${TESTS[@]}"; do
     # 16-bit for soc_top_s, even/odd for soc_top_r, 8-bit for soc_top and
     # the model SoC.
     for h in turbo9_boot_16bit turbo9_boot_even turbo9_boot_odd turbo9_boot; do
-      cp "$(cd "${INVOKED_FROM}" && realpath -m "../rtl/${h}.hex")" .
+      cp "$(cd "${INVOKED_FROM}" && abspath "../rtl/${h}.hex")" .
     done
 
     RUN_PLUSARGS=("test_case=${t}")
     for pa in "${PLUSARGS[@]}"; do
       case "${pa}" in
         hex_file=*)
-          abspath="$(cd "${INVOKED_FROM}" && realpath -m "${pa#hex_file=}")"
-          cp "${abspath}" .
-          RUN_PLUSARGS+=("hex_file=${abspath}")
+          image="$(cd "${INVOKED_FROM}" && abspath "${pa#hex_file=}")"
+          cp "${image}" .
+          RUN_PLUSARGS+=("hex_file=${image}")
           ;;
         s19_file=*)
-          abspath="$(cd "${INVOKED_FROM}" && realpath -m "${pa#s19_file=}")"
-          cp "${abspath}" .
-          RUN_PLUSARGS+=("s19_file=${abspath}")
+          image="$(cd "${INVOKED_FROM}" && abspath "${pa#s19_file=}")"
+          cp "${image}" .
+          RUN_PLUSARGS+=("s19_file=${image}")
           ;;
         *)
           RUN_PLUSARGS+=("${pa}")

@@ -181,9 +181,10 @@ We addressed this challenge by developing uRTL, a novel toolset for systematical
 
 ## Third-Party Tools
 
-- [Linux environment with C shell, bash, gcc, and make](https://ubuntu-mate.org)
-  * A Linux environment is required for running and building Turbo9 scripts and tools
-  * We recommend Ubuntu MATE ;-)
+- Linux or macOS with bash, a C compiler, and make
+  * Required for running and building Turbo9 scripts and tools
+  * On Linux, we recommend [Ubuntu MATE](https://ubuntu-mate.org) ;-)
+  * On macOS, see [docs/mac_install.md](docs/mac_install.md)
 
 - [Icarus Verilog](https://github.com/steveicarus/iverilog)
   * Required for running testbench

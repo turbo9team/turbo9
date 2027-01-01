@@ -8,6 +8,12 @@ plan.txt
 # ignore object files
 *.o
 
+# ignore tools built from source
+asm/s192hex
+asm/verihead
+asm/ihex_size
+urtl_asm_src/urtl_asm
+
 # ignore simulation and regression run directories
 sim/tb_*/
 regress/tb_*/

@@ -3,10 +3,6 @@
 How to set up a Mac to simulate the Turbo9 and rebuild its assembly and
 microcode. It works on Apple Silicon and Intel Macs.
 
-> **Status:** macOS support is in progress. The tools below install and
-> run, but a few repo scripts still assume Linux. See
-> [Known Issues](#known-issues). This page is updated as they are fixed.
-
 ## What You Need
 
 | Tool | Version | Used for |
@@ -84,6 +80,18 @@ A good run ends with `Bench PASS!`. Then run one DV testcase:
 A good run ends with `Run summary: PASS`. `./run_iv_dv.sh --help` lists
 every testcase and option.
 
+## Rebuild the Assembly and Microcode
+
+Only needed if you change them. The helper tools build themselves from
+source the first time:
+
+```sh
+cd asm && ./go_asm.sh hello_world
+cd rtl/urtl && ./make_turbo9_urtl.sh
+```
+
+Each line starts from the top of the repo.
+
 ## Viewing Waveforms
 
 Add `--plusarg=dump` to a DV run to write `<testcase>.vcd` in the run
@@ -102,17 +110,6 @@ directory.
 
 The `c_code/` builds use vbcc or gcc6809. They are not needed for
 simulation and are not covered here yet.
-
-## Known Issues
-
-These are being fixed. Until then, some commands fail on a stock Mac.
-
-- macOS ships bash 3.2. `sim/run_iv_dv.sh` and `sim/run_iv_fpga.sh` use a
-  few bash 4 features and GNU-only options (`realpath -m`, `date +%N`).
-- `asm/go_asm.sh` uses GNU `sed -i`.
-- The helper tools in `asm/` (`s192hex`, `verihead`, `ihex_size`) and
-  `urtl_asm_src/urtl_asm` are checked in as Linux programs. They are only
-  needed to rebuild the assembly images and microcode, not to simulate.
 
 ## Troubleshooting
 

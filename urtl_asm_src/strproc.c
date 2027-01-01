@@ -543,16 +543,13 @@ u32 hex_str2num(char * hex_str)
 
 u32 str2num(char * str)
 {
-  if(str)
-  { 
-    if(strlen(str) > 1)
-    {
-      if(*str == '$')
-        return hex_str2num(&str[1]);
-      else
-        return atoi(str);
-    }
-  }
+  if(!str)
+    return 0;
+
+  if(*str == '$')
+    return hex_str2num(&str[1]);
+
+  return atoi(str);
 }
 
 // --==============================================--

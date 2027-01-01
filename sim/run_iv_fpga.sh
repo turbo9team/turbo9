@@ -67,6 +67,15 @@ TB=tb_fpga_top
 FLIST=../tb/f.list.${TB}
 NAME=$0
 
+########################################## Portable absolute path
+#
+# macOS realpath has no -m. The file itself doesn't have to exist.
+abspath() {
+  local dir
+  dir="$(cd "$(dirname "$1")" > /dev/null 2>&1 && pwd -P)" || dir="$(dirname "$1")"
+  echo "${dir}/$(basename "$1")"
+}
+
 ########################################## Defaults
 #
 DUMP=0
@@ -146,7 +155,7 @@ if [[ -z "${S19_FILE}" ]]; then
   exit 1
 fi
 
-S19_ABS="$(realpath -m "${S19_FILE}")"
+S19_ABS="$(abspath "${S19_FILE}")"
 if [[ ! -f "${S19_ABS}" ]]; then
   echo "${NAME}: S19 file not found: ${S19_FILE}" >&2
   exit 1
@@ -154,8 +163,8 @@ fi
 
 BOOT_HEX_ABS=()
 for h in turbo9_boot turbo9_boot_16bit turbo9_boot_even turbo9_boot_odd; do
-  BOOT_HEX_ABS+=("$(realpath -m "../rtl/${h}.hex")")
-  if [[ ! -f "${BOOT_HEX_ABS[-1]}" ]]; then
+  BOOT_HEX_ABS+=("$(abspath "../rtl/${h}.hex")")
+  if [[ ! -f "../rtl/${h}.hex" ]]; then
     echo "${NAME}: boot ROM image not found: ../rtl/${h}.hex" >&2
     exit 1
   fi
@@ -168,7 +177,7 @@ WORKDIR="${TB}"
 mkdir -p "${WORKDIR}"
 cd "${WORKDIR}" || exit 1
 
-DEFINE_FLAGS=("-DTURBO9_FPGA_SOC_${DUT^^}")
+DEFINE_FLAGS=("-DTURBO9_FPGA_SOC_$(echo "${DUT}" | tr a-z A-Z)")
 if [[ "${SLOW_UART}" -eq 0 ]]; then
   DEFINE_FLAGS+=("-DTURBO9_RTL_SIM_T6551_FAST")
 fi

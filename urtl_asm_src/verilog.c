@@ -345,4 +345,6 @@ s16 uninit_verilog_dump()
   {
     fclose(_verilog_fp);
   }
+
+  return ERR_OK;
 }

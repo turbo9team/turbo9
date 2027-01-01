@@ -46,37 +46,41 @@
 # ///////////////////////////////////////////////////////////////////////////
 # [TURBO9_HEADER_END]
 
-GCC = cc
+CC     = cc
+CFLAGS = -g
 
-CFLAGS = -g -l c -I -Wall
+OBJS = urtl_asm.o log.o err.o mathlib.o strproc.o statistics.o ctrl_vec.o macro.o verilog.o assemble.o decode_table.o fileproc.o
 
-urtl_asm: urtl_asm.o log.o err.o mathlib.o strproc.o statistics.o ctrl_vec.o macro.o verilog.o assemble.o decode_table.o fileproc.o 
-	${CC} -o urtl_asm urtl_asm.o log.o err.o mathlib.o strproc.o statistics.o ctrl_vec.o macro.o verilog.o assemble.o decode_table.o fileproc.o 
+urtl_asm: ${OBJS}
+	${CC} -o urtl_asm ${OBJS}
+
+# Any header change rebuilds everything
+${OBJS}: $(wildcard *.h)
 
 urtl_asm.o: urtl_asm.c
-	${CC} -g -o urtl_asm.o -c urtl_asm.c
+	${CC} ${CFLAGS} -o urtl_asm.o -c urtl_asm.c
 ctrl_vec.o: ctrl_vec.c mathlib.h
-	${CC} -g -o ctrl_vec.o -c ctrl_vec.c
+	${CC} ${CFLAGS} -o ctrl_vec.o -c ctrl_vec.c
 macro.o: macro.c 
-	${CC} -g -o macro.o -c macro.c
+	${CC} ${CFLAGS} -o macro.o -c macro.c
 verilog.o: verilog.c 
-	${CC} -g -o verilog.o -c verilog.c
+	${CC} ${CFLAGS} -o verilog.o -c verilog.c
 assemble.o: assemble.c 
-	${CC} -g -o assemble.o -c assemble.c
+	${CC} ${CFLAGS} -o assemble.o -c assemble.c
 decode_table.o: decode_table.c 
-	${CC} -g -o decode_table.o -c decode_table.c
+	${CC} ${CFLAGS} -o decode_table.o -c decode_table.c
 statistics.o: statistics.c mathlib.h
-	${CC} -g -o statistics.o -c statistics.c
+	${CC} ${CFLAGS} -o statistics.o -c statistics.c
 strproc.o: strproc.c
-	${CC} -g -o strproc.o -c strproc.c
+	${CC} ${CFLAGS} -o strproc.o -c strproc.c
 fileproc.o: fileproc.c
-	${CC} -g -o fileproc.o -c fileproc.c
+	${CC} ${CFLAGS} -o fileproc.o -c fileproc.c
 log.o: log.c
-	${CC} -g -o log.o -c log.c
+	${CC} ${CFLAGS} -o log.o -c log.c
 err.o: err.c
-	${CC} -g -o err.o -c err.c
+	${CC} ${CFLAGS} -o err.o -c err.c
 mathlib.o: mathlib.c
-	${CC} -g -o mathlib.o -c mathlib.c
+	${CC} ${CFLAGS} -o mathlib.o -c mathlib.c
 debug.o: debug.c
 	${CC} -g -o debug.o -c debug.c
 

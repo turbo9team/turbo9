@@ -1,0 +1,218 @@
+// [TURBO9_HEADER_START]
+//////////////////////////////////////////////////////////////////////////////
+//                          Turbo9 Microprocessor IP
+//////////////////////////////////////////////////////////////////////////////
+// Website: www.turbo9.org
+// Contact: team[at]turbo9[dot]org
+//////////////////////////////////////////////////////////////////////////////
+// [TURBO9_LICENSE_START]
+// BSD-1-Clause
+//
+// Copyright (c) 2020-2023
+// Kevin Phillipson
+// Michael Rywalt
+// All rights reserved.
+//
+// Redistribution and use in source and binary forms, with or without
+// modification, are permitted provided that the following conditions are met:
+//
+// 1. Redistributions of source code must retain the above copyright notice,
+//    this list of conditions and the following disclaimer.
+//
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+// AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+// IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+// ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDERS AND CONTRIBUTORS BE
+// LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+// CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+// SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+// INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+// CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+// ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+// POSSIBILITY OF SUCH DAMAGE.
+// [TURBO9_LICENSE_END]
+//////////////////////////////////////////////////////////////////////////////
+// Engineer: Kevin Phillipson
+// Description: Testcase: Random instruction stream with random IRQ/FIRQ/NMI
+//
+//////////////////////////////////////////////////////////////////////////////
+// History:
+// 12.27.2026 - Kevin Phillipson
+//   File created
+//
+//////////////////////////////////////////////////////////////////////////////
+// [TURBO9_HEADER_END]
+
+/////////////////////////////////////////////////////////////////////////////
+//              Random Instruction Stream Interrupt Testcase
+/////////////////////////////////////////////////////////////////////////////
+// Code under test is a random stream from a pool with no S/U writes and writes
+// only to the direct page; branches and JMP skip an INCA, so taken vs not
+// taken and a stale PC after a PC write both show in A. The irq agent
+// drives IRQ/FIRQ/NMI. Frames nest on S (FF00 down). The handler frames on U
+// (data_block_end down) keep the interrupted X/Y/DP, so timing is in the compare.
+
+  `define TEST_IRQ_RAND_TOTAL_SEQ       16
+  `define TEST_IRQ_RAND_SEQ_INSTR       32
+  `define TEST_IRQ_RAND_RESET_CYCLES    40   // (16   nominal)
+  `define TEST_IRQ_RAND_START_CYCLES    200  // (100  nominal)
+  `define TEST_IRQ_RAND_FINISH_CYCLES   5000 // (1000 nominal)
+
+  ////////////////////////////////////////////////////////////////////////////
+  // Test Random Instruction Stream with Interrupts
+  ////////////////////////////////////////////////////////////////////////////
+  task tc_dv_irq_rand;
+
+    reg [15:0] addr_ptr;
+    reg [31:0] rand32;
+
+    integer seq_idx;
+    integer instr_idx;
+    integer error_cnt;
+
+    integer rand_itr_idx;
+
+
+  begin
+    for (seq_idx = 0; seq_idx < `TEST_IRQ_RAND_TOTAL_SEQ; seq_idx++) begin
+
+      $display("[TB: tc_dv_irq_rand]");
+      $display("[TB: tc_dv_irq_rand]");
+      $display("[TB: tc_dv_irq_rand] ////////////////////////////////////////////////////////////////////");
+      $display("[TB: tc_dv_irq_rand] // Testcase random sequence %0d of %0d", seq_idx+1, `TEST_IRQ_RAND_TOTAL_SEQ);
+      $display("[TB: tc_dv_irq_rand] ////////////////////////////////////////////////////////////////////");
+
+      rand_itr_idx = 1;
+      error_cnt = 0;
+      while ((rand_itr_idx <= rand_itr_total) && (error_cnt == 0)) begin
+
+        $display("[TB: tc_dv_irq_rand]");
+        $display("[TB: tc_dv_irq_rand] Random Iteration %0d of %0d for sequence %0d", rand_itr_idx, rand_itr_total, seq_idx+1);
+
+
+        ///////////////// Loading testbench template
+        //
+        if ((seq_idx == 0) && (rand_itr_idx == 1)) begin
+          $display("[TB: tc_dv_irq_rand] Loading testbench template: %0s", hex_file);
+          $readmemh(hex_file,`tb_mem);
+        end else begin
+          $display("[TB: tc_dv_irq_rand] Skip loading testbench template for subsequent randomization iterations");
+        end
+
+
+        ///////////////// Randomizing data block
+        //
+        random_block_p(`asm_code_under_test,`asm_data_block_last_byte);
+        $display("writing random data from `asm_code_under_test to `asm_data_block_last_byte");
+
+
+        ///////////////// Write random instruction stream under test
+        //
+        // Picks from the shared pool (tb_dv_lib.v). The JMP to done follows
+        // the last one.
+        addr_ptr = `asm_code_under_test;
+        for (instr_idx = 0; instr_idx < `TEST_IRQ_RAND_SEQ_INSTR; instr_idx++) begin
+          write_rand_pool_instr(addr_ptr);
+        end
+        $display(" *** CODE UNDER TEST *** ");
+
+
+        ///////////////// Write JMP opcode & program done address
+        //
+        write_jump_done(1'b0, addr_ptr);
+
+
+        ///////////////// Write random data to stack & vector table
+        //
+        random_block_p(`asm_stack_end, 16'hFFFF);
+        $display("writing random data to stack & vector table *** This includes processor initalization state! ***");
+
+
+        ///////////////// Initialize the processor state on the stack
+        //
+        rand32 = {$random(seed)};
+        write_tb_mem8p( `asm_init_cc,  rand32[7:0] & 8'hAF);   $display("clearing I/F in the CC stack intialization value");
+        write_tb_mem8p( `asm_init_dp,  `asm_data_addr >> 8);   $display("setting DP to the data block page");
+        write_tb_mem16p(`asm_init_u_s, `asm_data_block_end);   $display("setting U to `asm_data_block_end for the handler frames");
+        write_tb_mem16p(`asm_init_pc,  `asm_code_under_test);  $display("setting PC stack intialization value to `asm_code_under_test");
+
+
+        ///////////////// Initialize Reset & Interrupt Vectors, load the agent
+        //
+        write_reset_vector(1'b0);
+        write_interrupt_vectors(1'b0);
+        I_tb_dv_irq_agent.irq_agent_load(1'b1, seed);
+
+
+        ///////////////// Copy testbench program into model and DUT memory
+        //
+        copy_tb_mem((seq_idx == 0) && (rand_itr_idx == 1)); // full copy once, RAMs start X
+
+
+        ///////////////// Reset DUT and Model
+        //
+        $display("[TB: tc_dv_irq_rand] Resetting DUT and Model");
+        reset = 1'b1;
+        wait_clk_cycles(4);
+
+
+        ///////////////// Ensure the output port are cleared
+        //
+        $display("[TB: tc_dv_irq_rand] Waiting for output ports of Model and DUT to clear...");
+        wait_bits_clear(8'hFF, `TEST_IRQ_RAND_RESET_CYCLES, error_cnt);
+
+
+        ///////////////// Release Reset and begin testcase
+        //
+        $display("[TB: tc_dv_irq_rand] Release reset and begin testcase!");
+        reset = 1'b0;
+
+
+        ///////////////// Waiting for indication of begining of code under test
+        //
+        $display("[TB: tc_dv_irq_rand] Waiting for Model and DUT to indicate begining of code under test...");
+        wait_bits_set(8'h01, `TEST_IRQ_RAND_START_CYCLES, error_cnt);
+
+
+        ///////////////// Waiting for indication of completed code under test
+        //
+        $display("[TB: tc_dv_irq_rand] Waiting for Model and DUT to indicate completion of code under test...");
+        wait_bits_set(8'h02, `TEST_IRQ_RAND_FINISH_CYCLES, error_cnt);
+
+        wait_clk_cycles(4); // wait a few cycles to capture the output port in waveform dump
+
+        error_cnt += `model_error; //add model error to error count
+
+
+        $display("[TB: tc_dv_irq_rand] Resetting DUT and Model");
+        reset = 1'b1;
+        wait_clk_cycles(4);
+
+        ///////////////// Running a diff on the memories
+        //
+        $display("[TB: tc_dv_irq_rand] Comparing DUT memory and Model memory...");
+        error_cnt += mem_diff_cnt(1'b0, 1'b0);
+
+
+        ///////////////// Test PASS / FAIL summary
+        //
+        if (error_cnt == 0) begin
+          $display("[TB: tc_dv_irq_rand] Test PASS for iteration %0d of %0d for sequence %0d", rand_itr_idx, rand_itr_total, seq_idx+1);
+          pass_test_cnt++;
+        end else begin
+          $display("[TB: tc_dv_irq_rand] ERROR count: %0d", error_cnt);
+          $display("[TB; tc_dv_irq_rand] Test FAIL for iteration %0d of %0d for sequence %0d", rand_itr_idx, rand_itr_total, seq_idx+1);
+          save_tb_mem("tc_dv_irq_rand", 8'h00, seq_idx[7:0], rand_itr_idx); // opcode field = sequence
+          $display("[TB: tc_dv_irq_rand] Exiting randomization iteration loop... ");
+          fail_test_cnt++;
+        end
+
+
+        rand_itr_idx++;
+      end
+    end
+
+    I_tb_dv_irq_agent.irq_agent_load(1'b0, seed); // leave the pins quiet for the next testcase
+  end
+  endtask
+

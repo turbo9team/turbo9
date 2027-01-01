@@ -63,7 +63,7 @@
   ////////////////////////////////////////////////////////////////////////////
   // Test CWAI/SYNC Waits with Interrupts
   ////////////////////////////////////////////////////////////////////////////
-  task tc_dv_irq_wait_instr;
+  task tc_dv_cwai_sync_instr;
 
     reg [15:0] addr_ptr;
     reg [31:0] rand32;
@@ -75,27 +75,27 @@
 
 
   begin
-    $display("[TB: tc_dv_irq_wait_instr]");
-    $display("[TB: tc_dv_irq_wait_instr]");
-    $display("[TB: tc_dv_irq_wait_instr] ////////////////////////////////////////////////////////////////////");
-    $display("[TB: tc_dv_irq_wait_instr] // Testcase CWAI/SYNC waits, %0d random slots", `TEST_IRQ_WAIT_SLOTS);
-    $display("[TB: tc_dv_irq_wait_instr] ////////////////////////////////////////////////////////////////////");
+    $display("[TB: tc_dv_cwai_sync_instr]");
+    $display("[TB: tc_dv_cwai_sync_instr]");
+    $display("[TB: tc_dv_cwai_sync_instr] ////////////////////////////////////////////////////////////////////");
+    $display("[TB: tc_dv_cwai_sync_instr] // Testcase CWAI/SYNC waits, %0d random slots", `TEST_IRQ_WAIT_SLOTS);
+    $display("[TB: tc_dv_cwai_sync_instr] ////////////////////////////////////////////////////////////////////");
 
     rand_itr_idx = 1;
     error_cnt = 0;
     while ((rand_itr_idx <= rand_itr_total) && (error_cnt == 0)) begin
 
-      $display("[TB: tc_dv_irq_wait_instr]");
-      $display("[TB: tc_dv_irq_wait_instr] Random Iteration %0d of %0d", rand_itr_idx, rand_itr_total);
+      $display("[TB: tc_dv_cwai_sync_instr]");
+      $display("[TB: tc_dv_cwai_sync_instr] Random Iteration %0d of %0d", rand_itr_idx, rand_itr_total);
 
 
       ///////////////// Loading testbench template
       //
       if (rand_itr_idx == 1) begin
-        $display("[TB: tc_dv_irq_wait_instr] Loading testbench template: %0s", hex_file);
+        $display("[TB: tc_dv_cwai_sync_instr] Loading testbench template: %0s", hex_file);
         $readmemh(hex_file,`tb_mem);
       end else begin
-        $display("[TB: tc_dv_irq_wait_instr] Skip loading testbench template for subsequent randomization iterations");
+        $display("[TB: tc_dv_cwai_sync_instr] Skip loading testbench template for subsequent randomization iterations");
       end
 
 
@@ -168,32 +168,32 @@
 
       ///////////////// Reset DUT and Model
       //
-      $display("[TB: tc_dv_irq_wait_instr] Resetting DUT and Model");
+      $display("[TB: tc_dv_cwai_sync_instr] Resetting DUT and Model");
       reset = 1'b1;
       wait_clk_cycles(4);
 
 
       ///////////////// Ensure the output port are cleared
       //
-      $display("[TB: tc_dv_irq_wait_instr] Waiting for output ports of Model and DUT to clear...");
+      $display("[TB: tc_dv_cwai_sync_instr] Waiting for output ports of Model and DUT to clear...");
       wait_bits_clear(8'hFF, `TEST_IRQ_WAIT_RESET_CYCLES, error_cnt);
 
 
       ///////////////// Release Reset and begin testcase
       //
-      $display("[TB: tc_dv_irq_wait_instr] Release reset and begin testcase!");
+      $display("[TB: tc_dv_cwai_sync_instr] Release reset and begin testcase!");
       reset = 1'b0;
 
 
       ///////////////// Waiting for indication of begining of code under test
       //
-      $display("[TB: tc_dv_irq_wait_instr] Waiting for Model and DUT to indicate begining of code under test...");
+      $display("[TB: tc_dv_cwai_sync_instr] Waiting for Model and DUT to indicate begining of code under test...");
       wait_bits_set(8'h01, `TEST_IRQ_WAIT_START_CYCLES, error_cnt);
 
 
       ///////////////// Waiting for indication of completed code under test
       //
-      $display("[TB: tc_dv_irq_wait_instr] Waiting for Model and DUT to indicate completion of code under test...");
+      $display("[TB: tc_dv_cwai_sync_instr] Waiting for Model and DUT to indicate completion of code under test...");
       wait_bits_set(8'h02, `TEST_IRQ_WAIT_FINISH_CYCLES, error_cnt);
 
       wait_clk_cycles(4); // wait a few cycles to capture the output port in waveform dump
@@ -201,26 +201,26 @@
       error_cnt += `model_error; //add model error to error count
 
 
-      $display("[TB: tc_dv_irq_wait_instr] Resetting DUT and Model");
+      $display("[TB: tc_dv_cwai_sync_instr] Resetting DUT and Model");
       reset = 1'b1;
       wait_clk_cycles(4);
 
       ///////////////// Running a diff on the memories
       //
-      $display("[TB: tc_dv_irq_wait_instr] Comparing DUT memory and Model memory...");
+      $display("[TB: tc_dv_cwai_sync_instr] Comparing DUT memory and Model memory...");
       error_cnt += mem_diff_cnt(1'b0, 1'b0);
 
 
       ///////////////// Test PASS / FAIL summary
       //
       if (error_cnt == 0) begin
-        $display("[TB: tc_dv_irq_wait_instr] Test PASS for iteration %0d of %0d", rand_itr_idx, rand_itr_total);
+        $display("[TB: tc_dv_cwai_sync_instr] Test PASS for iteration %0d of %0d", rand_itr_idx, rand_itr_total);
         pass_test_cnt++;
       end else begin
-        $display("[TB: tc_dv_irq_wait_instr] ERROR count: %0d", error_cnt);
-        $display("[TB; tc_dv_irq_wait_instr] Test FAIL for iteration %0d of %0d", rand_itr_idx, rand_itr_total);
-        save_tb_mem("tc_dv_irq_wait_instr", 8'h00, 8'h13, rand_itr_idx);
-        $display("[TB: tc_dv_irq_wait_instr] Exiting randomization iteration loop... ");
+        $display("[TB: tc_dv_cwai_sync_instr] ERROR count: %0d", error_cnt);
+        $display("[TB; tc_dv_cwai_sync_instr] Test FAIL for iteration %0d of %0d", rand_itr_idx, rand_itr_total);
+        save_tb_mem("tc_dv_cwai_sync_instr", 8'h00, 8'h13, rand_itr_idx);
+        $display("[TB: tc_dv_cwai_sync_instr] Exiting randomization iteration loop... ");
         fail_test_cnt++;
       end
 

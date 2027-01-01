@@ -1052,3 +1052,125 @@
   
   
   
+
+
+  ////////////////////////////////////////////////////////////////////////////
+  // Random Instruction Pool
+  ////////////////////////////////////////////////////////////////////////////
+  // Shared by the interrupt testcases. No S/U writes, writes only to the
+  // direct page (point DP at the data block), and branches/JMP skip an INCA,
+  // so taken vs not taken shows in A.
+  //
+  // rand_pool_entry define:
+  // [31:24] : Fixed operand : postbyte for TFR/EXG
+  // [23:20] : Operand type  : 'h0 = none / 'h1 = imm8 / 'h2 = imm16 / 'h3 = direct
+  //                           'h4 = fixed / 'h5 = ANDCC/ORCC imm (half I/F only)
+  //                           'h6 = branch/JMP over an INCA
+  // [19:16] : unused
+  // [15: 8] : Prebyte       : 'h00 = none / 'h10 = Page2 / 'h11 = Page3
+  // [ 7: 0] : Opcode
+
+  `define TB_RAND_POOL_TOTAL 45
+
+  function [31:0] rand_pool_entry(input integer idx);
+  begin
+    case (idx)
+      0  : rand_pool_entry = 'h00_5_0_00_1C; // ANDCC #
+      1  : rand_pool_entry = 'h00_5_0_00_1A; // ORCC  #
+      2  : rand_pool_entry = 'h00_0_0_00_12; // NOP
+      3  : rand_pool_entry = 'h00_0_0_00_4C; // INCA
+      4  : rand_pool_entry = 'h00_0_0_00_5A; // DECB
+      5  : rand_pool_entry = 'h00_0_0_00_4F; // CLRA
+      6  : rand_pool_entry = 'h00_0_0_00_50; // NEGB
+      7  : rand_pool_entry = 'h00_0_0_00_43; // COMA
+      8  : rand_pool_entry = 'h00_0_0_00_54; // LSRB
+      9  : rand_pool_entry = 'h00_0_0_00_49; // ROLA
+      10 : rand_pool_entry = 'h00_0_0_00_4D; // TSTA
+      11 : rand_pool_entry = 'h00_0_0_00_3A; // ABX
+      12 : rand_pool_entry = 'h00_0_0_00_1D; // SEX
+      13 : rand_pool_entry = 'h00_0_0_00_3D; // MUL
+      14 : rand_pool_entry = 'h00_0_0_00_19; // DAA
+      15 : rand_pool_entry = 'h00_1_0_00_86; // LDA   #
+      16 : rand_pool_entry = 'h00_1_0_00_CB; // ADDB  #
+      17 : rand_pool_entry = 'h00_1_0_00_81; // CMPA  #
+      18 : rand_pool_entry = 'h00_1_0_00_84; // ANDA  #
+      19 : rand_pool_entry = 'h00_2_0_00_CC; // LDD   #
+      20 : rand_pool_entry = 'h00_2_0_00_C3; // ADDD  #
+      21 : rand_pool_entry = 'h00_2_0_00_8C; // CMPX  #
+      22 : rand_pool_entry = 'h00_3_0_00_96; // LDA   <
+      23 : rand_pool_entry = 'h00_3_0_00_97; // STA   <
+      24 : rand_pool_entry = 'h00_3_0_00_0C; // INC   <
+      25 : rand_pool_entry = 'h00_3_0_00_D3; // ADDD  <
+      26 : rand_pool_entry = 'h00_6_0_00_20; // BRA   *+3 (over INCA)
+      27 : rand_pool_entry = 'h00_6_0_00_27; // BEQ   *+3 (over INCA)
+      28 : rand_pool_entry = 'h00_6_0_00_26; // BNE   *+3 (over INCA)
+      29 : rand_pool_entry = 'h00_6_0_00_24; // BCC   *+3 (over INCA)
+      30 : rand_pool_entry = 'h00_2_0_10_8E; // LDY   #
+      31 : rand_pool_entry = 'h00_2_0_10_83; // CMPD  #
+      32 : rand_pool_entry = 'h00_2_0_11_83; // CMPU  #
+      33 : rand_pool_entry = 'h89_4_0_00_1F; // TFR   A,B
+      34 : rand_pool_entry = 'h12_4_0_00_1F; // TFR   X,Y
+      35 : rand_pool_entry = 'h01_4_0_00_1F; // TFR   D,X
+      36 : rand_pool_entry = 'h89_4_0_00_1E; // EXG   A,B
+      37 : rand_pool_entry = 'h12_4_0_00_1E; // EXG   X,Y
+      38 : rand_pool_entry = 'h01_4_0_00_1E; // EXG   D,X
+      // ANDCC/ORCC listed 3x total: interrupts right after an ANDCC are rare otherwise
+      39 : rand_pool_entry = 'h00_5_0_00_1C; // ANDCC #
+      40 : rand_pool_entry = 'h00_5_0_00_1C; // ANDCC #
+      41 : rand_pool_entry = 'h00_5_0_00_1A; // ORCC  #
+      42 : rand_pool_entry = 'h00_5_0_00_1A; // ORCC  #
+      43 : rand_pool_entry = 'h00_6_0_00_7E; // JMP   *+4 (over INCA)
+      44 : rand_pool_entry = 'h00_6_0_00_7E; // JMP   *+4 (over INCA)
+      default: rand_pool_entry = 'h00_0_0_00_12; // NOP
+    endcase
+  end
+  endfunction
+
+  ////////////////////////////////////////////////////////////////////////////
+  // Write one Random Pool Instruction
+  ////////////////////////////////////////////////////////////////////////////
+  // Writes the opcode (with prebyte), then its operand by type.
+  task write_rand_pool_instr(inout reg [15:0] addr_ptr);
+    reg [31:0] rand32;
+    reg [31:0] pool_entry;
+    reg [ 7:0] prebyte;
+    reg [ 7:0] opcode;
+    reg [ 7:0] operand;
+  begin
+    rand32     = {$random(seed)}; // {} = unsigned
+    pool_entry = rand_pool_entry(rand32 % `TB_RAND_POOL_TOTAL); // pick from the pool
+    opcode     = pool_entry[ 7: 0];
+    prebyte    = pool_entry[15: 8];
+    write_opcode(prebyte, opcode, addr_ptr, 1'b0); // no newline, operand prints after
+    rand32     = {$random(seed)};                  // fresh bits for the operand
+    case (pool_entry[23:20])
+      4'h0: $display(""); // inherent: no operand, just end the line
+      4'h2: begin         // imm16
+        write_tb_mem16(addr_ptr, rand32[15:0]);
+        addr_ptr += 2;
+        $display(" #$%4x", rand32[15:0]);
+      end
+      4'h6: begin         // branch/JMP over an INCA (taken skips it)
+        if (opcode == 8'h7E) begin
+          write_tb_mem16(addr_ptr, addr_ptr + 16'd3);
+          addr_ptr += 2;
+        end else begin
+          write_tb_mem8(addr_ptr++, 8'h01);
+        end
+        write_tb_mem8(addr_ptr++, 8'h4C);
+        $display(" over INCA");
+      end
+      default: begin // every 8-bit operand type, pick the byte then one write
+        case (pool_entry[23:20])
+          4'h4:    operand = pool_entry[31:24]; // fixed: TFR/EXG postbyte
+          4'h5:    operand = rand32[8]         ? rand32[7:0]            : // ANDCC/ORCC: half random
+                             (opcode == 8'h1C) ? ~(rand32[7:0] & 8'h50) : // clear I/F
+                                                  (rand32[7:0] & 8'h50);   // set I/F
+          default: operand = rand32[7:0]; // imm8 or direct (DP = data page)
+        endcase
+        write_tb_mem8(addr_ptr++, operand);
+        $display(" $%2x", operand);
+      end
+    endcase
+  end
+  endtask

@@ -47,214 +47,252 @@
                       (    tb_dv_asm.asm):00047         ;                       Turbo9 / 6809 testbench program
                       (    tb_dv_asm.asm):00048         ; ////////////////////////////////////////////////////////////////////////////
                       (    tb_dv_asm.asm):00049         
-     FF00             (    tb_dv_asm.asm):00050         gpo_port equ $ff00
-                      (    tb_dv_asm.asm):00051         
-                      (    tb_dv_asm.asm):00052           org  $f800
-F800                  (    tb_dv_asm.asm):00053         image_start:
-                      (    tb_dv_asm.asm):00054         
-                      (    tb_dv_asm.asm):00055         ; ////////////////////////////////////////////////////////////////////////////
-                      (    tb_dv_asm.asm):00056         ;                    Testbench Program Start (S Stack Pointer)
-                      (    tb_dv_asm.asm):00057         ; ////////////////////////////////////////////////////////////////////////////
-F800                  (    tb_dv_asm.asm):00058         start_s_ptr:
-                      (    tb_dv_asm.asm):00059         
-                      (    tb_dv_asm.asm):00060           ; initalize gpo_port[7:0] = 8'h00
-F800 7FFF00           (    tb_dv_asm.asm):00061           clr   >gpo_port
-                      (    tb_dv_asm.asm):00062         
-                      (    tb_dv_asm.asm):00063           ; Delay a few cycles
-F803 12               (    tb_dv_asm.asm):00064           nop
-F804 12               (    tb_dv_asm.asm):00065           nop
-                      (    tb_dv_asm.asm):00066         
-                      (    tb_dv_asm.asm):00067           ; set start flag (gpo_port[0] = 1'b1)
-F805 7CFF00           (    tb_dv_asm.asm):00068           inc   >gpo_port
-                      (    tb_dv_asm.asm):00069         
-                      (    tb_dv_asm.asm):00070           ; Use S as stack pointer
-F808 10CEFEF4         (    tb_dv_asm.asm):00071           lds   #init_stack_data
-F80C 35FF             (    tb_dv_asm.asm):00072           puls  pc,u,y,x,dp,b,a,cc ; pulling PC will jump to code_under_test
-                      (    tb_dv_asm.asm):00073         
-                      (    tb_dv_asm.asm):00074         
-                      (    tb_dv_asm.asm):00075         ; ////////////////////////////////////////////////////////////////////////////
-                      (    tb_dv_asm.asm):00076         ;                    Testbench Program Start (U Stack Pointer)
-                      (    tb_dv_asm.asm):00077         ; ////////////////////////////////////////////////////////////////////////////
-F80E                  (    tb_dv_asm.asm):00078         start_u_ptr:
-                      (    tb_dv_asm.asm):00079         
-                      (    tb_dv_asm.asm):00080           ; initalize gpo_port[7:0] = 8'h00
-F80E 7FFF00           (    tb_dv_asm.asm):00081           clr   >gpo_port
+                      (    tb_dv_asm.asm):00050         
+                      (    tb_dv_asm.asm):00051         ; //////////// Memory Map
+                      (    tb_dv_asm.asm):00052         ;
+                      (    tb_dv_asm.asm):00053         ;
+                      (    tb_dv_asm.asm):00054         ; Boot ROM (Vector Table): FFFF - FFF0
+                      (    tb_dv_asm.asm):00055         ;
+                      (    tb_dv_asm.asm):00056         ; FFFE : FFFF   RESET_VECTOR
+                      (    tb_dv_asm.asm):00057         ; FFFC : FFFD   NMI_VECTOR
+                      (    tb_dv_asm.asm):00058         ; FFFA : FFFB   SWI_VECTOR
+                      (    tb_dv_asm.asm):00059         ; FFF8 : FFF9   IRQ_VECTOR
+                      (    tb_dv_asm.asm):00060         ; FFF6 : FFF7   FIRQ_VECTOR
+                      (    tb_dv_asm.asm):00061         ; FFF4 : FFF5   SWI2_VECTOR
+                      (    tb_dv_asm.asm):00062         ; FFF2 : FFF3   SWI3_VECTOR
+                      (    tb_dv_asm.asm):00063         ; FFF0 : FFF1   RESERVED_VECTOR
+                      (    tb_dv_asm.asm):00064         ;
+                      (    tb_dv_asm.asm):00065         ;
+                      (    tb_dv_asm.asm):00066         ; I/O Space: FF09 - FF00
+                      (    tb_dv_asm.asm):00067         ;
+                      (    tb_dv_asm.asm):00068         ; FF09          ROM_ENABLE        (read)  /  ROM_ENABLE   (write)
+                      (    tb_dv_asm.asm):00069         ; FF08          RTI_CNT_CTRL      (read)  /  RTI_CNT_CTRL (write)
+                      (    tb_dv_asm.asm):00070         ; FF04 : FF07   RTI_CNT[31:0]     (read, FF04 latches FF05-FF07)
+                      (    tb_dv_asm.asm):00071         ; FF03          ACIA_STATUS       (read)
+                      (    tb_dv_asm.asm):00072         ; FF02          ACIA_RX_DATA      (read)  /  ACIA_TX_DATA (write)
+                      (    tb_dv_asm.asm):00073         ; FF01          GPI PORT          (read)
+                      (    tb_dv_asm.asm):00074         ; FF00          GPO PORT          (read)  /  GPO_PORT    (write)
+                      (    tb_dv_asm.asm):00075         ;
+                      (    tb_dv_asm.asm):00076         ;
+                      (    tb_dv_asm.asm):00077         ; Boot ROM (RAM overlay when enabled): FFEF - FC00
+                      (    tb_dv_asm.asm):00078         ;
+                      (    tb_dv_asm.asm):00079         ;
+                      (    tb_dv_asm.asm):00080         ; General RAM: FBFF - 0000
+                      (    tb_dv_asm.asm):00081         ;
                       (    tb_dv_asm.asm):00082         
-                      (    tb_dv_asm.asm):00083           ; Delay a few cycles
-F811 12               (    tb_dv_asm.asm):00084           nop
-F812 12               (    tb_dv_asm.asm):00085           nop
+                      (    tb_dv_asm.asm):00083         
+     FF08             (    tb_dv_asm.asm):00084         rti_cnt_ctrl  equ $ff08
+     FF00             (    tb_dv_asm.asm):00085         gpo_port      equ $ff00
                       (    tb_dv_asm.asm):00086         
-                      (    tb_dv_asm.asm):00087           ; set start flag (gpo_port[0] = 1'b1)
-F813 7CFF00           (    tb_dv_asm.asm):00088           inc   >gpo_port
+                      (    tb_dv_asm.asm):00087           org  $f800
+F800                  (    tb_dv_asm.asm):00088         image_start:
                       (    tb_dv_asm.asm):00089         
-                      (    tb_dv_asm.asm):00090           ; Use U as stack pointer
-F816 CEFEF4           (    tb_dv_asm.asm):00091           ldu   #init_stack_data
-F819 37FF             (    tb_dv_asm.asm):00092           pulu  pc,s,y,x,dp,b,a,cc ; pulling PC will jump to code_under_test
-                      (    tb_dv_asm.asm):00093         
+                      (    tb_dv_asm.asm):00090         ; ////////////////////////////////////////////////////////////////////////////
+                      (    tb_dv_asm.asm):00091         ;                    Testbench Program Start (S Stack Pointer)
+                      (    tb_dv_asm.asm):00092         ; ////////////////////////////////////////////////////////////////////////////
+F800                  (    tb_dv_asm.asm):00093         start_s_ptr:
                       (    tb_dv_asm.asm):00094         
-                      (    tb_dv_asm.asm):00095         ; ////////////////////////////////////////////////////////////////////////////
-                      (    tb_dv_asm.asm):00096         ;                     Testbench Program Done (S Stack Pointer)
-                      (    tb_dv_asm.asm):00097         ; ////////////////////////////////////////////////////////////////////////////
-F81B                  (    tb_dv_asm.asm):00098         done_s_ptr
-F81B 34FF             (    tb_dv_asm.asm):00099           pshs  pc,u,y,x,dp,b,a,cc
-                      (    tb_dv_asm.asm):00100         
-                      (    tb_dv_asm.asm):00101           ; set done flag (gpo_port[1] = 1'b1)
-F81D 7CFF00           (    tb_dv_asm.asm):00102           inc   >gpo_port
-                      (    tb_dv_asm.asm):00103         
-F820                  (    tb_dv_asm.asm):00104         done_s_ptr_loop:
-F820 12               (    tb_dv_asm.asm):00105           nop   ; make the PC change in sim model
-F821 20FD             (    tb_dv_asm.asm):00106           bra   done_s_ptr_loop
-                      (    tb_dv_asm.asm):00107         
+                      (    tb_dv_asm.asm):00095           ; initalize gpo_port[7:0] = 8'h00
+F800 7FFF00           (    tb_dv_asm.asm):00096           clr   >gpo_port
+                      (    tb_dv_asm.asm):00097         
+                      (    tb_dv_asm.asm):00098           ; Delay a few cycles
+F803 12               (    tb_dv_asm.asm):00099           nop
+F804 12               (    tb_dv_asm.asm):00100           nop
+                      (    tb_dv_asm.asm):00101         
+                      (    tb_dv_asm.asm):00102           ; set start flag (gpo_port[0] = 1'b1)
+F805 7CFF00           (    tb_dv_asm.asm):00103           inc   >gpo_port
+                      (    tb_dv_asm.asm):00104         
+                      (    tb_dv_asm.asm):00105           ; Use S as stack pointer
+F808 10CEFEF4         (    tb_dv_asm.asm):00106           lds   #init_stack_data
+F80C 35FF             (    tb_dv_asm.asm):00107           puls  pc,u,y,x,dp,b,a,cc ; pulling PC will jump to code_under_test
                       (    tb_dv_asm.asm):00108         
-                      (    tb_dv_asm.asm):00109         ; ////////////////////////////////////////////////////////////////////////////
-                      (    tb_dv_asm.asm):00110         ;                     Testbench Program Done (U Stack Pointer)
-                      (    tb_dv_asm.asm):00111         ; ////////////////////////////////////////////////////////////////////////////
-F823                  (    tb_dv_asm.asm):00112         done_u_ptr
-F823 36FF             (    tb_dv_asm.asm):00113           pshu  pc,s,y,x,dp,b,a,cc
+                      (    tb_dv_asm.asm):00109         
+                      (    tb_dv_asm.asm):00110         ; ////////////////////////////////////////////////////////////////////////////
+                      (    tb_dv_asm.asm):00111         ;                    Testbench Program Start (U Stack Pointer)
+                      (    tb_dv_asm.asm):00112         ; ////////////////////////////////////////////////////////////////////////////
+F80E                  (    tb_dv_asm.asm):00113         start_u_ptr:
                       (    tb_dv_asm.asm):00114         
-                      (    tb_dv_asm.asm):00115           ; set done flag (gpo_port[1] = 1'b1)
-F825 7CFF00           (    tb_dv_asm.asm):00116           inc   >gpo_port
+                      (    tb_dv_asm.asm):00115           ; initalize gpo_port[7:0] = 8'h00
+F80E 7FFF00           (    tb_dv_asm.asm):00116           clr   >gpo_port
                       (    tb_dv_asm.asm):00117         
-F828                  (    tb_dv_asm.asm):00118         done_u_ptr_loop:
-F828 12               (    tb_dv_asm.asm):00119           nop   ; make the PC change in sim model
-F829 20FD             (    tb_dv_asm.asm):00120           bra   done_u_ptr_loop
+                      (    tb_dv_asm.asm):00118           ; Delay a few cycles
+F811 12               (    tb_dv_asm.asm):00119           nop
+F812 12               (    tb_dv_asm.asm):00120           nop
                       (    tb_dv_asm.asm):00121         
-                      (    tb_dv_asm.asm):00122         
-                      (    tb_dv_asm.asm):00123         ; ////////////////////////////////////////////////////////////////////////////
-                      (    tb_dv_asm.asm):00124         ;                           Testbench Interrupt Handlers
-                      (    tb_dv_asm.asm):00125         ; ////////////////////////////////////////////////////////////////////////////
-F82B                  (    tb_dv_asm.asm):00126         interrupt_handler_reserved:
-F82B C6F0             (    tb_dv_asm.asm):00127           ldb   #$F0
-F82D 2016             (    tb_dv_asm.asm):00128           bra   interrupt_handler_done
-F82F                  (    tb_dv_asm.asm):00129         interrupt_handler_swi3:
-F82F C6F2             (    tb_dv_asm.asm):00130           ldb   #$F2
-F831 2012             (    tb_dv_asm.asm):00131           bra   interrupt_handler_done
-F833                  (    tb_dv_asm.asm):00132         interrupt_handler_swi2:
-F833 C6F4             (    tb_dv_asm.asm):00133           ldb   #$F4
-F835 200E             (    tb_dv_asm.asm):00134           bra   interrupt_handler_done
-F837                  (    tb_dv_asm.asm):00135         interrupt_handler_firq:
-F837 C6F6             (    tb_dv_asm.asm):00136           ldb   #$F6
-F839 200A             (    tb_dv_asm.asm):00137           bra   interrupt_handler_done
-F83B                  (    tb_dv_asm.asm):00138         interrupt_handler_irq:
-F83B C6F8             (    tb_dv_asm.asm):00139           ldb   #$F8
-F83D 2006             (    tb_dv_asm.asm):00140           bra   interrupt_handler_done
-F83F                  (    tb_dv_asm.asm):00141         interrupt_handler_swi:
-F83F C6FA             (    tb_dv_asm.asm):00142           ldb   #$FA
-F841 2002             (    tb_dv_asm.asm):00143           bra   interrupt_handler_done
-F843                  (    tb_dv_asm.asm):00144         interrupt_handler_nmi:
-F843 C6FC             (    tb_dv_asm.asm):00145           ldb   #$FC
-                      (    tb_dv_asm.asm):00146           ;bra   interrupt_handler_done
-F845                  (    tb_dv_asm.asm):00147         interrupt_handler_done:
-F845 B6F84F           (    tb_dv_asm.asm):00148           lda   >interrupt_count
-F848 4C               (    tb_dv_asm.asm):00149           inca
-F849 B7F84F           (    tb_dv_asm.asm):00150           sta   >interrupt_count
-F84C 36FF             (    tb_dv_asm.asm):00151           pshu  pc,s,y,x,dp,b,a,cc  ; U = data block, B = int vec, A = int count
-F84E 3B               (    tb_dv_asm.asm):00152           rti
-F84F                  (    tb_dv_asm.asm):00153         interrupt_count:
-F84F 00               (    tb_dv_asm.asm):00154           fcb   $00
-                      (    tb_dv_asm.asm):00155         
-                      (    tb_dv_asm.asm):00156         ; ////////////////////////////////////////////////////////////////////////////
-                      (    tb_dv_asm.asm):00157         ;                             Code Under Test
+                      (    tb_dv_asm.asm):00122           ; set start flag (gpo_port[0] = 1'b1)
+F813 7CFF00           (    tb_dv_asm.asm):00123           inc   >gpo_port
+                      (    tb_dv_asm.asm):00124         
+                      (    tb_dv_asm.asm):00125           ; Use U as stack pointer
+F816 CEFEF4           (    tb_dv_asm.asm):00126           ldu   #init_stack_data
+F819 37FF             (    tb_dv_asm.asm):00127           pulu  pc,s,y,x,dp,b,a,cc ; pulling PC will jump to code_under_test
+                      (    tb_dv_asm.asm):00128         
+                      (    tb_dv_asm.asm):00129         
+                      (    tb_dv_asm.asm):00130         ; ////////////////////////////////////////////////////////////////////////////
+                      (    tb_dv_asm.asm):00131         ;                     Testbench Program Done (S Stack Pointer)
+                      (    tb_dv_asm.asm):00132         ; ////////////////////////////////////////////////////////////////////////////
+F81B                  (    tb_dv_asm.asm):00133         done_s_ptr
+F81B 34FF             (    tb_dv_asm.asm):00134           pshs  pc,u,y,x,dp,b,a,cc
+                      (    tb_dv_asm.asm):00135         
+                      (    tb_dv_asm.asm):00136           ; set done flag (gpo_port[1] = 1'b1)
+F81D 7CFF00           (    tb_dv_asm.asm):00137           inc   >gpo_port
+                      (    tb_dv_asm.asm):00138         
+F820                  (    tb_dv_asm.asm):00139         done_s_ptr_loop:
+F820 12               (    tb_dv_asm.asm):00140           nop   ; make the PC change in sim model
+F821 20FD             (    tb_dv_asm.asm):00141           bra   done_s_ptr_loop
+                      (    tb_dv_asm.asm):00142         
+                      (    tb_dv_asm.asm):00143         
+                      (    tb_dv_asm.asm):00144         ; ////////////////////////////////////////////////////////////////////////////
+                      (    tb_dv_asm.asm):00145         ;                     Testbench Program Done (U Stack Pointer)
+                      (    tb_dv_asm.asm):00146         ; ////////////////////////////////////////////////////////////////////////////
+F823                  (    tb_dv_asm.asm):00147         done_u_ptr
+F823 36FF             (    tb_dv_asm.asm):00148           pshu  pc,s,y,x,dp,b,a,cc
+                      (    tb_dv_asm.asm):00149         
+                      (    tb_dv_asm.asm):00150           ; set done flag (gpo_port[1] = 1'b1)
+F825 7CFF00           (    tb_dv_asm.asm):00151           inc   >gpo_port
+                      (    tb_dv_asm.asm):00152         
+F828                  (    tb_dv_asm.asm):00153         done_u_ptr_loop:
+F828 12               (    tb_dv_asm.asm):00154           nop   ; make the PC change in sim model
+F829 20FD             (    tb_dv_asm.asm):00155           bra   done_u_ptr_loop
+                      (    tb_dv_asm.asm):00156         
+                      (    tb_dv_asm.asm):00157         
                       (    tb_dv_asm.asm):00158         ; ////////////////////////////////////////////////////////////////////////////
-F850                  (    tb_dv_asm.asm):00159         code_under_test:
-                      (    tb_dv_asm.asm):00160         
-                      (    tb_dv_asm.asm):00161         ; replace the following with code to test
-F850 7EF81B           (    tb_dv_asm.asm):00162           jmp   done_s_ptr
-                      (    tb_dv_asm.asm):00163         
-                      (    tb_dv_asm.asm):00164           org code_under_test_mid-128+2
-FAEA                  (    tb_dv_asm.asm):00165         code_under_test_br_bwd
-                      (    tb_dv_asm.asm):00166         ; the maximum range for branching backward
-FAEA 4C               (    tb_dv_asm.asm):00167           inca
-FAEB 7EF81B           (    tb_dv_asm.asm):00168           jmp   done_s_ptr
-                      (    tb_dv_asm.asm):00169         
-                      (    tb_dv_asm.asm):00170           org code_under_test_mid-128+3
-FAEB                  (    tb_dv_asm.asm):00171         code_under_test_idx_pc8_bwd
-                      (    tb_dv_asm.asm):00172         ; the maximum range for pc8 index backward
-                      (    tb_dv_asm.asm):00173         
-                      (    tb_dv_asm.asm):00174           org   (code_under_test+data_block_end)/2
-FB68                  (    tb_dv_asm.asm):00175         code_under_test_mid
-                      (    tb_dv_asm.asm):00176         ; a midpoint in the code/data block
-FB68 2780             (    tb_dv_asm.asm):00177           beq   code_under_test_br_bwd
-FB6A 7EF81B           (    tb_dv_asm.asm):00178           jmp   done_s_ptr
-                      (    tb_dv_asm.asm):00179         
-                      (    tb_dv_asm.asm):00180           org code_under_test_mid+127+2
-FBE9                  (    tb_dv_asm.asm):00181         code_under_test_br_fwd
-                      (    tb_dv_asm.asm):00182         ; the maximum range for branching forward
-FBE9 5C               (    tb_dv_asm.asm):00183           incb
-FBEA 7EF81B           (    tb_dv_asm.asm):00184           jmp   done_s_ptr
-                      (    tb_dv_asm.asm):00185         
-                      (    tb_dv_asm.asm):00186           org code_under_test_mid+127+3
-FBEA                  (    tb_dv_asm.asm):00187         code_under_test_idx_pc8_fwd
-                      (    tb_dv_asm.asm):00188         ; the maximum range for pc8 index forward
-                      (    tb_dv_asm.asm):00189         
-                      (    tb_dv_asm.asm):00190         
-                      (    tb_dv_asm.asm):00191         ; ////////////////////////////////////////////////////////////////////////////
-                      (    tb_dv_asm.asm):00192         ;                               Data Block
-                      (    tb_dv_asm.asm):00193         ; ////////////////////////////////////////////////////////////////////////////
-                      (    tb_dv_asm.asm):00194         
-FBEA                  (    tb_dv_asm.asm):00195         data_addr:
-FBEA 7F               (    tb_dv_asm.asm):00196           fcb $7f
-                      (    tb_dv_asm.asm):00197         
+                      (    tb_dv_asm.asm):00159         ;                           Testbench Interrupt Handlers
+                      (    tb_dv_asm.asm):00160         ; ////////////////////////////////////////////////////////////////////////////
+F82B                  (    tb_dv_asm.asm):00161         interrupt_handler_reserved:
+F82B C6F0             (    tb_dv_asm.asm):00162           ldb   #$F0
+F82D 201C             (    tb_dv_asm.asm):00163           bra   interrupt_handler_done
+F82F                  (    tb_dv_asm.asm):00164         interrupt_handler_swi3:
+F82F C6F2             (    tb_dv_asm.asm):00165           ldb   #$F2
+F831 2018             (    tb_dv_asm.asm):00166           bra   interrupt_handler_done
+F833                  (    tb_dv_asm.asm):00167         interrupt_handler_swi2:
+F833 C6F4             (    tb_dv_asm.asm):00168           ldb   #$F4
+F835 2014             (    tb_dv_asm.asm):00169           bra   interrupt_handler_done
+F837                  (    tb_dv_asm.asm):00170         interrupt_handler_firq:
+F837 C6F6             (    tb_dv_asm.asm):00171           ldb   #$F6
+F839 2010             (    tb_dv_asm.asm):00172           bra   interrupt_handler_done
+F83B                  (    tb_dv_asm.asm):00173         interrupt_handler_rti_irq:
+F83B B6FF08           (    tb_dv_asm.asm):00174           lda   >rti_cnt_ctrl
+F83E B7FF08           (    tb_dv_asm.asm):00175           sta   >rti_cnt_ctrl ; clear RTIF
+F841                  (    tb_dv_asm.asm):00176         interrupt_handler_irq:
+F841 C6F8             (    tb_dv_asm.asm):00177           ldb   #$F8
+F843 2006             (    tb_dv_asm.asm):00178           bra   interrupt_handler_done
+F845                  (    tb_dv_asm.asm):00179         interrupt_handler_swi:
+F845 C6FA             (    tb_dv_asm.asm):00180           ldb   #$FA
+F847 2002             (    tb_dv_asm.asm):00181           bra   interrupt_handler_done
+F849                  (    tb_dv_asm.asm):00182         interrupt_handler_nmi:
+F849 C6FC             (    tb_dv_asm.asm):00183           ldb   #$FC
+                      (    tb_dv_asm.asm):00184           ;bra   interrupt_handler_done
+F84B                  (    tb_dv_asm.asm):00185         interrupt_handler_done:
+F84B B6F855           (    tb_dv_asm.asm):00186           lda   >interrupt_count
+F84E 4C               (    tb_dv_asm.asm):00187           inca
+F84F B7F855           (    tb_dv_asm.asm):00188           sta   >interrupt_count
+F852 36FF             (    tb_dv_asm.asm):00189           pshu  pc,s,y,x,dp,b,a,cc  ; U = data block, B = int vec, A = int count
+F854 3B               (    tb_dv_asm.asm):00190           rti
+F855                  (    tb_dv_asm.asm):00191         interrupt_count:
+F855 00               (    tb_dv_asm.asm):00192           fcb   $00
+                      (    tb_dv_asm.asm):00193         
+                      (    tb_dv_asm.asm):00194         ; ////////////////////////////////////////////////////////////////////////////
+                      (    tb_dv_asm.asm):00195         ;                             Code Under Test
+                      (    tb_dv_asm.asm):00196         ; ////////////////////////////////////////////////////////////////////////////
+F856                  (    tb_dv_asm.asm):00197         code_under_test:
                       (    tb_dv_asm.asm):00198         
-                      (    tb_dv_asm.asm):00199           org  stack_end-1
-FE7F                  (    tb_dv_asm.asm):00200         data_block_last_byte:
-                      (    tb_dv_asm.asm):00201           org  stack_end
-FE80                  (    tb_dv_asm.asm):00202         data_block_end:
-                      (    tb_dv_asm.asm):00203         
-                      (    tb_dv_asm.asm):00204         ; ////////////////////////////////////////////////////////////////////////////
-                      (    tb_dv_asm.asm):00205         ;                            Stack (128 bytes)
-                      (    tb_dv_asm.asm):00206         ; ////////////////////////////////////////////////////////////////////////////
-                      (    tb_dv_asm.asm):00207         ; Used to load initial state and save run-time data for code under test
-                      (    tb_dv_asm.asm):00208         ; and save the processor state after code under test complete
-                      (    tb_dv_asm.asm):00209         
-                      (    tb_dv_asm.asm):00210           org  io_block-128
-FE80                  (    tb_dv_asm.asm):00211         stack_end:
-                      (    tb_dv_asm.asm):00212         
-                      (    tb_dv_asm.asm):00213           org  io_block-12
-FEF4                  (    tb_dv_asm.asm):00214         init_stack_data:
-FEF4                  (    tb_dv_asm.asm):00215         init_cc:
-FEF4 78               (    tb_dv_asm.asm):00216           fcb   $78   ;cc
-FEF5                  (    tb_dv_asm.asm):00217         init_a:
-FEF5 67               (    tb_dv_asm.asm):00218           fcb   $67   ;a
-FEF6                  (    tb_dv_asm.asm):00219         init_b:
-FEF6 56               (    tb_dv_asm.asm):00220           fcb   $56   ;b
-FEF7                  (    tb_dv_asm.asm):00221         init_dp:
-FEF7 FB               (    tb_dv_asm.asm):00222           fcb   data_addr/$100  ;dp
-FEF8                  (    tb_dv_asm.asm):00223         init_x:
-FEF8 3443             (    tb_dv_asm.asm):00224           fdb   $3443 ;x
-FEFA                  (    tb_dv_asm.asm):00225         init_y:
-FEFA 2332             (    tb_dv_asm.asm):00226           fdb   $2332 ;y
-FEFC                  (    tb_dv_asm.asm):00227         init_u_s:
-FEFC FE80             (    tb_dv_asm.asm):00228           fdb   data_block_end ;u or s
-FEFE                  (    tb_dv_asm.asm):00229         init_pc:
-FEFE F850             (    tb_dv_asm.asm):00230           fdb   code_under_test ;pc
-                      (    tb_dv_asm.asm):00231         
-                      (    tb_dv_asm.asm):00232         ; ////////////////////////////////////////////////////////////////////////////
-                      (    tb_dv_asm.asm):00233         ;                           I/O Block  (240 bytes)
-                      (    tb_dv_asm.asm):00234         ; ////////////////////////////////////////////////////////////////////////////
-                      (    tb_dv_asm.asm):00235           org $ff00
-FF00                  (    tb_dv_asm.asm):00236         io_block:
-                      (    tb_dv_asm.asm):00237         
-                      (    tb_dv_asm.asm):00238         ; ////////////////////////////////////////////////////////////////////////////
-                      (    tb_dv_asm.asm):00239         ;                         reset / interrupt vector 
-                      (    tb_dv_asm.asm):00240         ; ////////////////////////////////////////////////////////////////////////////
-                      (    tb_dv_asm.asm):00241           org  $fff0
-FFF0                  (    tb_dv_asm.asm):00242         vector_table:
-                      (    tb_dv_asm.asm):00243         
-FFF0                  (    tb_dv_asm.asm):00244         reserved_vector:
-FFF0 F82B             (    tb_dv_asm.asm):00245           fdb interrupt_handler_reserved
-FFF2                  (    tb_dv_asm.asm):00246         swi3_vector:
-FFF2 F82F             (    tb_dv_asm.asm):00247           fdb interrupt_handler_swi3
-FFF4                  (    tb_dv_asm.asm):00248         swi2_vector:
-FFF4 F833             (    tb_dv_asm.asm):00249           fdb interrupt_handler_swi2
-FFF6                  (    tb_dv_asm.asm):00250         firq_vector:
-FFF6 F837             (    tb_dv_asm.asm):00251           fdb interrupt_handler_firq
-FFF8                  (    tb_dv_asm.asm):00252         irq_vector:
-FFF8 F83B             (    tb_dv_asm.asm):00253           fdb interrupt_handler_irq
-FFFA                  (    tb_dv_asm.asm):00254         swi_vector:
-FFFA F83F             (    tb_dv_asm.asm):00255           fdb interrupt_handler_swi
-FFFC                  (    tb_dv_asm.asm):00256         nmi_vector:
-FFFC F843             (    tb_dv_asm.asm):00257           fdb interrupt_handler_nmi
-FFFE                  (    tb_dv_asm.asm):00258         reset_vector:
-FFFE F800             (    tb_dv_asm.asm):00259           fdb start_s_ptr
-                      (    tb_dv_asm.asm):00260         
+                      (    tb_dv_asm.asm):00199         ; replace the following with code to test
+F856 7EF81B           (    tb_dv_asm.asm):00200           jmp   done_s_ptr
+                      (    tb_dv_asm.asm):00201         
+                      (    tb_dv_asm.asm):00202           org code_under_test_mid-128+2
+FAED                  (    tb_dv_asm.asm):00203         code_under_test_br_bwd
+                      (    tb_dv_asm.asm):00204         ; the maximum range for branching backward
+FAED 4C               (    tb_dv_asm.asm):00205           inca
+FAEE 7EF81B           (    tb_dv_asm.asm):00206           jmp   done_s_ptr
+                      (    tb_dv_asm.asm):00207         
+                      (    tb_dv_asm.asm):00208           org code_under_test_mid-128+3
+FAEE                  (    tb_dv_asm.asm):00209         code_under_test_idx_pc8_bwd
+                      (    tb_dv_asm.asm):00210         ; the maximum range for pc8 index backward
+                      (    tb_dv_asm.asm):00211         
+                      (    tb_dv_asm.asm):00212           org   (code_under_test+data_block_end)/2
+FB6B                  (    tb_dv_asm.asm):00213         code_under_test_mid
+                      (    tb_dv_asm.asm):00214         ; a midpoint in the code/data block
+FB6B 2780             (    tb_dv_asm.asm):00215           beq   code_under_test_br_bwd
+FB6D 7EF81B           (    tb_dv_asm.asm):00216           jmp   done_s_ptr
+                      (    tb_dv_asm.asm):00217         
+                      (    tb_dv_asm.asm):00218           org code_under_test_mid+127+2
+FBEC                  (    tb_dv_asm.asm):00219         code_under_test_br_fwd
+                      (    tb_dv_asm.asm):00220         ; the maximum range for branching forward
+FBEC 5C               (    tb_dv_asm.asm):00221           incb
+FBED 7EF81B           (    tb_dv_asm.asm):00222           jmp   done_s_ptr
+                      (    tb_dv_asm.asm):00223         
+                      (    tb_dv_asm.asm):00224           org code_under_test_mid+127+3
+FBED                  (    tb_dv_asm.asm):00225         code_under_test_idx_pc8_fwd
+                      (    tb_dv_asm.asm):00226         ; the maximum range for pc8 index forward
+                      (    tb_dv_asm.asm):00227         
+                      (    tb_dv_asm.asm):00228         
+                      (    tb_dv_asm.asm):00229         ; ////////////////////////////////////////////////////////////////////////////
+                      (    tb_dv_asm.asm):00230         ;                               Data Block
+                      (    tb_dv_asm.asm):00231         ; ////////////////////////////////////////////////////////////////////////////
+                      (    tb_dv_asm.asm):00232         
+FBED                  (    tb_dv_asm.asm):00233         data_addr:
+FBED 7F               (    tb_dv_asm.asm):00234           fcb $7f
+                      (    tb_dv_asm.asm):00235         
+                      (    tb_dv_asm.asm):00236         
+                      (    tb_dv_asm.asm):00237           org  stack_end-1
+FE7F                  (    tb_dv_asm.asm):00238         data_block_last_byte:
+                      (    tb_dv_asm.asm):00239           org  stack_end
+FE80                  (    tb_dv_asm.asm):00240         data_block_end:
+                      (    tb_dv_asm.asm):00241         
+                      (    tb_dv_asm.asm):00242         ; ////////////////////////////////////////////////////////////////////////////
+                      (    tb_dv_asm.asm):00243         ;                            Stack (128 bytes)
+                      (    tb_dv_asm.asm):00244         ; ////////////////////////////////////////////////////////////////////////////
+                      (    tb_dv_asm.asm):00245         ; Used to load initial state and save run-time data for code under test
+                      (    tb_dv_asm.asm):00246         ; and save the processor state after code under test complete
+                      (    tb_dv_asm.asm):00247         
+                      (    tb_dv_asm.asm):00248           org  io_block-128
+FE80                  (    tb_dv_asm.asm):00249         stack_end:
+                      (    tb_dv_asm.asm):00250         
+                      (    tb_dv_asm.asm):00251           org  io_block-12
+FEF4                  (    tb_dv_asm.asm):00252         init_stack_data:
+FEF4                  (    tb_dv_asm.asm):00253         init_cc:
+FEF4 78               (    tb_dv_asm.asm):00254           fcb   $78   ;cc
+FEF5                  (    tb_dv_asm.asm):00255         init_a:
+FEF5 67               (    tb_dv_asm.asm):00256           fcb   $67   ;a
+FEF6                  (    tb_dv_asm.asm):00257         init_b:
+FEF6 56               (    tb_dv_asm.asm):00258           fcb   $56   ;b
+FEF7                  (    tb_dv_asm.asm):00259         init_dp:
+FEF7 FB               (    tb_dv_asm.asm):00260           fcb   data_addr/$100  ;dp
+FEF8                  (    tb_dv_asm.asm):00261         init_x:
+FEF8 3443             (    tb_dv_asm.asm):00262           fdb   $3443 ;x
+FEFA                  (    tb_dv_asm.asm):00263         init_y:
+FEFA 2332             (    tb_dv_asm.asm):00264           fdb   $2332 ;y
+FEFC                  (    tb_dv_asm.asm):00265         init_u_s:
+FEFC FE80             (    tb_dv_asm.asm):00266           fdb   data_block_end ;u or s
+FEFE                  (    tb_dv_asm.asm):00267         init_pc:
+FEFE F856             (    tb_dv_asm.asm):00268           fdb   code_under_test ;pc
+                      (    tb_dv_asm.asm):00269         
+                      (    tb_dv_asm.asm):00270         ; ////////////////////////////////////////////////////////////////////////////
+                      (    tb_dv_asm.asm):00271         ;                           I/O Block  (240 bytes)
+                      (    tb_dv_asm.asm):00272         ; ////////////////////////////////////////////////////////////////////////////
+                      (    tb_dv_asm.asm):00273           org $ff00
+FF00                  (    tb_dv_asm.asm):00274         io_block:
+                      (    tb_dv_asm.asm):00275         
+                      (    tb_dv_asm.asm):00276         ; ////////////////////////////////////////////////////////////////////////////
+                      (    tb_dv_asm.asm):00277         ;                         reset / interrupt vector 
+                      (    tb_dv_asm.asm):00278         ; ////////////////////////////////////////////////////////////////////////////
+                      (    tb_dv_asm.asm):00279           org  $fff0
+FFF0                  (    tb_dv_asm.asm):00280         vector_table:
+                      (    tb_dv_asm.asm):00281         
+FFF0                  (    tb_dv_asm.asm):00282         reserved_vector:
+FFF0 F82B             (    tb_dv_asm.asm):00283           fdb interrupt_handler_reserved
+FFF2                  (    tb_dv_asm.asm):00284         swi3_vector:
+FFF2 F82F             (    tb_dv_asm.asm):00285           fdb interrupt_handler_swi3
+FFF4                  (    tb_dv_asm.asm):00286         swi2_vector:
+FFF4 F833             (    tb_dv_asm.asm):00287           fdb interrupt_handler_swi2
+FFF6                  (    tb_dv_asm.asm):00288         firq_vector:
+FFF6 F837             (    tb_dv_asm.asm):00289           fdb interrupt_handler_firq
+FFF8                  (    tb_dv_asm.asm):00290         irq_vector:
+FFF8 F841             (    tb_dv_asm.asm):00291           fdb interrupt_handler_irq
+FFFA                  (    tb_dv_asm.asm):00292         swi_vector:
+FFFA F845             (    tb_dv_asm.asm):00293           fdb interrupt_handler_swi
+FFFC                  (    tb_dv_asm.asm):00294         nmi_vector:
+FFFC F849             (    tb_dv_asm.asm):00295           fdb interrupt_handler_nmi
+FFFE                  (    tb_dv_asm.asm):00296         reset_vector:
+FFFE F800             (    tb_dv_asm.asm):00297           fdb start_s_ptr
+                      (    tb_dv_asm.asm):00298         

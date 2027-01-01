@@ -54,44 +54,45 @@ module tb_dv_top;
 
   `include "tb_dv_asm.vh"           // Address defines from assembly testbench 
   `include "tb_dv_lib.v"            // Library of utility tasks & functions
-  `include "tc_dv_dir_instr.v"      // Testcase for direct addressing instrutions
-  `include "tc_dv_ext_instr.v"      // Testcase for extended addressing instrutions
-  `include "tc_dv_imm_instr.v"      // Testcase for immediate addressing instrutions
-  `include "tc_dv_rel_instr.v"      // Testcase for relative addressing 8-bit instrutions
-  `include "tc_dv_rel16_instr.v"    // Testcase for relative addressing 16-bit instrutions
-  `include "tc_dv_inh_instr.v"      // Testcase for inherent addressing instructions
-  `include "tc_dv_sau_instr.v"      // Testcase for sequential arithmetic instructions
-  `include "tc_dv_run_s19.v"        // Testcase for running s19 code
-  `include "tc_dv_run_hex.v"        // Testcase for running hex code
-  `include "tc_dv_idx_a_instr.v"    // Testcase for indexed
-  `include "tc_dv_idx_b_instr.v"    // Testcase for indexed
-  `include "tc_dv_idx_d_instr.v"    // Testcase for indexed
-  `include "tc_dv_idx_0b_instr.v"   // Testcase for indexed
-  `include "tc_dv_idx_5b_instr.v"   // Testcase for indexed
-  `include "tc_dv_idx_8b_instr.v"   // Testcase for indexed
-  `include "tc_dv_idx_16b_instr.v"  // Testcase for indexed
-  `include "tc_dv_idx_p1_instr.v"   // Testcase for indexed
-  `include "tc_dv_idx_p2_instr.v"   // Testcase for indexed
-  `include "tc_dv_idx_m1_instr.v"   // Testcase for indexed
-  `include "tc_dv_idx_m2_instr.v"   // Testcase for indexed
-  `include "tc_dv_idx_pc8_instr.v"  // Testcase for indexed
-  `include "tc_dv_idx_pc16_instr.v" // Testcase for indexed
-  `include "tc_dv_ind_0b_instr.v"   // Testcase for indirect indexed
-  `include "tc_dv_ind_8b_instr.v"   // Testcase for indirect indexed
-  `include "tc_dv_ind_16b_instr.v"  // Testcase for indirect indexed
-  `include "tc_dv_ind_a_instr.v"    // Testcase for indirect indexed
-  `include "tc_dv_ind_b_instr.v"    // Testcase for indirect indexed
-  `include "tc_dv_ind_d_instr.v"    // Testcase for indirect indexed
-  `include "tc_dv_ind_p2_instr.v"   // Testcase for indirect indexed
-  `include "tc_dv_ind_m2_instr.v"   // Testcase for indirect indexed
-  `include "tc_dv_ind_pc8_instr.v"  // Testcase for indirect indexed
-  `include "tc_dv_ind_pc16_instr.v" // Testcase for indirect indexed
-  `include "tc_dv_ext_ind_instr.v"  // Testcase for extended indirect
-  `include "tc_dv_exg_tfr_instr.v"  // Testcase for exchange / transfer registers
-  `include "tc_dv_swi_instr.v"      // Testcase for software interrupts
-  `include "tc_dv_irq_rand_instr.v" // Testcase for random IRQ/FIRQ/NMI
-  `include "tc_dv_nmi_instr.v"      // Testcase for NMI arming
-  `include "tc_dv_irq_wait_instr.v" // Testcase for CWAI/SYNC waits
+  `include "tc_dv_dir_instr.v"       // Testcase for direct addressing instructions
+  `include "tc_dv_ext_instr.v"       // Testcase for extended addressing instructions
+  `include "tc_dv_imm_instr.v"       // Testcase for immediate addressing instructions
+  `include "tc_dv_rel_instr.v"       // Testcase for relative addressing 8-bit instructions
+  `include "tc_dv_rel16_instr.v"     // Testcase for relative addressing 16-bit instructions
+  `include "tc_dv_inh_instr.v"       // Testcase for inherent addressing instructions
+  `include "tc_dv_sau_instr.v"       // Testcase for sequential arithmetic instructions
+  `include "tc_dv_run_s19.v"         // Testcase for running s19 code
+  `include "tc_dv_run_hex.v"         // Testcase for running hex code
+  `include "tc_dv_idx_a_instr.v"     // Testcase for indexed A offset
+  `include "tc_dv_idx_b_instr.v"     // Testcase for indexed B offset
+  `include "tc_dv_idx_d_instr.v"     // Testcase for indexed D offset
+  `include "tc_dv_idx_0b_instr.v"    // Testcase for indexed no offset
+  `include "tc_dv_idx_5b_instr.v"    // Testcase for indexed 5-bit offset
+  `include "tc_dv_idx_8b_instr.v"    // Testcase for indexed 8-bit offset
+  `include "tc_dv_idx_16b_instr.v"   // Testcase for indexed 16-bit offset
+  `include "tc_dv_idx_p1_instr.v"    // Testcase for indexed auto increment by 1
+  `include "tc_dv_idx_p2_instr.v"    // Testcase for indexed auto increment by 2
+  `include "tc_dv_idx_m1_instr.v"    // Testcase for indexed auto decrement by 1
+  `include "tc_dv_idx_m2_instr.v"    // Testcase for indexed auto decrement by 2
+  `include "tc_dv_idx_pc8_instr.v"   // Testcase for indexed PC 8-bit offset
+  `include "tc_dv_idx_pc16_instr.v"  // Testcase for indexed PC 16-bit offset
+  `include "tc_dv_ind_0b_instr.v"    // Testcase for indirect no offset
+  `include "tc_dv_ind_8b_instr.v"    // Testcase for indirect 8-bit offset
+  `include "tc_dv_ind_16b_instr.v"   // Testcase for indirect 16-bit offset
+  `include "tc_dv_ind_a_instr.v"     // Testcase for indirect A offset
+  `include "tc_dv_ind_b_instr.v"     // Testcase for indirect B offset
+  `include "tc_dv_ind_d_instr.v"     // Testcase for indirect D offset
+  `include "tc_dv_ind_p2_instr.v"    // Testcase for indirect auto increment by 2
+  `include "tc_dv_ind_m2_instr.v"    // Testcase for indirect auto decrement by 2
+  `include "tc_dv_ind_pc8_instr.v"   // Testcase for indirect PC 8-bit offset
+  `include "tc_dv_ind_pc16_instr.v"  // Testcase for indirect PC 16-bit offset
+  `include "tc_dv_ext_ind_instr.v"   // Testcase for extended indirect
+  `include "tc_dv_exg_tfr_instr.v"   // Testcase for exchange / transfer registers
+  `include "tc_dv_swi_instr.v"       // Testcase for software interrupts
+  `include "tc_dv_irq_rand.v"        // Testcase for random IRQ/FIRQ/NMI
+  `include "tc_dv_nmi.v"             // Testcase for NMI arming
+  `include "tc_dv_cwai_sync_instr.v" // Testcase for CWAI/SYNC waits
+  `include "tc_dv_rti_counter.v"     // Testcase for the RTI counter
 
   localparam TEARDOWN_CYCLES = 16; // let the UART agents close their console files
 
@@ -236,48 +237,49 @@ module tb_dv_top;
     //
     case (test_case)
       // [TURBO9_REGRESS_TEST_CASES_START]
-      "tc_dv_dir_instr"      : tc_dv_dir_instr;      // Direct Addressing Test
-      "tc_dv_ext_instr"      : tc_dv_ext_instr;      // Extended Addressing Test
-      "tc_dv_imm_instr"      : tc_dv_imm_instr;      // Immediate Addressing Test
-      "tc_dv_rel_instr"      : tc_dv_rel_instr;      // Relative Addressing Test
-      "tc_dv_rel16_instr"    : tc_dv_rel16_instr;    // Long Relative Addressing Test
-      "tc_dv_inh_instr"      : tc_dv_inh_instr;      // Inherent Addressing Test
-      "tc_dv_sau_instr"      : tc_dv_sau_instr;      // Sequential Arithmetic Test
-      "tc_dv_idx_a_instr"    : tc_dv_idx_a_instr;    // Indexed A Offset Addressing Test
-      "tc_dv_idx_b_instr"    : tc_dv_idx_b_instr;    // Indexed B Offset Addressing Test
-      "tc_dv_idx_d_instr"    : tc_dv_idx_d_instr;    // Indexed D Offset Addressing Test
-      "tc_dv_idx_0b_instr"   : tc_dv_idx_0b_instr;   // Indexed No Offset Addressing Test
-      "tc_dv_idx_5b_instr"   : tc_dv_idx_5b_instr;   // Indexed 5bit Offset Addressing Test
-      "tc_dv_idx_8b_instr"   : tc_dv_idx_8b_instr;   // Indexed 8bit Offset Addressing Test
-      "tc_dv_idx_16b_instr"  : tc_dv_idx_16b_instr;  // Indexed 16bit Offset Addressing Test
-      "tc_dv_idx_p1_instr"   : tc_dv_idx_p1_instr;   // Indexed Auto Increment by 1 Addressing Test
-      "tc_dv_idx_p2_instr"   : tc_dv_idx_p2_instr;   // Indexed Auto Increment by 2 Addressing Test
-      "tc_dv_idx_m1_instr"   : tc_dv_idx_m1_instr;   // Indexed Auto Increment by 1 Addressing Test
-      "tc_dv_idx_m2_instr"   : tc_dv_idx_m2_instr;   // Indexed Auto Increment by 2 Addressing Test
-      "tc_dv_idx_pc8_instr"  : tc_dv_idx_pc8_instr;  // Indexed PC 8-bit Offset Addressing Test
-      "tc_dv_idx_pc16_instr" : tc_dv_idx_pc16_instr; // Indexed PC 16-bit Offset Addressing Test
-      "tc_dv_ind_0b_instr"   : tc_dv_ind_0b_instr;   // Indexed Indirect Addressing Test
-      "tc_dv_ind_8b_instr"   : tc_dv_ind_8b_instr;   // Indexed 8-bit Indirect Addressing Test
-      "tc_dv_ind_16b_instr"  : tc_dv_ind_16b_instr;  // Indexed 16-bit Indirect Addressing Test
-      "tc_dv_ind_a_instr"    : tc_dv_ind_a_instr;    // Indexed A Offset Indirect Addressing Test
-      "tc_dv_ind_b_instr"    : tc_dv_ind_b_instr;    // Indexed B Offset Indirect Addressing Test
-      "tc_dv_ind_d_instr"    : tc_dv_ind_d_instr;    // Indexed D Offset Indirect Addressing Test
-      "tc_dv_ind_p2_instr"   : tc_dv_ind_p2_instr;   // Indexed Auto Increment by 2 Indirect Addressing Test
-      "tc_dv_ind_m2_instr"   : tc_dv_ind_m2_instr;   // Indexed Auto Increment by 2 Indirect Addressing Test
-      "tc_dv_ind_pc8_instr"  : tc_dv_ind_pc8_instr;  // Indexed Auto Increment by 2 Indirect Addressing Test
-      "tc_dv_ind_pc16_instr" : tc_dv_ind_pc16_instr; // Indexed Auto Increment by 2 Indirect Addressing Test
-      "tc_dv_ext_ind_instr"  : tc_dv_ext_ind_instr;  // Extended Indirect Addressing Test
-      "tc_dv_exg_tfr_instr"  : tc_dv_exg_tfr_instr;  // Exchange / Transfer Registers Test
-      "tc_dv_swi_instr"      : tc_dv_swi_instr;      // Software Interrupt Test
-      "tc_dv_irq_rand_instr" : tc_dv_irq_rand_instr; // Random Interrupt Test
-      "tc_dv_nmi_instr"      : tc_dv_nmi_instr;      // NMI Arming Test
-      "tc_dv_irq_wait_instr" : tc_dv_irq_wait_instr; // CWAI/SYNC Wait Test
+      "tc_dv_dir_instr"       : tc_dv_dir_instr;       // Direct Addressing Test
+      "tc_dv_ext_instr"       : tc_dv_ext_instr;       // Extended Addressing Test
+      "tc_dv_imm_instr"       : tc_dv_imm_instr;       // Immediate Addressing Test
+      "tc_dv_rel_instr"       : tc_dv_rel_instr;       // Relative Addressing Test
+      "tc_dv_rel16_instr"     : tc_dv_rel16_instr;     // Long Relative Addressing Test
+      "tc_dv_inh_instr"       : tc_dv_inh_instr;       // Inherent Addressing Test
+      "tc_dv_sau_instr"       : tc_dv_sau_instr;       // Sequential Arithmetic Test
+      "tc_dv_idx_a_instr"     : tc_dv_idx_a_instr;     // Indexed A Offset Addressing Test
+      "tc_dv_idx_b_instr"     : tc_dv_idx_b_instr;     // Indexed B Offset Addressing Test
+      "tc_dv_idx_d_instr"     : tc_dv_idx_d_instr;     // Indexed D Offset Addressing Test
+      "tc_dv_idx_0b_instr"    : tc_dv_idx_0b_instr;    // Indexed No Offset Addressing Test
+      "tc_dv_idx_5b_instr"    : tc_dv_idx_5b_instr;    // Indexed 5-bit Offset Addressing Test
+      "tc_dv_idx_8b_instr"    : tc_dv_idx_8b_instr;    // Indexed 8-bit Offset Addressing Test
+      "tc_dv_idx_16b_instr"   : tc_dv_idx_16b_instr;   // Indexed 16-bit Offset Addressing Test
+      "tc_dv_idx_p1_instr"    : tc_dv_idx_p1_instr;    // Indexed Auto Increment by 1 Addressing Test
+      "tc_dv_idx_p2_instr"    : tc_dv_idx_p2_instr;    // Indexed Auto Increment by 2 Addressing Test
+      "tc_dv_idx_m1_instr"    : tc_dv_idx_m1_instr;    // Indexed Auto Decrement by 1 Addressing Test
+      "tc_dv_idx_m2_instr"    : tc_dv_idx_m2_instr;    // Indexed Auto Decrement by 2 Addressing Test
+      "tc_dv_idx_pc8_instr"   : tc_dv_idx_pc8_instr;   // Indexed PC 8-bit Offset Addressing Test
+      "tc_dv_idx_pc16_instr"  : tc_dv_idx_pc16_instr;  // Indexed PC 16-bit Offset Addressing Test
+      "tc_dv_ind_0b_instr"    : tc_dv_ind_0b_instr;    // Indexed No Offset Indirect Addressing Test
+      "tc_dv_ind_8b_instr"    : tc_dv_ind_8b_instr;    // Indexed 8-bit Indirect Addressing Test
+      "tc_dv_ind_16b_instr"   : tc_dv_ind_16b_instr;   // Indexed 16-bit Indirect Addressing Test
+      "tc_dv_ind_a_instr"     : tc_dv_ind_a_instr;     // Indexed A Offset Indirect Addressing Test
+      "tc_dv_ind_b_instr"     : tc_dv_ind_b_instr;     // Indexed B Offset Indirect Addressing Test
+      "tc_dv_ind_d_instr"     : tc_dv_ind_d_instr;     // Indexed D Offset Indirect Addressing Test
+      "tc_dv_ind_p2_instr"    : tc_dv_ind_p2_instr;    // Indexed Auto Increment by 2 Indirect Addressing Test
+      "tc_dv_ind_m2_instr"    : tc_dv_ind_m2_instr;    // Indexed Auto Decrement by 2 Indirect Addressing Test
+      "tc_dv_ind_pc8_instr"   : tc_dv_ind_pc8_instr;   // Indexed PC 8-bit Offset Indirect Addressing Test
+      "tc_dv_ind_pc16_instr"  : tc_dv_ind_pc16_instr;  // Indexed PC 16-bit Offset Indirect Addressing Test
+      "tc_dv_ext_ind_instr"   : tc_dv_ext_ind_instr;   // Extended Indirect Addressing Test
+      "tc_dv_exg_tfr_instr"   : tc_dv_exg_tfr_instr;   // Exchange / Transfer Registers Test
+      "tc_dv_swi_instr"       : tc_dv_swi_instr;       // Software Interrupt Test
+      "tc_dv_irq_rand"        : tc_dv_irq_rand;        // Random Interrupt Test
+      "tc_dv_nmi"             : tc_dv_nmi;             // NMI Arming Test
+      "tc_dv_cwai_sync_instr" : tc_dv_cwai_sync_instr; // CWAI/SYNC Wait Test
+      "tc_dv_rti_counter"     : tc_dv_rti_counter;     // RTI Counter Test
       // [TURBO9_REGRESS_TEST_CASES_END]
       
       // [TURBO9_DEBUG_TEST_CASES_START]
-      "tc_dv_run_hex"        : tc_dv_run_hex;        // Run HEX Code
-      "tc_dv_run_s19"        : tc_dv_run_s19;        // Run S19 Code
-      "debug_random"         : debug_random;         // debug random
+      "tc_dv_run_hex"         : tc_dv_run_hex;         // Run HEX Code
+      "tc_dv_run_s19"         : tc_dv_run_s19;         // Run S19 Code
+      "debug_random"          : debug_random;          // debug random
       // [TURBO9_DEBUG_TEST_CASES_END]
       default : $display("[TB; tb_dv_top      ] ERROR: Unknown test_case = %0s", test_case);
     endcase
@@ -441,7 +443,7 @@ module tb_dv_top;
     .MODEL_WAIT_I         (`model_cpu.wait_state                           ),
     .MODEL_PC_I           (`model_cpu.boundary_pc                          ),
 
-    // Outputs: forced onto the core pins (the soc_tops tie them to 1'b0)
+    // Outputs: forced onto the core pins while the agent is enabled
     .DUT_IRQ_O            (dut_irq                                         ),
     .DUT_FIRQ_O           (dut_firq                                        ),
     .DUT_NMI_O            (dut_nmi                                         ),
@@ -450,13 +452,24 @@ module tb_dv_top;
     .MODEL_NMI_O          (model_nmi                                       )
   );
 
-  initial begin
-    force `dut_core.IRQ_I    = dut_irq;
-    force `dut_core.FIRQ_I   = dut_firq;
-    force `dut_core.NMI_I    = dut_nmi;
-    force `model_cpu.IRQ_I   = model_irq;
-    force `model_cpu.FIRQ_I  = model_firq;
-    force `model_cpu.NMI_I   = model_nmi;
+  // The agent owns the core interrupt pins only on the irq tests. Released,
+  // they follow the soc wiring (IRQ from the RTI counter, FIRQ/NMI tied 0).
+  always @(I_tb_dv_irq_agent.enable) begin
+    if (I_tb_dv_irq_agent.enable) begin
+      force `dut_core.IRQ_I    = dut_irq;
+      force `dut_core.FIRQ_I   = dut_firq;
+      force `dut_core.NMI_I    = dut_nmi;
+      force `model_cpu.IRQ_I   = model_irq;
+      force `model_cpu.FIRQ_I  = model_firq;
+      force `model_cpu.NMI_I   = model_nmi;
+    end else begin
+      release `dut_core.IRQ_I;
+      release `dut_core.FIRQ_I;
+      release `dut_core.NMI_I;
+      release `model_cpu.IRQ_I;
+      release `model_cpu.FIRQ_I;
+      release `model_cpu.NMI_I;
+    end
   end
 
 
@@ -521,10 +534,10 @@ module tb_dv_top;
   always @(posedge sysclk)
   begin
     if (`dut_rti_cnt_ctrl[0]) begin // CNTE, counting
-      if (`dut_cycle_cnt[15:0] == 0) $display("[TB: tb_dv_top      ] DUT clock cycle count: %d", `dut_cycle_cnt);
+      if ((`dut_cycle_cnt[15:0] == 0) && (`dut_cycle_cnt != 0)) $display("[TB: tb_dv_top      ] DUT clock cycle count: %d", `dut_cycle_cnt);
     end
     if (`model_rti_cnt_ctrl[0]) begin // CNTE, counting
-      if (`model_cycle_cnt[15:0] == 0) $display("[TB: tb_dv_top      ] Model E clock cycle count: %d", `model_cycle_cnt);
+      if ((`model_cycle_cnt[15:0] == 0) && (`model_cycle_cnt != 0)) $display("[TB: tb_dv_top      ] Model E clock cycle count: %d", `model_cycle_cnt);
     end
   end
 

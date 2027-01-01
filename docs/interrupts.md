@@ -39,7 +39,8 @@ microcode address $00.
 - Turbo9 Behavior: the pins are active high and must be synchronous to
   CLK_I. The 6809 pins are active low and asynchronous. Add a
   synchronizer outside the core for an asynchronous source.
-- The `soc_top*` wrappers tie all three pins to 0.
+- In the `soc_top*` wrappers IRQ comes from the RTI counter (see
+  [rti_counter.md](rti_counter.md)). FIRQ and NMI are tied to 0.
 
 ### When an interrupt is taken
 

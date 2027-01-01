@@ -53,6 +53,47 @@
 module tb_dv_top;
 
   `include "tb_dv_asm.vh"           // Address defines from assembly testbench 
+
+  localparam TEARDOWN_CYCLES = 16; // let the UART agents close their console files
+
+  reg sysclk;
+  reg reset;
+  reg tb_done;
+  reg full_mem_check; // +full_mem_check: copy/compare all of memory every iteration
+
+  integer seed;
+  integer rand_itr_total;
+  integer fail_test_cnt;
+  integer pass_test_cnt;
+  reg [(96*8)-1:0] hex_file;
+  reg [(96*8)-1:0] s19_file;
+  reg [(32*8)-1:0] test_case;
+  reg [(128*8)-1:0] vcd_file_name;
+  integer dump_idx;
+  integer watchdog_cycles;
+  integer watchdog_cnt;
+
+
+  wire [7:0]  model_output_port;
+  reg         model_console_en;
+  reg         model_upload_en;
+  wire        model_uart_rxd_pin;
+  wire        model_uart_cts = ~`model_uart_rx_full;
+  wire        model_uart_txd_pin;
+  wire        model_upload_done; 
+  wire        model_rx_idle;
+
+  wire [7:0]  dut_output_port;
+  reg         dut_console_en;
+  reg         dut_upload_en;
+  wire        dut_uart_rxd_pin;
+  wire        dut_uart_cts = ~`dut_uart_rx_full;
+  wire        dut_uart_txd_pin;
+  wire        dut_upload_done; 
+  wire        dut_rx_idle;
+
+  // After the declarations: the library and testcases use them (Verilog-2001
+  // needs a name declared before its first use).
   `include "tb_dv_lib.v"            // Library of utility tasks & functions
   `include "tc_dv_dir_instr.v"       // Testcase for direct addressing instructions
   `include "tc_dv_ext_instr.v"       // Testcase for extended addressing instructions
@@ -93,44 +134,6 @@ module tb_dv_top;
   `include "tc_dv_nmi.v"             // Testcase for NMI arming
   `include "tc_dv_cwai_sync_instr.v" // Testcase for CWAI/SYNC waits
   `include "tc_dv_rti_counter.v"     // Testcase for the RTI counter
-
-  localparam TEARDOWN_CYCLES = 16; // let the UART agents close their console files
-
-  reg sysclk;
-  reg reset;
-  reg tb_done;
-  reg full_mem_check; // +full_mem_check: copy/compare all of memory every iteration
-
-  integer seed;
-  integer rand_itr_total;
-  integer fail_test_cnt;
-  integer pass_test_cnt;
-  reg [(96*8)-1:0] hex_file;
-  reg [(96*8)-1:0] s19_file;
-  reg [(32*8)-1:0] test_case;
-  reg [(128*8)-1:0] vcd_file_name;
-  integer dump_idx;
-  integer watchdog_cycles;
-  integer watchdog_cnt;
-
-
-  wire [7:0]  model_output_port;
-  reg         model_console_en;
-  reg         model_upload_en;
-  wire        model_uart_rxd_pin;
-  wire        model_uart_cts = ~`model_uart_rx_full;
-  wire        model_uart_txd_pin;
-  wire        model_upload_done; 
-  wire        model_rx_idle;
-
-  wire [7:0]  dut_output_port;
-  reg         dut_console_en;
-  reg         dut_upload_en;
-  wire        dut_uart_rxd_pin;
-  wire        dut_uart_cts = ~`dut_uart_rx_full;
-  wire        dut_uart_txd_pin;
-  wire        dut_upload_done; 
-  wire        dut_rx_idle;
 
   ////////////////////////////////////////////////////////////////////////////
   // Generate Clock
@@ -387,7 +390,12 @@ module tb_dv_top;
     .GPO_PORT_O    (dut_output_port)
   );
 
-  tb_dv_uart_agent I_tb_dv_uart_agent_dut
+  tb_dv_uart_agent
+  #(
+    .CONSOLE_FILENAME_LEN (15), // "dut_console.txt"
+    .UPLOAD_FILENAME_LEN  (96)  // s19_file
+  )
+  I_tb_dv_uart_agent_dut
   (
     // Filenames
     .CONSOLE_FILENAME_I ("dut_console.txt" ),
@@ -498,7 +506,12 @@ module tb_dv_top;
     .GPO_PORT_O    (model_output_port)
   );
 
-  tb_dv_uart_agent I_tb_dv_uart_agent_model
+  tb_dv_uart_agent
+  #(
+    .CONSOLE_FILENAME_LEN (17), // "model_console.txt"
+    .UPLOAD_FILENAME_LEN  (96)  // s19_file
+  )
+  I_tb_dv_uart_agent_model
   (
     // Filenames
     .CONSOLE_FILENAME_I ("model_console.txt" ),

@@ -320,7 +320,12 @@ module tb_fpga_top;
   // UART Agent
   ///////////////////////////////////////////////////////////////////////////
   // Note the crossover: the agent's TX drives the DUT's RX pin.
-  tb_dv_uart_agent I_tb_dv_uart_agent
+  tb_dv_uart_agent
+  #(
+    .CONSOLE_FILENAME_LEN (16), // "fpga_console.txt"
+    .UPLOAD_FILENAME_LEN  (96)  // s19_file
+  )
+  I_tb_dv_uart_agent
   (
     // Filenames
     .CONSOLE_FILENAME_I ("fpga_console.txt" ),

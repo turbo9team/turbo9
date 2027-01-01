@@ -77,7 +77,7 @@ fi
 
 if [[ "${FILENAME}" == "tb_dv_asm" ]]; then
   run_s192hex -i tb_dv_asm.s19 -o tb_dv_asm.hex
-  ./verihead -i tb_dv_asm.sym -o tb_dv_asm.vh
+  ./verihead -i tb_dv_asm.sym -o tb_dv_asm.vh || exit 1
   #sed 's/^/  `define  tb_asm_/g' ${FILENAME}.sym | sed 's/EQU.*\$/             16\x27h/g' > ${FILENAME}.vh
   echo "Copying tb_dv_asm.vh to ../tb/."
   cp tb_dv_asm.vh ../tb/.

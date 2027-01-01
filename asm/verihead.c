@@ -255,9 +255,10 @@ void make_str_pad(u08 str_len, u08 width, char pad_char, char * pad)
 int main(int argc, char ** argv)
 {
   int retval = 0;
-  FILE *f_in, *f_out;
-  char *in_name;
-  char *out_name;
+  FILE *f_in = NULL;
+  FILE *f_out = NULL;
+  char *in_name = NULL;
+  char *out_name = NULL;
   char str[MAXLINE] = {0};
   char field0[MAXLINE] = {0};
   char field1[MAXLINE] = {0};
@@ -288,15 +289,24 @@ int main(int argc, char ** argv)
     optind++;
   } 
     
+  if(!in_name || !out_name)
+  {
+    fprintf(stderr, "%s -i <input filename> -o <output filename>\n", argv[0]);
+    retval = 1;
+    goto done;
+  }
+
   if((f_in = fopen(in_name, "r")) == NULL)
   {
-    perror("Input filename failed\n");
+    perror("Input filename failed");
+    retval = 1;
     goto done;
   }
 
   if((f_out = fopen(out_name, "w")) == NULL)
   {
-    perror("Output filename failed\n");
+    perror("Output filename failed");
+    retval = 1;
     goto done;
   }
 
@@ -313,16 +323,19 @@ int main(int argc, char ** argv)
     if(strip_string(str, 0))
     {
       fprintf(stderr, "Could not properly reformat line %d\n", index);
+      retval = 1;
       goto done;
     }
     if(get_field(str, field1, 2, 0) < 0)
     {
       fprintf(stderr, "Failed getting field 2\n");
+      retval = 1;
       goto done;
     }
     if(get_field(str, field0, 0, 0) < 0)
     {
       fprintf(stderr, "Failed getting field 0\n");
+      retval = 1;
       goto done;
     }
 

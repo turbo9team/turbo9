@@ -53,10 +53,10 @@
 ;
 getchar_b
 getchar_b_io_lib
-  ldb   >acia_status
+  ldb   >ACIA_STATUS
   bitb  #$08
   beq   getchar_b
-  ldb   >acia_data
+  ldb   >ACIA_DATA
   rts
 
 
@@ -118,10 +118,10 @@ putchar_b
 putchar_b_io_lib
   pshs  a
 pcb_wait
-  lda   >acia_status
+  lda   >ACIA_STATUS
   bita  #$10
   beq   pcb_wait
-  stb   >acia_data
+  stb   >ACIA_DATA
   puls  a,pc
 
 ; ////////////////////// Print null terminated string pointed to by D

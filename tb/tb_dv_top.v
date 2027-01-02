@@ -39,6 +39,8 @@
 // History:
 // 07.14.2023 - Kevin Phillipson
 //   File header added
+// 01.01.2027 - Kevin Phillipson
+//   Six GPI and six GPO ports, added tc_dv_gpio
 //
 //////////////////////////////////////////////////////////////////////////////
 // [TURBO9_HEADER_END]
@@ -58,6 +60,8 @@ module tb_dv_top;
 
   reg sysclk;
   reg reset;
+  reg tb_rst_meta;
+  reg tb_rst_sync;
   reg tb_done;
   reg full_mem_check; // +full_mem_check: copy/compare all of memory every iteration
 
@@ -73,8 +77,11 @@ module tb_dv_top;
   integer watchdog_cycles;
   integer watchdog_cnt;
 
+  reg  [47:0] gpi_ports; // GPI_PORT_5 down to GPI_PORT_0, same on DUT and model
 
-  wire [7:0]  model_output_port;
+
+  wire [47:0] model_gpo_ports; // GPO_PORT_5 down to GPO_PORT_0
+  wire [7:0]  model_output_port = model_gpo_ports[39:32]; // GPO_PORT_4: start / done flags
   reg         model_console_en;
   reg         model_upload_en;
   wire        model_uart_rxd_pin;
@@ -83,7 +90,8 @@ module tb_dv_top;
   wire        model_upload_done; 
   wire        model_rx_idle;
 
-  wire [7:0]  dut_output_port;
+  wire [47:0] dut_gpo_ports; // GPO_PORT_5 down to GPO_PORT_0
+  wire [7:0]  dut_output_port = dut_gpo_ports[39:32]; // GPO_PORT_4: start / done flags
   reg         dut_console_en;
   reg         dut_upload_en;
   wire        dut_uart_rxd_pin;
@@ -134,6 +142,7 @@ module tb_dv_top;
   `include "tc_dv_nmi.v"             // Testcase for NMI arming
   `include "tc_dv_cwai_sync_instr.v" // Testcase for CWAI/SYNC waits
   `include "tc_dv_rti_counter.v"     // Testcase for the RTI counter
+  `include "tc_dv_gpio.v"            // Testcase for the GPI/GPO ports and SOC_CFG
 
   ////////////////////////////////////////////////////////////////////////////
   // Generate Clock
@@ -181,6 +190,8 @@ module tb_dv_top;
     
     pass_test_cnt   = 0;
     fail_test_cnt   = 0;
+
+    gpi_ports       = 48'h0;
     
     model_console_en = 1'b0;
     model_upload_en  = 1'b0;
@@ -277,6 +288,7 @@ module tb_dv_top;
       "tc_dv_nmi"             : tc_dv_nmi;             // NMI Arming Test
       "tc_dv_cwai_sync_instr" : tc_dv_cwai_sync_instr; // CWAI/SYNC Wait Test
       "tc_dv_rti_counter"     : tc_dv_rti_counter;     // RTI Counter Test
+      "tc_dv_gpio"            : tc_dv_gpio;            // GPI/GPO Ports and SOC_CFG Test
       // [TURBO9_REGRESS_TEST_CASES_END]
       
       // [TURBO9_DEBUG_TEST_CASES_START]
@@ -323,9 +335,6 @@ module tb_dv_top;
   /////////////////////////////////////////////////////////////////////////////
   // Reset Synchronizer
   /////////////////////////////////////////////////////////////////////////////
- 
-  reg tb_rst_meta;
-  reg tb_rst_sync;
 
   always @(posedge reset or posedge sysclk)
   begin
@@ -383,11 +392,21 @@ module tb_dv_top;
     //
     // Inputs
     .RXD_PIN_I     (dut_uart_txd_pin),
-    .GPI_PORT_I    (8'h00),
+    .GPI_PORT_0_I  (gpi_ports[ 7: 0]),
+    .GPI_PORT_1_I  (gpi_ports[15: 8]),
+    .GPI_PORT_2_I  (gpi_ports[23:16]),
+    .GPI_PORT_3_I  (gpi_ports[31:24]),
+    .GPI_PORT_4_I  (gpi_ports[39:32]),
+    .GPI_PORT_5_I  (gpi_ports[47:40]),
 
     // Outputs
     .TXD_PIN_O     (dut_uart_rxd_pin),
-    .GPO_PORT_O    (dut_output_port)
+    .GPO_PORT_0_O  (dut_gpo_ports[ 7: 0]),
+    .GPO_PORT_1_O  (dut_gpo_ports[15: 8]),
+    .GPO_PORT_2_O  (dut_gpo_ports[23:16]),
+    .GPO_PORT_3_O  (dut_gpo_ports[31:24]),
+    .GPO_PORT_4_O  (dut_gpo_ports[39:32]),
+    .GPO_PORT_5_O  (dut_gpo_ports[47:40])
   );
 
   tb_dv_uart_agent
@@ -499,11 +518,21 @@ module tb_dv_top;
     //
     // Inputs 
     .RXD_PIN_I     (model_uart_txd_pin),
-    .GPI_PORT_I    (8'h00),
+    .GPI_PORT_0_I  (gpi_ports[ 7: 0]),
+    .GPI_PORT_1_I  (gpi_ports[15: 8]),
+    .GPI_PORT_2_I  (gpi_ports[23:16]),
+    .GPI_PORT_3_I  (gpi_ports[31:24]),
+    .GPI_PORT_4_I  (gpi_ports[39:32]),
+    .GPI_PORT_5_I  (gpi_ports[47:40]),
   
     // Outputs
     .TXD_PIN_O     (model_uart_rxd_pin),
-    .GPO_PORT_O    (model_output_port)
+    .GPO_PORT_0_O  (model_gpo_ports[ 7: 0]),
+    .GPO_PORT_1_O  (model_gpo_ports[15: 8]),
+    .GPO_PORT_2_O  (model_gpo_ports[23:16]),
+    .GPO_PORT_3_O  (model_gpo_ports[31:24]),
+    .GPO_PORT_4_O  (model_gpo_ports[39:32]),
+    .GPO_PORT_5_O  (model_gpo_ports[47:40])
   );
 
   tb_dv_uart_agent

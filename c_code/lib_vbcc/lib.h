@@ -78,26 +78,38 @@ union WORD
 ////////////////////////////////////// Defines & Macros
 //
 
-// I/O Space: FFEF - FF00
+// I/O Space: FF1F - FF00
 //
-// FF08          RTI_CNT_CTRL      (read)  /  RTI_CNT_CTRL (write)
-// FF04 : FF07   RTI_CNT[31:0]     (read, FF04 latches FF05-FF07)
-// FF03          ACIA_STATUS       (read)
-// FF02          ACIA_RX_DATA      (read)  /  ACIA_TX_DATA (write)
-// FF01          GPI PORT          (read)
-// FF00          GPO PORT          (read)  /  GPO_PORT    (write)
+// FF1F : FF1A   GPI_PORT_0 to 5   (read)
+// FF17 : FF12   GPO_PORT_0 to 5   (read)  /  GPO_PORT_0 to 5 (write)
+// FF0B          ACIA_STATUS       (read)
+// FF0A          ACIA_RX_DATA      (read)  /  ACIA_TX_DATA (write)
+// FF06          RTI_CNT_CTRL      (read)  /  RTI_CNT_CTRL (write)
+// FF02 : FF05   RTI_CNT[31:0]     (read, FF02 latches FF03-FF05)
+// FF00          SOC_CFG           (read)  /  SOC_CFG      (write)
 //
 // Initialized RAM: FEFF - 0000
 
 
-#define  CLK_CNT_CTRL   (*(volatile u08 *)0xFF08)
-#define  CLK_CNT_L      (*(volatile u16 *)0xFF06)
-#define  CLK_CNT_H      (*(volatile u16 *)0xFF04)
-#define  CLK_CNT        (*(volatile u32 *)0xFF04)
-#define  ACIA_STATUS    (*(volatile u08 *)0xFF03)
-#define  ACIA_DATA      (*(volatile u08 *)0xFF02)
-#define  GPI_PORT       (*(volatile u08 *)0xFF01)
-#define  GPO_PORT       (*(volatile u08 *)0xFF00) 
+#define  GPI_PORT_0     (*(volatile u08 *)0xFF1F)
+#define  GPI_PORT_1     (*(volatile u08 *)0xFF1E)
+#define  GPI_PORT_2     (*(volatile u08 *)0xFF1D)
+#define  GPI_PORT_3     (*(volatile u08 *)0xFF1C)
+#define  GPI_PORT_4     (*(volatile u08 *)0xFF1B)
+#define  GPI_PORT_5     (*(volatile u08 *)0xFF1A)
+#define  GPO_PORT_0     (*(volatile u08 *)0xFF17)
+#define  GPO_PORT_1     (*(volatile u08 *)0xFF16)
+#define  GPO_PORT_2     (*(volatile u08 *)0xFF15)
+#define  GPO_PORT_3     (*(volatile u08 *)0xFF14)
+#define  GPO_PORT_4     (*(volatile u08 *)0xFF13)
+#define  GPO_PORT_5     (*(volatile u08 *)0xFF12)
+#define  ACIA_STATUS    (*(volatile u08 *)0xFF0B)
+#define  ACIA_DATA      (*(volatile u08 *)0xFF0A)
+#define  RTI_CNT_CTRL   (*(volatile u08 *)0xFF06)
+#define  RTI_CNT_L      (*(volatile u16 *)0xFF04)
+#define  RTI_CNT_H      (*(volatile u16 *)0xFF02)
+#define  RTI_CNT        (*(volatile u32 *)0xFF02)
+#define  SOC_CFG        (*(volatile u08 *)0xFF00)
 
 #define  NULL         0x00
 
@@ -148,11 +160,11 @@ extern void teardown(void);
 
 
 //void acia_put_char(__reg("d") char) =
-//  "   lda   0xff03      \n"
+//  "   lda   0xff0b      \n"
 //  "   bita  #0x10       \n"
 //  "   .byte 0x27        \n"
 //  "   .byte 0xf9        \n"
-//  "   stb   0xff02      \n";        
+//  "   stb   0xff0a      \n";        
 
 
 

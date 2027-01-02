@@ -4,6 +4,8 @@
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
 
+`define asm_ACIA_DATA                       16'hFF0A
+`define asm_ACIA_STATUS                     16'hFF0B
 `define asm_code_under_test                 16'hF856
 `define asm_code_under_test_br_bwd          16'hFAED
 `define asm_code_under_test_br_fwd          16'hFBEC
@@ -18,7 +20,18 @@
 `define asm_done_u_ptr                      16'hF823
 `define asm_done_u_ptr_loop                 16'hF828
 `define asm_firq_vector                     16'hFFF6
-`define asm_gpo_port                        16'hFF00
+`define asm_GPI_PORT_0                      16'hFF1F
+`define asm_GPI_PORT_1                      16'hFF1E
+`define asm_GPI_PORT_2                      16'hFF1D
+`define asm_GPI_PORT_3                      16'hFF1C
+`define asm_GPI_PORT_4                      16'hFF1B
+`define asm_GPI_PORT_5                      16'hFF1A
+`define asm_GPO_PORT_0                      16'hFF17
+`define asm_GPO_PORT_1                      16'hFF16
+`define asm_GPO_PORT_2                      16'hFF15
+`define asm_GPO_PORT_3                      16'hFF14
+`define asm_GPO_PORT_4                      16'hFF13
+`define asm_GPO_PORT_5                      16'hFF12
 `define asm_image_start                     16'hF800
 `define asm_init_a                          16'hFEF5
 `define asm_init_b                          16'hFEF6
@@ -44,7 +57,12 @@
 `define asm_nmi_vector                      16'hFFFC
 `define asm_reserved_vector                 16'hFFF0
 `define asm_reset_vector                    16'hFFFE
-`define asm_rti_cnt_ctrl                    16'hFF08
+`define asm_RTI_CNT                         16'hFF02
+`define asm_RTI_CNT_B0                      16'hFF05
+`define asm_RTI_CNT_B1                      16'hFF04
+`define asm_RTI_CNT_B2                      16'hFF03
+`define asm_RTI_CNT_CTRL                    16'hFF06
+`define asm_SOC_CFG                         16'hFF00
 `define asm_stack_end                       16'hFE80
 `define asm_start_s_ptr                     16'hF800
 `define asm_start_u_ptr                     16'hF80E

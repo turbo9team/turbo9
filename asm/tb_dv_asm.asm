@@ -48,41 +48,8 @@
 ; ////////////////////////////////////////////////////////////////////////////
 
 
-; //////////// Memory Map
-;
-;
-; Boot ROM (Vector Table): FFFF - FFF0
-;
-; FFFE : FFFF   RESET_VECTOR
-; FFFC : FFFD   NMI_VECTOR
-; FFFA : FFFB   SWI_VECTOR
-; FFF8 : FFF9   IRQ_VECTOR
-; FFF6 : FFF7   FIRQ_VECTOR
-; FFF4 : FFF5   SWI2_VECTOR
-; FFF2 : FFF3   SWI3_VECTOR
-; FFF0 : FFF1   RESERVED_VECTOR
-;
-;
-; I/O Space: FF09 - FF00
-;
-; FF09          ROM_ENABLE        (read)  /  ROM_ENABLE   (write)
-; FF08          RTI_CNT_CTRL      (read)  /  RTI_CNT_CTRL (write)
-; FF04 : FF07   RTI_CNT[31:0]     (read, FF04 latches FF05-FF07)
-; FF03          ACIA_STATUS       (read)
-; FF02          ACIA_RX_DATA      (read)  /  ACIA_TX_DATA (write)
-; FF01          GPI PORT          (read)
-; FF00          GPO PORT          (read)  /  GPO_PORT    (write)
-;
-;
-; Boot ROM (RAM overlay when enabled): FFEF - FC00
-;
-;
-; General RAM: FBFF - 0000
-;
+  include turbo9_soc_map.asm
 
-
-rti_cnt_ctrl  equ $ff08
-gpo_port      equ $ff00
 
   org  $f800
 image_start:
@@ -92,15 +59,15 @@ image_start:
 ; ////////////////////////////////////////////////////////////////////////////
 start_s_ptr:
 
-  ; initalize gpo_port[7:0] = 8'h00
-  clr   >gpo_port
+  ; initalize GPO_PORT_4[7:0] = 8'h00
+  clr   >GPO_PORT_4
 
   ; Delay a few cycles
   nop
   nop
 
-  ; set start flag (gpo_port[0] = 1'b1)
-  inc   >gpo_port
+  ; set start flag (GPO_PORT_4[0] = 1'b1)
+  inc   >GPO_PORT_4
 
   ; Use S as stack pointer
   lds   #init_stack_data
@@ -112,15 +79,15 @@ start_s_ptr:
 ; ////////////////////////////////////////////////////////////////////////////
 start_u_ptr:
 
-  ; initalize gpo_port[7:0] = 8'h00
-  clr   >gpo_port
+  ; initalize GPO_PORT_4[7:0] = 8'h00
+  clr   >GPO_PORT_4
 
   ; Delay a few cycles
   nop
   nop
 
-  ; set start flag (gpo_port[0] = 1'b1)
-  inc   >gpo_port
+  ; set start flag (GPO_PORT_4[0] = 1'b1)
+  inc   >GPO_PORT_4
 
   ; Use U as stack pointer
   ldu   #init_stack_data
@@ -133,8 +100,8 @@ start_u_ptr:
 done_s_ptr
   pshs  pc,u,y,x,dp,b,a,cc
 
-  ; set done flag (gpo_port[1] = 1'b1)
-  inc   >gpo_port
+  ; set done flag (GPO_PORT_4[1] = 1'b1)
+  inc   >GPO_PORT_4
 
 done_s_ptr_loop:
   nop   ; make the PC change in sim model
@@ -147,8 +114,8 @@ done_s_ptr_loop:
 done_u_ptr
   pshu  pc,s,y,x,dp,b,a,cc
 
-  ; set done flag (gpo_port[1] = 1'b1)
-  inc   >gpo_port
+  ; set done flag (GPO_PORT_4[1] = 1'b1)
+  inc   >GPO_PORT_4
 
 done_u_ptr_loop:
   nop   ; make the PC change in sim model
@@ -171,8 +138,8 @@ interrupt_handler_firq:
   ldb   #$F6
   bra   interrupt_handler_done
 interrupt_handler_rti_irq:
-  lda   >rti_cnt_ctrl
-  sta   >rti_cnt_ctrl ; clear RTIF
+  lda   >RTI_CNT_CTRL
+  sta   >RTI_CNT_CTRL ; clear RTIF
 interrupt_handler_irq:
   ldb   #$F8
   bra   interrupt_handler_done

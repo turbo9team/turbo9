@@ -9,10 +9,10 @@ periodic interrupt (the RTI ticks on a counter bit picked by RTIR).
 
 | Address     | Name | Access | Reset | Description                                  |
 |-------------|------|--------|-------|----------------------------------------------|
-| $FF04-$FF07 | CNT  | R      | 0     | Clock count, big endian, CNT[31:24] at $FF04 |
-| $FF08       | CTRL | R/W    | $00   | Control and status                           |
+| $FF02-$FF05 | CNT  | R      | 0     | Clock count, big endian, CNT[31:24] at $FF02 |
+| $FF06       | CTRL | R/W    | $00   | Control and status                           |
 
-### CTRL ($FF08)
+### CTRL ($FF06)
 
 | Bit  | 7     | 6     | 5     | 4     | 3    | 2    | 1    | 0    |
 |------|-------|-------|-------|-------|------|------|------|------|
@@ -53,18 +53,18 @@ range most systems use for a periodic tick.
 
 ## Reading the Counter
 
-A read of $FF04 returns CNT[31:24] and latches CNT[23:0]. $FF05-$FF07 then
+A read of $FF02 returns CNT[31:24] and latches CNT[23:0]. $FF03-$FF05 then
 read the latch, so the two halves of a 32-bit read always match:
 
-    ldd   >$FF04        ; CNT[31:16], latches CNT[23:0]
-    ldx   >$FF06        ; CNT[15:0] from the latch
+    ldd   >$FF02        ; CNT[31:16], latches CNT[23:0]
+    ldx   >$FF04        ; CNT[15:0] from the latch
 
 - The counter keeps running. There is no need to pause it to read it.
-- On a 16-bit bus $FF04 and $FF05 are read in one access and both come
-  from the live count. On an 8-bit bus $FF05 comes from the latch. Both
+- On a 16-bit bus $FF02 and $FF03 are read in one access and both come
+  from the live count. On an 8-bit bus $FF03 comes from the latch. Both
   give the same result.
-- A read of $FF05-$FF07 without a $FF04 read first returns the value from
-  the last $FF04 read. With TURBO9_RTL_MIN_RESET the latch is not reset.
+- A read of $FF03-$FF05 without a $FF02 read first returns the value from
+  the last $FF02 read. With TURBO9_RTL_MIN_RESET the latch is not reset.
 - There is one latch. An interrupt handler that reads CNT between the two
   halves of a main code read corrupts that read.
 
@@ -74,18 +74,18 @@ In the handler, write CTRL back to itself. RTIF reads 1, so it is cleared,
 and CNTC reads 0, so the count is not:
 
     irq_isr:
-      lda   >$FF08
-      sta   >$FF08      ; clear RTIF
+      lda   >$FF06
+      sta   >$FF06      ; clear RTIF
       ...
       rti
 
 Main code that changes other CTRL bits should write RTIF as 0, so a tick
 that is pending is not thrown away:
 
-    lda   >$FF08
+    lda   >$FF06
     anda  #$F7          ; keep RTIF
     ora   #$04          ; RTIE on
-    sta   >$FF08
+    sta   >$FF06
 
 ## Shared Counter Caveats
 
@@ -101,13 +101,13 @@ that is pending is not thrown away:
 Time a block of code (the count includes the STA and the first LDD):
 
     lda   #$03          ; CNTC | CNTE: clear and run
-    sta   >$FF08
+    sta   >$FF06
     ...                 ; code to time
-    ldd   >$FF04        ; CNT[31:16]
-    ldx   >$FF06        ; CNT[15:0]
+    ldd   >$FF02        ; CNT[31:16]
+    ldx   >$FF04        ; CNT[15:0]
 
 A 10 ms tick at 50 MHz (RTIR 6, 2^19 clocks = 10.49 ms):
 
     lda   #$6F          ; RTIR 6 | RTIF | RTIE | CNTC | CNTE
-    sta   >$FF08
+    sta   >$FF06
     andcc #$EF          ; unmask IRQ

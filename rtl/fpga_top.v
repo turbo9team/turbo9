@@ -33,7 +33,9 @@
 // [TURBO9_LICENSE_END]
 //////////////////////////////////////////////////////////////////////////////
 // Engineer: Kevin Phillipson
-// Description: FPGA top level that instaniates the SoC
+// Description: FPGA core shared by every board. Holds the reset synchronizers,
+// the clock divider and the SoC. The board files (fpga_arty_a7.v,
+// fpga_basys_3.v) map it to pins.
 //
 //////////////////////////////////////////////////////////////////////////////
 // History:
@@ -43,6 +45,8 @@
 //   Include turbo9_rtl_config.vh
 // 12.07.2026 - Kevin Phillipson
 //   SoC variant picked by TURBO9_FPGA_SOC_* (turbo9_rtl_config.vh)
+// 01.01.2027 - Kevin Phillipson
+//   Board pins moved to fpga_arty_a7.v and fpga_basys_3.v
 //
 //////////////////////////////////////////////////////////////////////////////
 // [TURBO9_HEADER_END]
@@ -55,33 +59,31 @@
 module fpga_top
 (
   // Inputs: Clock & Reset
-  input  CLK100MHZ,
-  input  ck_rst,    //active low
+  input        CLK100MHZ,
+  input        HARD_RST_I,   // Active high, straight from the pin
+  input        SOFT_RST_I,   // Active high, straight from the pin
 
-  input  [3:0] sw,  //active high
-  input  [3:0] btn, //active high
+  // Inputs
+  input        RXD_PIN_I,
+  input  [7:0] GPI_PORT_0_I,
+  input  [7:0] GPI_PORT_1_I,
+  input  [7:0] GPI_PORT_2_I,
+  input  [7:0] GPI_PORT_3_I,
+  input  [7:0] GPI_PORT_4_I,
+  input  [7:0] GPI_PORT_5_I,
 
-  // Inputs 
-  input  uart_txd_in,
-  
+  // Outputs: Clock & Reset for the board logic
+  output       CLK_O,        // SoC clock, 50 MHz
+  output       RST_O,        // Soft reset. Active high and synchronized to CLK_O
+
   // Outputs
-  output uart_rxd_out,
-
-  // Outputs
-  output  [3:0] led,
-  output        led0_b,
-  output        led0_g,
-  output        led0_r,
-  output        led1_b,
-  output        led1_g,
-  output        led1_r,
-  output        led2_b,
-  output        led2_g,
-  output        led2_r,
-  output        led3_b,
-  output        led3_g,
-  output        led3_r
-
+  output       TXD_PIN_O,
+  output [7:0] GPO_PORT_0_O,
+  output [7:0] GPO_PORT_1_O,
+  output [7:0] GPO_PORT_2_O,
+  output [7:0] GPO_PORT_3_O,
+  output [7:0] GPO_PORT_4_O,
+  output [7:0] GPO_PORT_5_O
 );
 
 /////////////////////////////////////////////////////////////////////////////
@@ -103,8 +105,6 @@ reg         hard_rst_sync;
 reg         soft_rst_meta;
 reg         soft_rst_sync;
 
-wire  [7:0] led_port;
-
 /////////////////////////////////////////////////////////////////////////////
 
 
@@ -117,8 +117,8 @@ wire  [7:0] led_port;
 // Reset synchronizers stay async-assert in both reset modes.
 
 // Reset Synchro
-always @(posedge CLK100MHZ, negedge ck_rst) begin
-  if (~ck_rst) begin
+always @(posedge CLK100MHZ, posedge HARD_RST_I) begin
+  if (HARD_RST_I) begin
     clk100_rst_meta <= 1'b1;
     clk100_rst_sync <= 1'b1;
   end else begin
@@ -155,7 +155,7 @@ always @(posedge clk, posedge hard_rst_sync) begin
     soft_rst_meta <= 1'b1;
     soft_rst_sync <= 1'b1;
   end else begin
-    soft_rst_meta <= btn[0]; // Soft reset only works with clock on!
+    soft_rst_meta <= SOFT_RST_I; // Soft reset only works with clock on!
     soft_rst_sync <= soft_rst_meta;
   end
 end
@@ -185,49 +185,38 @@ soc_top_s
 I_soc_top
 (
   // Inputs: Clock & Reset
-  .HARD_RST_I (hard_rst_sync), // Hard Reset. Active high and synchronized to CLK_I
-  .SOFT_RST_I (soft_rst_sync), // Soft Reset. Active high and synchronized to CLK_I
-  .CLK_I      (clk          ), // Clock
+  .HARD_RST_I   (hard_rst_sync), // Hard Reset. Active high and synchronized to CLK_I
+  .SOFT_RST_I   (soft_rst_sync), // Soft Reset. Active high and synchronized to CLK_I
+  .CLK_I        (clk          ), // Clock
 
-  .RXD_PIN_I  (uart_txd_in  ),
-  .GPI_PORT_I ({sw, btn}    ), 
-   
+  // Inputs
+  .RXD_PIN_I    (RXD_PIN_I    ),
+  .GPI_PORT_0_I (GPI_PORT_0_I ),
+  .GPI_PORT_1_I (GPI_PORT_1_I ),
+  .GPI_PORT_2_I (GPI_PORT_2_I ),
+  .GPI_PORT_3_I (GPI_PORT_3_I ),
+  .GPI_PORT_4_I (GPI_PORT_4_I ),
+  .GPI_PORT_5_I (GPI_PORT_5_I ),
+
   // Outputs
-  .TXD_PIN_O  (uart_rxd_out ),
-  .GPO_PORT_O (led_port     )
+  .TXD_PIN_O    (TXD_PIN_O    ),
+  .GPO_PORT_0_O (GPO_PORT_0_O ),
+  .GPO_PORT_1_O (GPO_PORT_1_O ),
+  .GPO_PORT_2_O (GPO_PORT_2_O ),
+  .GPO_PORT_3_O (GPO_PORT_3_O ),
+  .GPO_PORT_4_O (GPO_PORT_4_O ),
+  .GPO_PORT_5_O (GPO_PORT_5_O )
 );
 
-
-fpga_leds I_fpga_leds
-(
-  // Inputs: Clock & Reset
-  .CLK_I      (clk          ),
-  .RST_I      (soft_rst_sync),
-  //
-  // Inputs 
-  .LED_PORT_I (led_port     ),
-  //
-  // Outputs
-  .LED_O      (led          ),
-  .LED0_B_O   (led0_b       ),
-  .LED0_G_O   (led0_g       ),
-  .LED0_R_O   (led0_r       ),
-  .LED1_B_O   (led1_b       ),
-  .LED1_G_O   (led1_g       ),
-  .LED1_R_O   (led1_r       ),
-  .LED2_B_O   (led2_b       ),
-  .LED2_G_O   (led2_g       ),
-  .LED2_R_O   (led2_r       ),
-  .LED3_B_O   (led3_b       ),
-  .LED3_G_O   (led3_g       ),
-  .LED3_R_O   (led3_r       )
-);
 /////////////////////////////////////////////////////////////////////////////
 
 
 /////////////////////////////////////////////////////////////////////////////
 //                             ASSIGN OUTPUTS
 /////////////////////////////////////////////////////////////////////////////
+
+assign CLK_O = clk;
+assign RST_O = soft_rst_sync;
 
 /////////////////////////////////////////////////////////////////////////////
 

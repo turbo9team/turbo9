@@ -11,7 +11,7 @@ set_property -dict { PACKAGE_PIN E3    IOSTANDARD LVCMOS33 } [get_ports { CLK100
 #create_clock -add -name sys_clk_pin -period 4.00 -waveform {0 2} [get_ports { CLK100MHZ }];
 ## 4.00 is an Fmax probe: the SoC runs on clkdiv2, 50 MHz on the board, timed here at 125 MHz.
 create_clock -add -name sys_clk_pin -period 4.00 -waveform {0 2} [get_ports { CLK100MHZ }];
-create_generated_clock -name clkdiv2 -source [get_ports CLK100MHZ] -divide_by 2 [get_pins I_clk_div/CLK_DIV2];
+create_generated_clock -name clkdiv2 -source [get_ports CLK100MHZ] -divide_by 2 [get_pins I_fpga_top/I_clk_div/CLK_DIV2];
 
 ## Switches
 set_property -dict { PACKAGE_PIN A8    IOSTANDARD LVCMOS33 } [get_ports { sw[0] }]; #IO_L12N_T1_MRCC_16 Sch=sw[0]

@@ -52,7 +52,7 @@
 // was taken.
 //
 //   code_under_test:
-//     inc   >gpo_port             ; 0 start flag
+//     inc   >GPO_PORT_4           ; 0 start flag
 //     nop                         ; 1 edge here: not armed, dropped
 //     nop                         ; 2
 //     lds   #init_stack_data      ; 3 first S write: arms NMI
@@ -124,8 +124,8 @@
         ///////////////// Write snippet under test
         //
         addr_ptr = `asm_code_under_test;
-        write_opcode(8'h00, 8'h7C, addr_ptr, 1'b1);           // INC >gpo_port
-        write_tb_mem16p(addr_ptr, `asm_gpo_port); addr_ptr += 2; $display("gpo_port");
+        write_opcode(8'h00, 8'h7C, addr_ptr, 1'b1);           // INC >GPO_PORT_4
+        write_tb_mem16p(addr_ptr, `asm_GPO_PORT_4); addr_ptr += 2; $display("GPO_PORT_4");
         write_opcode(8'h00, 8'h12, addr_ptr, 1'b1);           // NOP
         write_opcode(8'h00, 8'h12, addr_ptr, 1'b1);           // NOP
         write_opcode(8'h10, 8'hCE, addr_ptr, 1'b1);           // LDS #

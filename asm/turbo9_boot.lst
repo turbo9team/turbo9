@@ -48,297 +48,366 @@
                       (  turbo9_boot.asm):00048         ; Kevin Phillipson
                       (  turbo9_boot.asm):00049         ;
                       (  turbo9_boot.asm):00050         
-                      (  turbo9_boot.asm):00051         ; //////////// Memory Map
-                      (  turbo9_boot.asm):00052         ;
-                      (  turbo9_boot.asm):00053         ;
-                      (  turbo9_boot.asm):00054         ; Boot ROM (Vector Table): FFFF - FFF0
-                      (  turbo9_boot.asm):00055         ;
-                      (  turbo9_boot.asm):00056         ; FFFE : FFFF   RESET_VECTOR
-                      (  turbo9_boot.asm):00057         ; FFFC : FFFD   NMI_VECTOR
-                      (  turbo9_boot.asm):00058         ; FFFA : FFFB   SWI_VECTOR
-                      (  turbo9_boot.asm):00059         ; FFF8 : FFF9   IRQ_VECTOR
-                      (  turbo9_boot.asm):00060         ; FFF6 : FFF7   FIRQ_VECTOR
-                      (  turbo9_boot.asm):00061         ; FFF4 : FFF5   SWI2_VECTOR
-                      (  turbo9_boot.asm):00062         ; FFF2 : FFF3   SWI3_VECTOR
-                      (  turbo9_boot.asm):00063         ; FFF0 : FFF1   RESERVED_VECTOR
-                      (  turbo9_boot.asm):00064         ;
-                      (  turbo9_boot.asm):00065         ;
-                      (  turbo9_boot.asm):00066         ; I/O Space: FF09 - FF00
-                      (  turbo9_boot.asm):00067         ;
-                      (  turbo9_boot.asm):00068         ; FF09          ROM_ENABLE        (read)  /  ROM_ENABLE   (write)
-                      (  turbo9_boot.asm):00069         ; FF08          RTI_CNT_CTRL      (read)  /  RTI_CNT_CTRL (write)
-                      (  turbo9_boot.asm):00070         ; FF04 : FF07   RTI_CNT[31:0]     (read, FF04 latches FF05-FF07)
-                      (  turbo9_boot.asm):00071         ; FF03          ACIA_STATUS       (read)
-                      (  turbo9_boot.asm):00072         ; FF02          ACIA_RX_DATA      (read)  /  ACIA_TX_DATA (write)
-                      (  turbo9_boot.asm):00073         ; FF01          GPI PORT          (read)
-                      (  turbo9_boot.asm):00074         ; FF00          GPO PORT          (read)  /  GPO_PORT    (write)
-                      (  turbo9_boot.asm):00075         ;
-                      (  turbo9_boot.asm):00076         ;
-                      (  turbo9_boot.asm):00077         ; Boot ROM (RAM overlay when enabled): FFEF - FC00
-                      (  turbo9_boot.asm):00078         ;
-                      (  turbo9_boot.asm):00079         ;
-                      (  turbo9_boot.asm):00080         ; General RAM: FBFF - 0000
-                      (  turbo9_boot.asm):00081         ;
-                      (  turbo9_boot.asm):00082         
-     FF03             (  turbo9_boot.asm):00083         acia_status equ   $ff03
-     FF02             (  turbo9_boot.asm):00084         acia_data   equ   $ff02
-     FF01             (  turbo9_boot.asm):00085         gpi_port    equ   $ff01
-     FF00             (  turbo9_boot.asm):00086         gpo_port    equ   $ff00
-                      (  turbo9_boot.asm):00087         
+                      (  turbo9_boot.asm):00051           include turbo9_soc_map.asm
+                      (urbo9_soc_map.asm):00001         ; [TURBO9_HEADER_START]
+                      (urbo9_soc_map.asm):00002         ; ////////////////////////////////////////////////////////////////////////////
+                      (urbo9_soc_map.asm):00003         ;                          Turbo9 Microprocessor IP
+                      (urbo9_soc_map.asm):00004         ; ////////////////////////////////////////////////////////////////////////////
+                      (urbo9_soc_map.asm):00005         ; Website: www.turbo9.org
+                      (urbo9_soc_map.asm):00006         ; Contact: team[at]turbo9[dot]org
+                      (urbo9_soc_map.asm):00007         ; ////////////////////////////////////////////////////////////////////////////
+                      (urbo9_soc_map.asm):00008         ; [TURBO9_LICENSE_START]
+                      (urbo9_soc_map.asm):00009         ; BSD-1-Clause
+                      (urbo9_soc_map.asm):00010         ;
+                      (urbo9_soc_map.asm):00011         ; Copyright (c) 2020-2027
+                      (urbo9_soc_map.asm):00012         ; Kevin Phillipson
+                      (urbo9_soc_map.asm):00013         ; Michael Rywalt
+                      (urbo9_soc_map.asm):00014         ; All rights reserved.
+                      (urbo9_soc_map.asm):00015         ;
+                      (urbo9_soc_map.asm):00016         ; Redistribution and use in source and binary forms, with or without
+                      (urbo9_soc_map.asm):00017         ; modification, are permitted provided that the following conditions are met:
+                      (urbo9_soc_map.asm):00018         ;
+                      (urbo9_soc_map.asm):00019         ; 1. Redistributions of source code must retain the above copyright notice,
+                      (urbo9_soc_map.asm):00020         ;    this list of conditions and the following disclaimer.
+                      (urbo9_soc_map.asm):00021         ;
+                      (urbo9_soc_map.asm):00022         ; THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+                      (urbo9_soc_map.asm):00023         ; AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+                      (urbo9_soc_map.asm):00024         ; IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+                      (urbo9_soc_map.asm):00025         ; ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDERS AND CONTRIBUTORS BE
+                      (urbo9_soc_map.asm):00026         ; LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+                      (urbo9_soc_map.asm):00027         ; CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+                      (urbo9_soc_map.asm):00028         ; SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+                      (urbo9_soc_map.asm):00029         ; INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+                      (urbo9_soc_map.asm):00030         ; CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+                      (urbo9_soc_map.asm):00031         ; ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+                      (urbo9_soc_map.asm):00032         ; POSSIBILITY OF SUCH DAMAGE.
+                      (urbo9_soc_map.asm):00033         ; [TURBO9_LICENSE_END]
+                      (urbo9_soc_map.asm):00034         ; ////////////////////////////////////////////////////////////////////////////
+                      (urbo9_soc_map.asm):00035         ; Engineer: Kevin Phillipson
+                      (urbo9_soc_map.asm):00036         ; Description: SoC memory map and I/O register equates, included by every
+                      (urbo9_soc_map.asm):00037         ; program that touches the I/O. Must match the map in rtl/soc_top*.v
+                      (urbo9_soc_map.asm):00038         ;
+                      (urbo9_soc_map.asm):00039         ; ////////////////////////////////////////////////////////////////////////////
+                      (urbo9_soc_map.asm):00040         ; History:
+                      (urbo9_soc_map.asm):00041         ; 01.01.2027 - Kevin Phillipson
+                      (urbo9_soc_map.asm):00042         ;   File created
+                      (urbo9_soc_map.asm):00043         ;
+                      (urbo9_soc_map.asm):00044         ; ////////////////////////////////////////////////////////////////////////////
+                      (urbo9_soc_map.asm):00045         ; [TURBO9_HEADER_END]
+                      (urbo9_soc_map.asm):00046         
+                      (urbo9_soc_map.asm):00047         ; //////////// Memory Map
+                      (urbo9_soc_map.asm):00048         ;
+                      (urbo9_soc_map.asm):00049         ;
+                      (urbo9_soc_map.asm):00050         ; Boot ROM (Vector Table): FFFF - FFF0
+                      (urbo9_soc_map.asm):00051         ;
+                      (urbo9_soc_map.asm):00052         ; FFFE : FFFF  RESET_VECTOR
+                      (urbo9_soc_map.asm):00053         ; FFFC : FFFD  NMI_VECTOR
+                      (urbo9_soc_map.asm):00054         ; FFFA : FFFB  SWI_VECTOR
+                      (urbo9_soc_map.asm):00055         ; FFF8 : FFF9  IRQ_VECTOR
+                      (urbo9_soc_map.asm):00056         ; FFF6 : FFF7  FIRQ_VECTOR
+                      (urbo9_soc_map.asm):00057         ; FFF4 : FFF5  SWI2_VECTOR
+                      (urbo9_soc_map.asm):00058         ; FFF2 : FFF3  SWI3_VECTOR
+                      (urbo9_soc_map.asm):00059         ; FFF0 : FFF1  RESERVED_VECTOR
+                      (urbo9_soc_map.asm):00060         ;
+                      (urbo9_soc_map.asm):00061         ;
+                      (urbo9_soc_map.asm):00062         ; I/O Space: FF1F - FF00
+                      (urbo9_soc_map.asm):00063         ;
+                      (urbo9_soc_map.asm):00064         ;                          {   fpga_arty_a7.v  } {   fpga_basys_3.v  }
+     FF1F             (urbo9_soc_map.asm):00065         GPI_PORT_0   equ $FF1F ;r  {4'h0,          4'h0} {4'h0,          4'h0}
+     FF1E             (urbo9_soc_map.asm):00066         GPI_PORT_1   equ $FF1E ;r  {4'h0,          4'h0} {4'h0,          4'h0}
+     FF1D             (urbo9_soc_map.asm):00067         GPI_PORT_2   equ $FF1D ;r  {4'h0, 1'b0,btn[2:0]} {4'h0, 1'b0,btn{LCR}}
+     FF1C             (urbo9_soc_map.asm):00068         GPI_PORT_3   equ $FF1C ;r  {4'hA,          4'h7} {4'hB,          4'h3}
+     FF1B             (urbo9_soc_map.asm):00069         GPI_PORT_4   equ $FF1B ;r  {4'h0,       sw[3:0]} {            sw[7:0]}
+     FF1A             (urbo9_soc_map.asm):00070         GPI_PORT_5   equ $FF1A ;r  {4'h0,          4'h0} {           sw[15:8]}
+                      (urbo9_soc_map.asm):00071         ;reserved    equ $FF19
+                      (urbo9_soc_map.asm):00072         ;reserved    equ $FF18
+                      (urbo9_soc_map.asm):00073         ;
+                      (urbo9_soc_map.asm):00074         ;                          {    fpga_arty_a7.v    } {  fpga_basys_3.v  }
+     FF17             (urbo9_soc_map.asm):00075         GPO_PORT_0   equ $FF17 ;rw {      4'h0,       4'h0} {seg0_dp, seg0[6:0]}
+     FF16             (urbo9_soc_map.asm):00076         GPO_PORT_1   equ $FF16 ;rw {      4'h0,       4'h0} {seg1_dp, seg1[6:0]}
+     FF15             (urbo9_soc_map.asm):00077         GPO_PORT_2   equ $FF15 ;rw {      4'h0,       4'h0} {seg2_dp, seg2[6:0]}
+     FF14             (urbo9_soc_map.asm):00078         GPO_PORT_3   equ $FF14 ;rw {      4'h0,       4'h0} {seg3_dp, seg3[6:0]}
+     FF13             (urbo9_soc_map.asm):00079         GPO_PORT_4   equ $FF13 ;rw {  led[3:0], led_g[3:0]} {          led[7:0]}
+     FF12             (urbo9_soc_map.asm):00080         GPO_PORT_5   equ $FF12 ;rw {led_r[3:0], led_b[3:0]} {         led[15:8]}
+                      (urbo9_soc_map.asm):00081         ;reserved    equ $FF11
+                      (urbo9_soc_map.asm):00082         ;reserved    equ $FF10
+                      (urbo9_soc_map.asm):00083         ;
+                      (urbo9_soc_map.asm):00084         ;reserved    equ $FF0F
+                      (urbo9_soc_map.asm):00085         ;reserved    equ $FF0E
+                      (urbo9_soc_map.asm):00086         ;reserved    equ $FF0D
+                      (urbo9_soc_map.asm):00087         ;reserved    equ $FF0C
+     FF0B             (urbo9_soc_map.asm):00088         ACIA_STATUS  equ $FF0B ;r
+     FF0A             (urbo9_soc_map.asm):00089         ACIA_DATA    equ $FF0A ;rw ACIA_RX_DATA/ACIA_TX_DATA
+                      (urbo9_soc_map.asm):00090         ;reserved    equ $FF09
+                      (urbo9_soc_map.asm):00091         ;reserved    equ $FF08
+                      (urbo9_soc_map.asm):00092         ;reserved    equ $FF07
+     FF06             (urbo9_soc_map.asm):00093         RTI_CNT_CTRL equ $FF06 ;rw
+     FF05             (urbo9_soc_map.asm):00094         RTI_CNT_B0   equ $FF05 ;r  RTI_CNT[ 7: 0] (latch)
+     FF04             (urbo9_soc_map.asm):00095         RTI_CNT_B1   equ $FF04 ;r  RTI_CNT[15: 8] (latch)
+     FF03             (urbo9_soc_map.asm):00096         RTI_CNT_B2   equ $FF03 ;r  RTI_CNT[23:16] (live / latch)
+     FF02             (urbo9_soc_map.asm):00097         RTI_CNT      equ $FF02 ;r  RTI_CNT[31:24] (enable latch)
+                      (urbo9_soc_map.asm):00098         ;reserved    equ $FF01
+     FF00             (urbo9_soc_map.asm):00099         SOC_CFG      equ $FF00 ;rw 7'd0,ROM_EN
+                      (urbo9_soc_map.asm):00100         ;
+                      (urbo9_soc_map.asm):00101         ; Boot ROM (RAM overlay when enabled): FFEF - FC00
+                      (urbo9_soc_map.asm):00102         ;
+                      (urbo9_soc_map.asm):00103         ; General RAM: FBFF - 0000
+                      (urbo9_soc_map.asm):00104         ;
+                      (  turbo9_boot.asm):00052         
+                      (  turbo9_boot.asm):00053         
+     FC00             (  turbo9_boot.asm):00054         boot_start  equ   $fc00       ; bootloader location -- the mirrored alias of
+                      (  turbo9_boot.asm):00055                                        ; the real FE00 Boot ROM window (syncrom only
+                      (  turbo9_boot.asm):00056                                        ; decodes 9 address bits, so FC00-FDFF reads
+                      (  turbo9_boot.asm):00057                                        ; back the same 512 bytes as FE00-FFFF); using
+                      (  turbo9_boot.asm):00058                                        ; this alias keeps the whole image contiguous
+                      (  turbo9_boot.asm):00059                                        ; since it never crosses the FF00-FF1F I/O gap
+     FBFF             (  turbo9_boot.asm):00060         boot_stack  equ   $fbff       ; must stay below FC00 -- that range reads ROM,
+                      (  turbo9_boot.asm):00061                                        ; not RAM, while rom_en is set, so PSHS/RTS
+                      (  turbo9_boot.asm):00062                                        ; there would read back stale ROM bytes
+                      (  turbo9_boot.asm):00063         
+                      (  turbo9_boot.asm):00064         
+                      (  turbo9_boot.asm):00065         ; ////////////////////////////////////////////////////////////////////////////
+                      (  turbo9_boot.asm):00066         ;                            Main Program
+                      (  turbo9_boot.asm):00067         ; ////////////////////////////////////////////////////////////////////////////
+                      (  turbo9_boot.asm):00068         
+                      (  turbo9_boot.asm):00069         
+                      (  turbo9_boot.asm):00070         ; //////////////////// Start of bootloader
+                      (  turbo9_boot.asm):00071         ; //
+                      (  turbo9_boot.asm):00072           org   boot_start
+                      (  turbo9_boot.asm):00073         
+FC00 10CEFBFF         (  turbo9_boot.asm):00074           lds   #boot_stack   ; set stack point
+                      (  turbo9_boot.asm):00075         
+FC04 7FFF13           (  turbo9_boot.asm):00076           clr   GPO_PORT_4  ; clear outport to communicate with TB
+                      (  turbo9_boot.asm):00077         
+                      (  turbo9_boot.asm):00078           ; B = general purpose
+                      (  turbo9_boot.asm):00079           ; S = stack pointer
+                      (  turbo9_boot.asm):00080         
+                      (  turbo9_boot.asm):00081           ; A = byte_cnt,     S1 record byte count
+                      (  turbo9_boot.asm):00082           ; X = checksum,
+                      (  turbo9_boot.asm):00083           ; Y = write_addr,   Write address
+                      (  turbo9_boot.asm):00084           ; U = total_bytes,  Total bytes written
+                      (  turbo9_boot.asm):00085           
+FC07 8E0000           (  turbo9_boot.asm):00086           ldx   #$0000        ; clear checksum
+FC0A 1F13             (  turbo9_boot.asm):00087           tfr   x,u           ; clear total_bytes
                       (  turbo9_boot.asm):00088         
-     FC00             (  turbo9_boot.asm):00089         boot_start  equ   $fc00       ; bootloader location -- the mirrored alias of
-                      (  turbo9_boot.asm):00090                                        ; the real FE00 Boot ROM window (syncrom only
-                      (  turbo9_boot.asm):00091                                        ; decodes 9 address bits, so FC00-FDFF reads
-                      (  turbo9_boot.asm):00092                                        ; back the same 512 bytes as FE00-FFFF); using
-                      (  turbo9_boot.asm):00093                                        ; this alias keeps the whole image contiguous
-                      (  turbo9_boot.asm):00094                                        ; since it never crosses the FF00-FF09 I/O gap
-     FBFF             (  turbo9_boot.asm):00095         boot_stack  equ   $fbff       ; must stay below FC00 -- that range reads ROM,
-                      (  turbo9_boot.asm):00096                                        ; not RAM, while rom_en is set, so PSHS/RTS
-                      (  turbo9_boot.asm):00097                                        ; there would read back stale ROM bytes
-                      (  turbo9_boot.asm):00098         
+FC0C CCFCF2           (  turbo9_boot.asm):00089           ldd   #string_prompt
+FC0F BDFD88           (  turbo9_boot.asm):00090           jsr   print_string
+                      (  turbo9_boot.asm):00091          
+                      (  turbo9_boot.asm):00092         ; //////////////////// Top of main Loop
+                      (  turbo9_boot.asm):00093         ; //
+FC12                  (  turbo9_boot.asm):00094         main_loop
+FC12 BDFD4A           (  turbo9_boot.asm):00095           jsr   getchar_b
+                      (  turbo9_boot.asm):00096         
+FC15 C153             (  turbo9_boot.asm):00097           cmpb  #'S'
+FC17 26F9             (  turbo9_boot.asm):00098           bne   main_loop
                       (  turbo9_boot.asm):00099         
-                      (  turbo9_boot.asm):00100         ; ////////////////////////////////////////////////////////////////////////////
-                      (  turbo9_boot.asm):00101         ;                            Main Program
-                      (  turbo9_boot.asm):00102         ; ////////////////////////////////////////////////////////////////////////////
-                      (  turbo9_boot.asm):00103         
+FC19 BDFD4A           (  turbo9_boot.asm):00100           jsr   getchar_b
+                      (  turbo9_boot.asm):00101         
+FC1C C130             (  turbo9_boot.asm):00102           cmpb  #'0'
+FC1E 270A             (  turbo9_boot.asm):00103           beq   s0_record
                       (  turbo9_boot.asm):00104         
-                      (  turbo9_boot.asm):00105         ; //////////////////// Start of bootloader
-                      (  turbo9_boot.asm):00106         ; //
-                      (  turbo9_boot.asm):00107           org   boot_start
-                      (  turbo9_boot.asm):00108         
-FC00 10CEFBFF         (  turbo9_boot.asm):00109           lds   #boot_stack   ; set stack point
+FC20 C131             (  turbo9_boot.asm):00105           cmpb  #'1'
+FC22 2725             (  turbo9_boot.asm):00106           beq   s1_record
+                      (  turbo9_boot.asm):00107         
+FC24 C139             (  turbo9_boot.asm):00108           cmpb  #'9'
+FC26 2741             (  turbo9_boot.asm):00109           beq   s9_record
                       (  turbo9_boot.asm):00110         
-FC04 7FFF00           (  turbo9_boot.asm):00111           clr   gpo_port  ; clear outport to communicate with TB
+FC28 20E8             (  turbo9_boot.asm):00111           bra   main_loop
                       (  turbo9_boot.asm):00112         
-                      (  turbo9_boot.asm):00113           ; B = general purpose
-                      (  turbo9_boot.asm):00114           ; S = stack pointer
-                      (  turbo9_boot.asm):00115         
-                      (  turbo9_boot.asm):00116           ; A = byte_cnt,     S1 record byte count
-                      (  turbo9_boot.asm):00117           ; X = checksum,
-                      (  turbo9_boot.asm):00118           ; Y = write_addr,   Write address
-                      (  turbo9_boot.asm):00119           ; U = total_bytes,  Total bytes written
-                      (  turbo9_boot.asm):00120           
-FC07 8E0000           (  turbo9_boot.asm):00121           ldx   #$0000        ; clear checksum
-FC0A 1F13             (  turbo9_boot.asm):00122           tfr   x,u           ; clear total_bytes
-                      (  turbo9_boot.asm):00123         
-FC0C CCFCF2           (  turbo9_boot.asm):00124           ldd   #string_prompt
-FC0F BDFD88           (  turbo9_boot.asm):00125           jsr   print_string
-                      (  turbo9_boot.asm):00126          
-                      (  turbo9_boot.asm):00127         ; //////////////////// Top of main Loop
-                      (  turbo9_boot.asm):00128         ; //
-FC12                  (  turbo9_boot.asm):00129         main_loop
-FC12 BDFD4A           (  turbo9_boot.asm):00130           jsr   getchar_b
-                      (  turbo9_boot.asm):00131         
-FC15 C153             (  turbo9_boot.asm):00132           cmpb  #'S'
-FC17 26F9             (  turbo9_boot.asm):00133           bne   main_loop
-                      (  turbo9_boot.asm):00134         
-FC19 BDFD4A           (  turbo9_boot.asm):00135           jsr   getchar_b
-                      (  turbo9_boot.asm):00136         
-FC1C C130             (  turbo9_boot.asm):00137           cmpb  #'0'
-FC1E 270A             (  turbo9_boot.asm):00138           beq   s0_record
-                      (  turbo9_boot.asm):00139         
-FC20 C131             (  turbo9_boot.asm):00140           cmpb  #'1'
-FC22 2725             (  turbo9_boot.asm):00141           beq   s1_record
-                      (  turbo9_boot.asm):00142         
-FC24 C139             (  turbo9_boot.asm):00143           cmpb  #'9'
-FC26 2741             (  turbo9_boot.asm):00144           beq   s9_record
-                      (  turbo9_boot.asm):00145         
-FC28 20E8             (  turbo9_boot.asm):00146           bra   main_loop
-                      (  turbo9_boot.asm):00147         
-                      (  turbo9_boot.asm):00148         
-                      (  turbo9_boot.asm):00149         ; //////////////////// S0 record
-                      (  turbo9_boot.asm):00150         ; //
-FC2A                  (  turbo9_boot.asm):00151         s0_record
-FC2A 3084             (  turbo9_boot.asm):00152           leax  ,x            ; checksum still ok?
-FC2C 26E4             (  turbo9_boot.asm):00153           bne   main_loop
-FC2E BDFCC0           (  turbo9_boot.asm):00154           jsr   put_len_in_a
-FC31 BDFCCD           (  turbo9_boot.asm):00155           jsr   put_addr_in_y
-FC34                  (  turbo9_boot.asm):00156         s0r_loop
-FC34 BDFD5C           (  turbo9_boot.asm):00157           jsr   gethex_byte
-FC37 3085             (  turbo9_boot.asm):00158           leax  b,x           ; add_checksum
-FC39 BDFD7A           (  turbo9_boot.asm):00159           jsr   putchar_b
-FC3C 4A               (  turbo9_boot.asm):00160           deca                ; dec byte_cnt
-FC3D 26F5             (  turbo9_boot.asm):00161           bne   s0r_loop
-FC3F BDFCDF           (  turbo9_boot.asm):00162           jsr   calc_checksum_x
-FC42 C620             (  turbo9_boot.asm):00163           ldb   #' '
-FC44 BDFD7A           (  turbo9_boot.asm):00164           jsr   putchar_b     ; Print a space
-FC47 20C9             (  turbo9_boot.asm):00165           bra   main_loop
-                      (  turbo9_boot.asm):00166          
+                      (  turbo9_boot.asm):00113         
+                      (  turbo9_boot.asm):00114         ; //////////////////// S0 record
+                      (  turbo9_boot.asm):00115         ; //
+FC2A                  (  turbo9_boot.asm):00116         s0_record
+FC2A 3084             (  turbo9_boot.asm):00117           leax  ,x            ; checksum still ok?
+FC2C 26E4             (  turbo9_boot.asm):00118           bne   main_loop
+FC2E BDFCC0           (  turbo9_boot.asm):00119           jsr   put_len_in_a
+FC31 BDFCCD           (  turbo9_boot.asm):00120           jsr   put_addr_in_y
+FC34                  (  turbo9_boot.asm):00121         s0r_loop
+FC34 BDFD5C           (  turbo9_boot.asm):00122           jsr   gethex_byte
+FC37 3085             (  turbo9_boot.asm):00123           leax  b,x           ; add_checksum
+FC39 BDFD7A           (  turbo9_boot.asm):00124           jsr   putchar_b
+FC3C 4A               (  turbo9_boot.asm):00125           deca                ; dec byte_cnt
+FC3D 26F5             (  turbo9_boot.asm):00126           bne   s0r_loop
+FC3F BDFCDF           (  turbo9_boot.asm):00127           jsr   calc_checksum_x
+FC42 C620             (  turbo9_boot.asm):00128           ldb   #' '
+FC44 BDFD7A           (  turbo9_boot.asm):00129           jsr   putchar_b     ; Print a space
+FC47 20C9             (  turbo9_boot.asm):00130           bra   main_loop
+                      (  turbo9_boot.asm):00131          
+                      (  turbo9_boot.asm):00132         
+                      (  turbo9_boot.asm):00133         ; //////////////////// S1 record
+                      (  turbo9_boot.asm):00134         ; //
+FC49                  (  turbo9_boot.asm):00135         s1_record
+FC49 3084             (  turbo9_boot.asm):00136           leax  ,x            ; checksum still ok?
+FC4B 26C5             (  turbo9_boot.asm):00137           bne   main_loop
+FC4D BDFCC0           (  turbo9_boot.asm):00138           jsr   put_len_in_a
+FC50 BDFCCD           (  turbo9_boot.asm):00139           jsr   put_addr_in_y
+FC53                  (  turbo9_boot.asm):00140         s1r_loop
+FC53 BDFD5C           (  turbo9_boot.asm):00141           jsr   gethex_byte
+FC56 3085             (  turbo9_boot.asm):00142           leax  b,x           ; add_checksum
+FC58 E7A0             (  turbo9_boot.asm):00143           stb   ,y+           ; write byte to write_addr; write_addr + 1
+FC5A 3341             (  turbo9_boot.asm):00144           leau  1,u           ; U = total_bytes + 1
+FC5C 4A               (  turbo9_boot.asm):00145           deca                ; dec byte_cnt
+FC5D 26F4             (  turbo9_boot.asm):00146           bne   s1r_loop
+FC5F BDFCDF           (  turbo9_boot.asm):00147           jsr   calc_checksum_x
+FC62 C62E             (  turbo9_boot.asm):00148           ldb   #'.'
+FC64 BDFD7A           (  turbo9_boot.asm):00149           jsr   putchar_b     ; Print progress bar
+FC67 20A9             (  turbo9_boot.asm):00150           bra   main_loop
+                      (  turbo9_boot.asm):00151         
+                      (  turbo9_boot.asm):00152         
+                      (  turbo9_boot.asm):00153         ; //////////////////// S9 record
+                      (  turbo9_boot.asm):00154         ; //
+FC69                  (  turbo9_boot.asm):00155         s9_record
+FC69 3084             (  turbo9_boot.asm):00156           leax  ,x            ; checksum still ok?
+FC6B 2612             (  turbo9_boot.asm):00157           bne   bootload_done
+FC6D BDFCC0           (  turbo9_boot.asm):00158           jsr   put_len_in_a
+FC70 BDFCCD           (  turbo9_boot.asm):00159           jsr   put_addr_in_y
+FC73 BDFCDF           (  turbo9_boot.asm):00160           jsr   calc_checksum_x
+FC76                  (  turbo9_boot.asm):00161         s9r_lf
+FC76 BDFD4A           (  turbo9_boot.asm):00162           jsr   getchar_b
+FC79 C10A             (  turbo9_boot.asm):00163           cmpb  #$0a
+FC7B 26F9             (  turbo9_boot.asm):00164           bne   s9r_lf        ; strip the last LF from the data stream
+FC7D 2000             (  turbo9_boot.asm):00165           bra   bootload_done
+                      (  turbo9_boot.asm):00166           
                       (  turbo9_boot.asm):00167         
-                      (  turbo9_boot.asm):00168         ; //////////////////// S1 record
+                      (  turbo9_boot.asm):00168         ; //////////////////// Bootloader done
                       (  turbo9_boot.asm):00169         ; //
-FC49                  (  turbo9_boot.asm):00170         s1_record
-FC49 3084             (  turbo9_boot.asm):00171           leax  ,x            ; checksum still ok?
-FC4B 26C5             (  turbo9_boot.asm):00172           bne   main_loop
-FC4D BDFCC0           (  turbo9_boot.asm):00173           jsr   put_len_in_a
-FC50 BDFCCD           (  turbo9_boot.asm):00174           jsr   put_addr_in_y
-FC53                  (  turbo9_boot.asm):00175         s1r_loop
-FC53 BDFD5C           (  turbo9_boot.asm):00176           jsr   gethex_byte
-FC56 3085             (  turbo9_boot.asm):00177           leax  b,x           ; add_checksum
-FC58 E7A0             (  turbo9_boot.asm):00178           stb   ,y+           ; write byte to write_addr; write_addr + 1
-FC5A 3341             (  turbo9_boot.asm):00179           leau  1,u           ; U = total_bytes + 1
-FC5C 4A               (  turbo9_boot.asm):00180           deca                ; dec byte_cnt
-FC5D 26F4             (  turbo9_boot.asm):00181           bne   s1r_loop
-FC5F BDFCDF           (  turbo9_boot.asm):00182           jsr   calc_checksum_x
-FC62 C62E             (  turbo9_boot.asm):00183           ldb   #'.'
-FC64 BDFD7A           (  turbo9_boot.asm):00184           jsr   putchar_b     ; Print progress bar
-FC67 20A9             (  turbo9_boot.asm):00185           bra   main_loop
-                      (  turbo9_boot.asm):00186         
-                      (  turbo9_boot.asm):00187         
-                      (  turbo9_boot.asm):00188         ; //////////////////// S9 record
-                      (  turbo9_boot.asm):00189         ; //
-FC69                  (  turbo9_boot.asm):00190         s9_record
-FC69 3084             (  turbo9_boot.asm):00191           leax  ,x            ; checksum still ok?
-FC6B 2612             (  turbo9_boot.asm):00192           bne   bootload_done
-FC6D BDFCC0           (  turbo9_boot.asm):00193           jsr   put_len_in_a
-FC70 BDFCCD           (  turbo9_boot.asm):00194           jsr   put_addr_in_y
-FC73 BDFCDF           (  turbo9_boot.asm):00195           jsr   calc_checksum_x
-FC76                  (  turbo9_boot.asm):00196         s9r_lf
-FC76 BDFD4A           (  turbo9_boot.asm):00197           jsr   getchar_b
-FC79 C10A             (  turbo9_boot.asm):00198           cmpb  #$0a
-FC7B 26F9             (  turbo9_boot.asm):00199           bne   s9r_lf        ; strip the last LF from the data stream
-FC7D 2000             (  turbo9_boot.asm):00200           bra   bootload_done
-                      (  turbo9_boot.asm):00201           
+FC7F                  (  turbo9_boot.asm):00170         bootload_done
+FC7F CCFD0F           (  turbo9_boot.asm):00171           ldd   #string_checksum
+FC82 BDFD88           (  turbo9_boot.asm):00172           jsr   print_string
+FC85 3084             (  turbo9_boot.asm):00173           leax  ,x            ; checksum ok?
+FC87 2709             (  turbo9_boot.asm):00174           beq   bootload_good
+FC89 CCFD22           (  turbo9_boot.asm):00175           ldd   #string_fail
+FC8C BDFD88           (  turbo9_boot.asm):00176           jsr   print_string
+FC8F 7EFC00           (  turbo9_boot.asm):00177           jmp   boot_start
+FC92                  (  turbo9_boot.asm):00178         bootload_good
+FC92 CCFD27           (  turbo9_boot.asm):00179           ldd   #string_pass_total_bytes
+FC95 BDFD88           (  turbo9_boot.asm):00180           jsr   print_string
+FC98 1F30             (  turbo9_boot.asm):00181           tfr   u,d           ; U = total_bytes
+FC9A BDFDA0           (  turbo9_boot.asm):00182           jsr   puthex_16bit
+FC9D CCFD3C           (  turbo9_boot.asm):00183           ldd   #string_jsr
+FCA0 BDFD88           (  turbo9_boot.asm):00184           jsr   print_string
+FCA3 1F20             (  turbo9_boot.asm):00185           tfr   y,d           ; Y = loaded program start address
+FCA5 BDFDA0           (  turbo9_boot.asm):00186           jsr   puthex_16bit
+FCA8 CCFD48           (  turbo9_boot.asm):00187           ldd   #string_line_feed
+FCAB BDFD88           (  turbo9_boot.asm):00188           jsr   print_string
+FCAE BDFD88           (  turbo9_boot.asm):00189           jsr   print_string
+FCB1                  (  turbo9_boot.asm):00190         call_prog_start
+FCB1 C601             (  turbo9_boot.asm):00191           ldb   #$01
+FCB3 F7FF13           (  turbo9_boot.asm):00192           stb   GPO_PORT_4    ; set outport[0] = 1 to tell TB test has begun 
+FCB6 ADA4             (  turbo9_boot.asm):00193           jsr   ,y          ; jump/call to loaded program at address Y 
+                      (  turbo9_boot.asm):00194           ;
+                      (  turbo9_boot.asm):00195           ; Run the loaded program!
+                      (  turbo9_boot.asm):00196           ;
+FCB8                  (  turbo9_boot.asm):00197         boot_return
+FCB8                  (  turbo9_boot.asm):00198         boot_return_io_lib
+FCB8 C602             (  turbo9_boot.asm):00199           ldb   #$02
+FCBA F7FF13           (  turbo9_boot.asm):00200           stb   GPO_PORT_4    ;  set outport[1] = 1 to tell TB test has finished
+FCBD 7EFC00           (  turbo9_boot.asm):00201           jmp   boot_start
                       (  turbo9_boot.asm):00202         
-                      (  turbo9_boot.asm):00203         ; //////////////////// Bootloader done
-                      (  turbo9_boot.asm):00204         ; //
-FC7F                  (  turbo9_boot.asm):00205         bootload_done
-FC7F CCFD0F           (  turbo9_boot.asm):00206           ldd   #string_checksum
-FC82 BDFD88           (  turbo9_boot.asm):00207           jsr   print_string
-FC85 3084             (  turbo9_boot.asm):00208           leax  ,x            ; checksum ok?
-FC87 2709             (  turbo9_boot.asm):00209           beq   bootload_good
-FC89 CCFD22           (  turbo9_boot.asm):00210           ldd   #string_fail
-FC8C BDFD88           (  turbo9_boot.asm):00211           jsr   print_string
-FC8F 7EFC00           (  turbo9_boot.asm):00212           jmp   boot_start
-FC92                  (  turbo9_boot.asm):00213         bootload_good
-FC92 CCFD27           (  turbo9_boot.asm):00214           ldd   #string_pass_total_bytes
-FC95 BDFD88           (  turbo9_boot.asm):00215           jsr   print_string
-FC98 1F30             (  turbo9_boot.asm):00216           tfr   u,d           ; U = total_bytes
-FC9A BDFDA0           (  turbo9_boot.asm):00217           jsr   puthex_16bit
-FC9D CCFD3C           (  turbo9_boot.asm):00218           ldd   #string_jsr
-FCA0 BDFD88           (  turbo9_boot.asm):00219           jsr   print_string
-FCA3 1F20             (  turbo9_boot.asm):00220           tfr   y,d           ; Y = loaded program start address
-FCA5 BDFDA0           (  turbo9_boot.asm):00221           jsr   puthex_16bit
-FCA8 CCFD48           (  turbo9_boot.asm):00222           ldd   #string_line_feed
-FCAB BDFD88           (  turbo9_boot.asm):00223           jsr   print_string
-FCAE BDFD88           (  turbo9_boot.asm):00224           jsr   print_string
-FCB1                  (  turbo9_boot.asm):00225         call_prog_start
-FCB1 C601             (  turbo9_boot.asm):00226           ldb   #$01
-FCB3 F7FF00           (  turbo9_boot.asm):00227           stb   gpo_port    ; set outport[0] = 1 to tell TB test has begun 
-FCB6 ADA4             (  turbo9_boot.asm):00228           jsr   ,y          ; jump/call to loaded program at address Y 
-                      (  turbo9_boot.asm):00229           ;
-                      (  turbo9_boot.asm):00230           ; Run the loaded program!
-                      (  turbo9_boot.asm):00231           ;
-FCB8                  (  turbo9_boot.asm):00232         boot_return
-FCB8                  (  turbo9_boot.asm):00233         boot_return_io_lib
-FCB8 C602             (  turbo9_boot.asm):00234           ldb   #$02
-FCBA F7FF00           (  turbo9_boot.asm):00235           stb   gpo_port    ;  set outport[1] = 1 to tell TB test has finished
-FCBD 7EFC00           (  turbo9_boot.asm):00236           jmp   boot_start
-                      (  turbo9_boot.asm):00237         
-                      (  turbo9_boot.asm):00238         ; ////////////////////////////////////////////////////////////////////////////
-                      (  turbo9_boot.asm):00239         
-                      (  turbo9_boot.asm):00240         
-                      (  turbo9_boot.asm):00241         ; ////////////////////////////////////////////////////////////////////////////
-                      (  turbo9_boot.asm):00242         ;                            Helper Functions
-                      (  turbo9_boot.asm):00243         ; ////////////////////////////////////////////////////////////////////////////
-                      (  turbo9_boot.asm):00244         
-                      (  turbo9_boot.asm):00245         
-                      (  turbo9_boot.asm):00246         ; //////////////////// Get length, put in A
-                      (  turbo9_boot.asm):00247         ; //
-FCC0                  (  turbo9_boot.asm):00248         put_len_in_a
-                      (  turbo9_boot.asm):00249           ; put length in A, update checksum in X.
-FCC0 3404             (  turbo9_boot.asm):00250           pshs  b
-FCC2 BDFD5C           (  turbo9_boot.asm):00251           jsr   gethex_byte   ; Read length
-FCC5 3085             (  turbo9_boot.asm):00252           leax  b,x           ; add_checksum
-FCC7 C003             (  turbo9_boot.asm):00253           subb  #3            ; minus 16bit address & checksum equals number of data bytes
-FCC9 1F98             (  turbo9_boot.asm):00254           tfr   b,a           ; put byte_cnt in A
-FCCB 3584             (  turbo9_boot.asm):00255           puls  b,pc
-                      (  turbo9_boot.asm):00256         
-                      (  turbo9_boot.asm):00257         
-                      (  turbo9_boot.asm):00258         ; //////////////////// Get address, put in Y
-                      (  turbo9_boot.asm):00259         ; //
-FCCD                  (  turbo9_boot.asm):00260         put_addr_in_y
-                      (  turbo9_boot.asm):00261           ; put address in Y, update checksum in X.
-FCCD 3406             (  turbo9_boot.asm):00262           pshs  a,b
-FCCF BDFD5C           (  turbo9_boot.asm):00263           jsr   gethex_byte
-FCD2 3085             (  turbo9_boot.asm):00264           leax  b,x           ; add_checksum
-FCD4 1F98             (  turbo9_boot.asm):00265           tfr   b,a           ; put write_addr[15:8] in A
-FCD6 BDFD5C           (  turbo9_boot.asm):00266           jsr   gethex_byte
-FCD9 3085             (  turbo9_boot.asm):00267           leax  b,x           ; add_checksum
-FCDB 1F02             (  turbo9_boot.asm):00268           tfr   d,y           ; Y = write_addr
-FCDD 3586             (  turbo9_boot.asm):00269           puls  a,b,pc
-                      (  turbo9_boot.asm):00270         
-                      (  turbo9_boot.asm):00271         
-                      (  turbo9_boot.asm):00272         ; //////////////////// Get checksum, compare to X
-                      (  turbo9_boot.asm):00273         ; //
-FCDF                  (  turbo9_boot.asm):00274         calc_checksum_x
-                      (  turbo9_boot.asm):00275           ; the S1 checksum should equal the one's complement of our running checksum in x[7:0]
-FCDF 3406             (  turbo9_boot.asm):00276           pshs  a,b
-FCE1 BDFD5C           (  turbo9_boot.asm):00277           jsr   gethex_byte   ; read S1 checksum
-FCE4 E7E2             (  turbo9_boot.asm):00278           stb   ,-s           ; push S1 checksum onto stack
-FCE6 1F10             (  turbo9_boot.asm):00279           tfr   x,d
-FCE8 E8E4             (  turbo9_boot.asm):00280           eorb  ,s            ; B = $FF if correct
-FCEA 5C               (  turbo9_boot.asm):00281           incb                ; B = $00 if correct
-FCEB 4F               (  turbo9_boot.asm):00282           clra
-FCEC 1F01             (  turbo9_boot.asm):00283           tfr   d,x           ; X = $0000 if correct
-FCEE 3261             (  turbo9_boot.asm):00284           leas  1,s           ; clean up stack
-FCF0 3586             (  turbo9_boot.asm):00285           puls  a,b,pc
-                      (  turbo9_boot.asm):00286         
-                      (  turbo9_boot.asm):00287         ; ////////////////////////////////////////////////////////////////////////////
-                      (  turbo9_boot.asm):00288         
-                      (  turbo9_boot.asm):00289         
-                      (  turbo9_boot.asm):00290         ; ////////////////////////////////////////////////////////////////////////////
-                      (  turbo9_boot.asm):00291         ;                              Data Block
-                      (  turbo9_boot.asm):00292         ; ////////////////////////////////////////////////////////////////////////////
-                      (  turbo9_boot.asm):00293         
-FCF2                  (  turbo9_boot.asm):00294         string_prompt
-FCF2 0A               (  turbo9_boot.asm):00295           fcb  $0a
-FCF3 0A               (  turbo9_boot.asm):00296           fcb  $0a
-FCF4 3E20547572626F39 (  turbo9_boot.asm):00297           fcc  "> Turbo9 S19 Bootloader"
+                      (  turbo9_boot.asm):00203         ; ////////////////////////////////////////////////////////////////////////////
+                      (  turbo9_boot.asm):00204         
+                      (  turbo9_boot.asm):00205         
+                      (  turbo9_boot.asm):00206         ; ////////////////////////////////////////////////////////////////////////////
+                      (  turbo9_boot.asm):00207         ;                            Helper Functions
+                      (  turbo9_boot.asm):00208         ; ////////////////////////////////////////////////////////////////////////////
+                      (  turbo9_boot.asm):00209         
+                      (  turbo9_boot.asm):00210         
+                      (  turbo9_boot.asm):00211         ; //////////////////// Get length, put in A
+                      (  turbo9_boot.asm):00212         ; //
+FCC0                  (  turbo9_boot.asm):00213         put_len_in_a
+                      (  turbo9_boot.asm):00214           ; put length in A, update checksum in X.
+FCC0 3404             (  turbo9_boot.asm):00215           pshs  b
+FCC2 BDFD5C           (  turbo9_boot.asm):00216           jsr   gethex_byte   ; Read length
+FCC5 3085             (  turbo9_boot.asm):00217           leax  b,x           ; add_checksum
+FCC7 C003             (  turbo9_boot.asm):00218           subb  #3            ; minus 16bit address & checksum equals number of data bytes
+FCC9 1F98             (  turbo9_boot.asm):00219           tfr   b,a           ; put byte_cnt in A
+FCCB 3584             (  turbo9_boot.asm):00220           puls  b,pc
+                      (  turbo9_boot.asm):00221         
+                      (  turbo9_boot.asm):00222         
+                      (  turbo9_boot.asm):00223         ; //////////////////// Get address, put in Y
+                      (  turbo9_boot.asm):00224         ; //
+FCCD                  (  turbo9_boot.asm):00225         put_addr_in_y
+                      (  turbo9_boot.asm):00226           ; put address in Y, update checksum in X.
+FCCD 3406             (  turbo9_boot.asm):00227           pshs  a,b
+FCCF BDFD5C           (  turbo9_boot.asm):00228           jsr   gethex_byte
+FCD2 3085             (  turbo9_boot.asm):00229           leax  b,x           ; add_checksum
+FCD4 1F98             (  turbo9_boot.asm):00230           tfr   b,a           ; put write_addr[15:8] in A
+FCD6 BDFD5C           (  turbo9_boot.asm):00231           jsr   gethex_byte
+FCD9 3085             (  turbo9_boot.asm):00232           leax  b,x           ; add_checksum
+FCDB 1F02             (  turbo9_boot.asm):00233           tfr   d,y           ; Y = write_addr
+FCDD 3586             (  turbo9_boot.asm):00234           puls  a,b,pc
+                      (  turbo9_boot.asm):00235         
+                      (  turbo9_boot.asm):00236         
+                      (  turbo9_boot.asm):00237         ; //////////////////// Get checksum, compare to X
+                      (  turbo9_boot.asm):00238         ; //
+FCDF                  (  turbo9_boot.asm):00239         calc_checksum_x
+                      (  turbo9_boot.asm):00240           ; the S1 checksum should equal the one's complement of our running checksum in x[7:0]
+FCDF 3406             (  turbo9_boot.asm):00241           pshs  a,b
+FCE1 BDFD5C           (  turbo9_boot.asm):00242           jsr   gethex_byte   ; read S1 checksum
+FCE4 E7E2             (  turbo9_boot.asm):00243           stb   ,-s           ; push S1 checksum onto stack
+FCE6 1F10             (  turbo9_boot.asm):00244           tfr   x,d
+FCE8 E8E4             (  turbo9_boot.asm):00245           eorb  ,s            ; B = $FF if correct
+FCEA 5C               (  turbo9_boot.asm):00246           incb                ; B = $00 if correct
+FCEB 4F               (  turbo9_boot.asm):00247           clra
+FCEC 1F01             (  turbo9_boot.asm):00248           tfr   d,x           ; X = $0000 if correct
+FCEE 3261             (  turbo9_boot.asm):00249           leas  1,s           ; clean up stack
+FCF0 3586             (  turbo9_boot.asm):00250           puls  a,b,pc
+                      (  turbo9_boot.asm):00251         
+                      (  turbo9_boot.asm):00252         ; ////////////////////////////////////////////////////////////////////////////
+                      (  turbo9_boot.asm):00253         
+                      (  turbo9_boot.asm):00254         
+                      (  turbo9_boot.asm):00255         ; ////////////////////////////////////////////////////////////////////////////
+                      (  turbo9_boot.asm):00256         ;                              Data Block
+                      (  turbo9_boot.asm):00257         ; ////////////////////////////////////////////////////////////////////////////
+                      (  turbo9_boot.asm):00258         
+FCF2                  (  turbo9_boot.asm):00259         string_prompt
+FCF2 0A               (  turbo9_boot.asm):00260           fcb  $0a
+FCF3 0A               (  turbo9_boot.asm):00261           fcb  $0a
+FCF4 3E20547572626F39 (  turbo9_boot.asm):00262           fcc  "> Turbo9 S19 Bootloader"
      2053313920426F6F
      746C6F61646572
-FD0B 0A               (  turbo9_boot.asm):00298           fcb  $0a
-FD0C 3E20             (  turbo9_boot.asm):00299           fcc  "> "
-FD0E 00               (  turbo9_boot.asm):00300           fcb  $00
-                      (  turbo9_boot.asm):00301         
-FD0F                  (  turbo9_boot.asm):00302         string_checksum
-FD0F 20646F6E6521     (  turbo9_boot.asm):00303           fcc  " done!"
-FD15 0A               (  turbo9_boot.asm):00304           fcb  $0a
-FD16 3E20436865636B73 (  turbo9_boot.asm):00305           fcc  "> Checksum "
+FD0B 0A               (  turbo9_boot.asm):00263           fcb  $0a
+FD0C 3E20             (  turbo9_boot.asm):00264           fcc  "> "
+FD0E 00               (  turbo9_boot.asm):00265           fcb  $00
+                      (  turbo9_boot.asm):00266         
+FD0F                  (  turbo9_boot.asm):00267         string_checksum
+FD0F 20646F6E6521     (  turbo9_boot.asm):00268           fcc  " done!"
+FD15 0A               (  turbo9_boot.asm):00269           fcb  $0a
+FD16 3E20436865636B73 (  turbo9_boot.asm):00270           fcc  "> Checksum "
      756D20
-FD21 00               (  turbo9_boot.asm):00306           fcb  $00
-                      (  turbo9_boot.asm):00307         
-FD22                  (  turbo9_boot.asm):00308         string_fail
-FD22 4641494C         (  turbo9_boot.asm):00309           fcc  "FAIL"
-FD26 00               (  turbo9_boot.asm):00310           fcb  $00
-                      (  turbo9_boot.asm):00311         
-FD27                  (  turbo9_boot.asm):00312         string_pass_total_bytes
-FD27 50415353         (  turbo9_boot.asm):00313           fcc  "PASS"
-FD2B 0A               (  turbo9_boot.asm):00314           fcb  $0a
-FD2C 3E20546F74616C20 (  turbo9_boot.asm):00315           fcc  "> Total bytes $"
+FD21 00               (  turbo9_boot.asm):00271           fcb  $00
+                      (  turbo9_boot.asm):00272         
+FD22                  (  turbo9_boot.asm):00273         string_fail
+FD22 4641494C         (  turbo9_boot.asm):00274           fcc  "FAIL"
+FD26 00               (  turbo9_boot.asm):00275           fcb  $00
+                      (  turbo9_boot.asm):00276         
+FD27                  (  turbo9_boot.asm):00277         string_pass_total_bytes
+FD27 50415353         (  turbo9_boot.asm):00278           fcc  "PASS"
+FD2B 0A               (  turbo9_boot.asm):00279           fcb  $0a
+FD2C 3E20546F74616C20 (  turbo9_boot.asm):00280           fcc  "> Total bytes $"
      62797465732024
-FD3B 00               (  turbo9_boot.asm):00316           fcb  $00
-                      (  turbo9_boot.asm):00317         
-FD3C                  (  turbo9_boot.asm):00318         string_jsr
-FD3C 0A               (  turbo9_boot.asm):00319           fcb  $0a
-FD3D 3E204A535220746F (  turbo9_boot.asm):00320           fcc  "> JSR to $"
+FD3B 00               (  turbo9_boot.asm):00281           fcb  $00
+                      (  turbo9_boot.asm):00282         
+FD3C                  (  turbo9_boot.asm):00283         string_jsr
+FD3C 0A               (  turbo9_boot.asm):00284           fcb  $0a
+FD3D 3E204A535220746F (  turbo9_boot.asm):00285           fcc  "> JSR to $"
      2024
-FD47 00               (  turbo9_boot.asm):00321           fcb  $00
-                      (  turbo9_boot.asm):00322         
-FD48                  (  turbo9_boot.asm):00323         string_line_feed
-FD48 0A               (  turbo9_boot.asm):00324           fcb  $0a
-FD49 00               (  turbo9_boot.asm):00325           fcb  $00
-                      (  turbo9_boot.asm):00326         
-                      (  turbo9_boot.asm):00327         ; ////////////////////////////////////////////////////////////////////////////
-                      (  turbo9_boot.asm):00328         
-                      (  turbo9_boot.asm):00329         
-                      (  turbo9_boot.asm):00330         ; ////////////////////////////////////////////////////////////////////////////
-                      (  turbo9_boot.asm):00331         ;                       Common I/O Function Library
-                      (  turbo9_boot.asm):00332         ; ////////////////////////////////////////////////////////////////////////////
-                      (  turbo9_boot.asm):00333         
-FD4A                  (  turbo9_boot.asm):00334         turbo9_io_addr:
-                      (  turbo9_boot.asm):00335          
-                      (  turbo9_boot.asm):00336           include   turbo9_io.asm
+FD47 00               (  turbo9_boot.asm):00286           fcb  $00
+                      (  turbo9_boot.asm):00287         
+FD48                  (  turbo9_boot.asm):00288         string_line_feed
+FD48 0A               (  turbo9_boot.asm):00289           fcb  $0a
+FD49 00               (  turbo9_boot.asm):00290           fcb  $00
+                      (  turbo9_boot.asm):00291         
+                      (  turbo9_boot.asm):00292         ; ////////////////////////////////////////////////////////////////////////////
+                      (  turbo9_boot.asm):00293         
+                      (  turbo9_boot.asm):00294         
+                      (  turbo9_boot.asm):00295         ; ////////////////////////////////////////////////////////////////////////////
+                      (  turbo9_boot.asm):00296         ;                       Common I/O Function Library
+                      (  turbo9_boot.asm):00297         ; ////////////////////////////////////////////////////////////////////////////
+                      (  turbo9_boot.asm):00298         
+FD4A                  (  turbo9_boot.asm):00299         turbo9_io_addr:
+                      (  turbo9_boot.asm):00300          
+                      (  turbo9_boot.asm):00301           include   turbo9_io.asm
                       (    turbo9_io.asm):00001         ; [TURBO9_HEADER_START]
                       (    turbo9_io.asm):00002         ; ////////////////////////////////////////////////////////////////////////////
                       (    turbo9_io.asm):00003         ;                          Turbo9 Microprocessor IP
@@ -394,10 +463,10 @@ FD4A                  (  turbo9_boot.asm):00334         turbo9_io_addr:
                       (    turbo9_io.asm):00053         ;
 FD4A                  (    turbo9_io.asm):00054         getchar_b
 FD4A                  (    turbo9_io.asm):00055         getchar_b_io_lib
-FD4A F6FF03           (    turbo9_io.asm):00056           ldb   >acia_status
+FD4A F6FF0B           (    turbo9_io.asm):00056           ldb   >ACIA_STATUS
 FD4D C508             (    turbo9_io.asm):00057           bitb  #$08
 FD4F 27F9             (    turbo9_io.asm):00058           beq   getchar_b
-FD51 F6FF02           (    turbo9_io.asm):00059           ldb   >acia_data
+FD51 F6FF0A           (    turbo9_io.asm):00059           ldb   >ACIA_DATA
 FD54 39               (    turbo9_io.asm):00060           rts
                       (    turbo9_io.asm):00061         
                       (    turbo9_io.asm):00062         
@@ -459,10 +528,10 @@ FD7A                  (    turbo9_io.asm):00117         putchar_b
 FD7A                  (    turbo9_io.asm):00118         putchar_b_io_lib
 FD7A 3402             (    turbo9_io.asm):00119           pshs  a
 FD7C                  (    turbo9_io.asm):00120         pcb_wait
-FD7C B6FF03           (    turbo9_io.asm):00121           lda   >acia_status
+FD7C B6FF0B           (    turbo9_io.asm):00121           lda   >ACIA_STATUS
 FD7F 8510             (    turbo9_io.asm):00122           bita  #$10
 FD81 27F9             (    turbo9_io.asm):00123           beq   pcb_wait
-FD83 F7FF02           (    turbo9_io.asm):00124           stb   >acia_data
+FD83 F7FF0A           (    turbo9_io.asm):00124           stb   >ACIA_DATA
 FD86 3582             (    turbo9_io.asm):00125           puls  a,pc
                       (    turbo9_io.asm):00126         
                       (    turbo9_io.asm):00127         ; ////////////////////// Print null terminated string pointed to by D
@@ -536,35 +605,35 @@ FDC4 3584             (    turbo9_io.asm):00192           puls  b,pc
                       (    turbo9_io.asm):00195         ; ////////////////////////////////////////////////////////////////////////////
                       (    turbo9_io.asm):00196         
                       (    turbo9_io.asm):00197         
-                      (  turbo9_boot.asm):00337         
-                      (  turbo9_boot.asm):00338         ; ////////////////////////////////////////////////////////////////////////////
-                      (  turbo9_boot.asm):00339         
-                      (  turbo9_boot.asm):00340         
-                      (  turbo9_boot.asm):00341         ; ////////////////////////////////////////////////////////////////////////////
-                      (  turbo9_boot.asm):00342         ;                      Reset / Interrupt Vector Table
-                      (  turbo9_boot.asm):00343         ; ////////////////////////////////////////////////////////////////////////////
-                      (  turbo9_boot.asm):00344         ;
-                      (  turbo9_boot.asm):00345         ; org'd at $fdf0, the mirrored alias of $fff0 (see boot_start), so the CPU's
-                      (  turbo9_boot.asm):00346         ; hardware-fixed $fffe fetch on reset reads back what's assembled here.
-                      (  turbo9_boot.asm):00347         
-                      (  turbo9_boot.asm):00348           org  $fdf0
-FDF0                  (  turbo9_boot.asm):00349         boot_vector_table:
-                      (  turbo9_boot.asm):00350         
-FDF0                  (  turbo9_boot.asm):00351         boot_reserved_vector:
-FDF0 FC00             (  turbo9_boot.asm):00352           fdb boot_start
-FDF2                  (  turbo9_boot.asm):00353         boot_swi3_vector:
-FDF2 FC00             (  turbo9_boot.asm):00354           fdb boot_start
-FDF4                  (  turbo9_boot.asm):00355         boot_swi2_vector:
-FDF4 FC00             (  turbo9_boot.asm):00356           fdb boot_start
-FDF6                  (  turbo9_boot.asm):00357         boot_firq_vector:
-FDF6 FC00             (  turbo9_boot.asm):00358           fdb boot_start
-FDF8                  (  turbo9_boot.asm):00359         boot_irq_vector:
-FDF8 FC00             (  turbo9_boot.asm):00360           fdb boot_start
-FDFA                  (  turbo9_boot.asm):00361         boot_swi_vector:
-FDFA FC00             (  turbo9_boot.asm):00362           fdb boot_start
-FDFC                  (  turbo9_boot.asm):00363         boot_nmi_vector:
-FDFC FC00             (  turbo9_boot.asm):00364           fdb boot_start
-FDFE                  (  turbo9_boot.asm):00365         boot_reset_vector:
-FDFE FC00             (  turbo9_boot.asm):00366           fdb boot_start
-                      (  turbo9_boot.asm):00367         
-                      (  turbo9_boot.asm):00368         ; ////////////////////////////////////////////////////////////////////////////
+                      (  turbo9_boot.asm):00302         
+                      (  turbo9_boot.asm):00303         ; ////////////////////////////////////////////////////////////////////////////
+                      (  turbo9_boot.asm):00304         
+                      (  turbo9_boot.asm):00305         
+                      (  turbo9_boot.asm):00306         ; ////////////////////////////////////////////////////////////////////////////
+                      (  turbo9_boot.asm):00307         ;                      Reset / Interrupt Vector Table
+                      (  turbo9_boot.asm):00308         ; ////////////////////////////////////////////////////////////////////////////
+                      (  turbo9_boot.asm):00309         ;
+                      (  turbo9_boot.asm):00310         ; org'd at $fdf0, the mirrored alias of $fff0 (see boot_start), so the CPU's
+                      (  turbo9_boot.asm):00311         ; hardware-fixed $fffe fetch on reset reads back what's assembled here.
+                      (  turbo9_boot.asm):00312         
+                      (  turbo9_boot.asm):00313           org  $fdf0
+FDF0                  (  turbo9_boot.asm):00314         boot_vector_table:
+                      (  turbo9_boot.asm):00315         
+FDF0                  (  turbo9_boot.asm):00316         boot_reserved_vector:
+FDF0 FC00             (  turbo9_boot.asm):00317           fdb boot_start
+FDF2                  (  turbo9_boot.asm):00318         boot_swi3_vector:
+FDF2 FC00             (  turbo9_boot.asm):00319           fdb boot_start
+FDF4                  (  turbo9_boot.asm):00320         boot_swi2_vector:
+FDF4 FC00             (  turbo9_boot.asm):00321           fdb boot_start
+FDF6                  (  turbo9_boot.asm):00322         boot_firq_vector:
+FDF6 FC00             (  turbo9_boot.asm):00323           fdb boot_start
+FDF8                  (  turbo9_boot.asm):00324         boot_irq_vector:
+FDF8 FC00             (  turbo9_boot.asm):00325           fdb boot_start
+FDFA                  (  turbo9_boot.asm):00326         boot_swi_vector:
+FDFA FC00             (  turbo9_boot.asm):00327           fdb boot_start
+FDFC                  (  turbo9_boot.asm):00328         boot_nmi_vector:
+FDFC FC00             (  turbo9_boot.asm):00329           fdb boot_start
+FDFE                  (  turbo9_boot.asm):00330         boot_reset_vector:
+FDFE FC00             (  turbo9_boot.asm):00331           fdb boot_start
+                      (  turbo9_boot.asm):00332         
+                      (  turbo9_boot.asm):00333         ; ////////////////////////////////////////////////////////////////////////////

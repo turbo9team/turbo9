@@ -113,7 +113,7 @@
 // variant selected below. They are intentionally TB-only hierarchical paths.
 
 `define model_mem           I_tb_dv_soc_top_model.I_syncram.ram
-`define model_rom_enable    I_tb_dv_soc_top_model.rom_enable_reg
+`define model_rom_enable    I_tb_dv_soc_top_model.soc_cfg_rom_en_reg
 `define model_cycle_cnt     I_tb_dv_soc_top_model.I_rti_counter.cnt_reg
 `define model_rti_cnt_ctrl  I_tb_dv_soc_top_model.rti_cnt_ctrl_dat
 `define model_error         I_tb_dv_soc_top_model.I_tb_dv_6809_model.model_error
@@ -161,7 +161,7 @@
 `endif
 
 // Same in every soc_top variant
-`define dut_rom_enable      `dut_soc.rom_enable_reg
+`define dut_rom_enable      `dut_soc.soc_cfg_rom_en_reg
 `define dut_cycle_cnt       `dut_soc.I_rti_counter.cnt_reg
 `define dut_rti_cnt_ctrl    `dut_soc.rti_cnt_ctrl_dat
 `define dut_uart_clk        `dut_soc.I_t6551.CLK_I

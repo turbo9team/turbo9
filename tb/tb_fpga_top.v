@@ -33,9 +33,9 @@
 // [TURBO9_LICENSE_END]
 //////////////////////////////////////////////////////////////////////////////
 // Engineer: Kevin Phillipson
-// Description: FPGA stim bench: fpga_top with a UART agent
+// Description: FPGA stim bench: a board top level with a UART agent
 //
-// Boots fpga_top from its ROM, uploads an S19 over the UART and captures the
+// Boots the board from its ROM, uploads an S19 over the UART and captures the
 // console to a file. Non-checking: no reference model, no comparison of what
 // the program computed. It reports only testbench-level failures. For real
 // verification use tb_dv_top and run_iv_dv.sh.
@@ -44,6 +44,8 @@
 // History:
 // 11.28.2026 - Kevin Phillipson
 //   Created from tb_stim_top.v and tb_stim_fpga.v
+// 01.01.2027 - Kevin Phillipson
+//   DUT is a board top level: Arty A7 (default) or Basys 3
 //
 //////////////////////////////////////////////////////////////////////////////
 // [TURBO9_HEADER_END]
@@ -55,12 +57,12 @@
 
 // The UART agent holds its own t6551 and must run off the DUT's t6551 clock
 // and reset so both baud generators stay locked. turbo9_tb_config.vh's
-// dut_uart_* macros are rooted one level too shallow for an fpga_top bench.
-`define fpga_uart_clk      I_fpga_top.I_soc_top.I_t6551.CLK_I
-`define fpga_uart_rst      I_fpga_top.I_soc_top.I_t6551.RST_I
-`define fpga_uart_rx_full  I_fpga_top.I_soc_top.I_t6551.rx_data_reg_full
-`define fpga_uart_tx_idle  ((I_fpga_top.I_soc_top.I_t6551.I_t6551_tx.tx_state_reg == 1'b0) && I_fpga_top.I_soc_top.I_t6551.tx_data_reg_empty)
-`define fpga_gpo_port      I_fpga_top.led_port
+// dut_uart_* macros are rooted two levels too shallow for a board bench.
+`define fpga_uart_clk      I_fpga_board.I_fpga_top.I_soc_top.I_t6551.CLK_I
+`define fpga_uart_rst      I_fpga_board.I_fpga_top.I_soc_top.I_t6551.RST_I
+`define fpga_uart_rx_full  I_fpga_board.I_fpga_top.I_soc_top.I_t6551.rx_data_reg_full
+`define fpga_uart_tx_idle  ((I_fpga_board.I_fpga_top.I_soc_top.I_t6551.I_t6551_tx.tx_state_reg == 1'b0) && I_fpga_board.I_fpga_top.I_soc_top.I_t6551.tx_data_reg_empty)
+`define fpga_gpo_port      I_fpga_board.I_fpga_top.GPO_PORT_4_O
 
 module tb_fpga_top;
 
@@ -71,7 +73,7 @@ module tb_fpga_top;
   // core sees 50 MHz.
   localparam CLK_HALF_PERIOD = 5000;
 
-  localparam RESET_CYCLES    = 16;          // ck_rst held low, CLK100MHZ cycles
+  localparam RESET_CYCLES    = 16;          // hard reset held, 100 MHz cycles
   localparam TEARDOWN_CYCLES = 16;          // let the agent close its console file
 
   // UART-bound wait: the upload. Observed worst case is ~194K cycles
@@ -95,10 +97,8 @@ module tb_fpga_top;
   ///////////////////////////////////////////////////////////////////////////
   // Signals
   ///////////////////////////////////////////////////////////////////////////
-  reg          clk100;        // CLK100MHZ pin
-  reg          rst;           // active high, inverted onto ck_rst
-  reg  [ 3:0]  sw;            // board switches
-  reg  [ 3:0]  btn;           // board buttons, btn[0] is the soft reset
+  reg          clk100;        // 100 MHz clock pin
+  reg          rst;           // active high hard reset
   reg          tb_done;
 
   reg          console_en;    // agent: start capturing RX to file
@@ -111,18 +111,12 @@ module tb_fpga_top;
   integer      error_cnt;
   integer      watchdog_cnt;
 
-  wire         uart_dut_txd;  // fpga_top.uart_rxd_out -> agent RXD_PIN_I
-  wire         uart_agt_txd;  // agent TXD_PIN_O       -> fpga_top.uart_txd_in
+  wire         uart_dut_txd;  // board TXD pin   -> agent RXD_PIN_I
+  wire         uart_agt_txd;  // agent TXD_PIN_O -> board RXD pin
   wire         uart_cts = ~`fpga_uart_rx_full;
   wire         upload_done;
 
   wire [ 7:0]  gpo_port = `fpga_gpo_port;
-
-  wire [ 3:0]  led;
-  wire         led0_b, led0_g, led0_r;
-  wire         led1_b, led1_g, led1_r;
-  wire         led2_b, led2_g, led2_r;
-  wire         led3_b, led3_g, led3_r;
 
   reg [( 96*8)-1:0] s19_file;
   reg [(128*8)-1:0] vcd_file_name;
@@ -160,8 +154,8 @@ module tb_fpga_top;
   ///////////////////////////////////////////////////////////////////////////
   // GPO / LED port display
   ///////////////////////////////////////////////////////////////////////////
-  // The GPO port drives the board LEDs through fpga_leds, so echoing it ties
-  // the log to what the Arty shows.
+  // GPO_PORT_4 drives LEDs on both boards, so echoing it ties the log to what
+  // the board shows.
   always @(gpo_port) begin
     if (monitor_en) begin
       $display("[TB: tb_fpga_top      ] GPO_PORT = 0x%02h at %0t", gpo_port, $time);
@@ -201,11 +195,6 @@ module tb_fpga_top;
   // Testbench "Main"
   ///////////////////////////////////////////////////////////////////////////
   initial begin
-
-    // btn[0] feeds fpga_top's soft reset synchronizer, so leaving btn floating
-    // parks soft_rst_sync at x forever. Drive both ports.
-    sw          = 4'h0;
-    btn         = 4'h0;
 
     rst         = 1'b1;
     tb_done     = 1'b0;
@@ -286,35 +275,59 @@ module tb_fpga_top;
   ///////////////////////////////////////////////////////////////////////////
   // DUT
   ///////////////////////////////////////////////////////////////////////////
-  fpga_top I_fpga_top
+  // The LED and 7-segment pins are left open. Tie off every input, an unknown
+  // soft reset button never lets the SoC out of reset.
+`ifdef TURBO9_TB_BOARD_BASYS_3
+  fpga_basys_3 I_fpga_board
+  (
+    // Inputs: Clock & Reset
+    .clk          (clk100       ),
+    .btnU         (rst          ), // hard reset
+    .btnD         (1'b0         ), // soft reset
+
+    // Inputs
+    .btnL         (1'b0         ),
+    .btnC         (1'b0         ),
+    .btnR         (1'b0         ),
+    .sw           (16'h0000     ),
+    .RsRx         (uart_agt_txd ), // from agent TXD_PIN_O
+
+    // Outputs
+    .RsTx         (uart_dut_txd ), // to   agent RXD_PIN_I
+    .led          (             ),
+    .seg          (             ),
+    .seg_dp       (             ),
+    .seg_an       (             )
+  );
+`else // TURBO9_TB_BOARD_ARTY_A7 (default)
+  fpga_arty_a7 I_fpga_board
   (
     // Inputs: Clock & Reset
     .CLK100MHZ    (clk100       ),
-    .ck_rst       (~rst         ), // active low
+    .ck_rst       (~rst         ), // hard reset, active low
 
     // Inputs
-    .sw           (sw           ),
-    .btn          (btn          ),
+    .sw           (4'h0         ),
+    .btn          (4'h0         ), // btn[3] is the soft reset
     .uart_txd_in  (uart_agt_txd ), // from agent TXD_PIN_O
 
     // Outputs
     .uart_rxd_out (uart_dut_txd ), // to   agent RXD_PIN_I
-
-    // Outputs
-    .led          (led          ),
-    .led0_b       (led0_b       ),
-    .led0_g       (led0_g       ),
-    .led0_r       (led0_r       ),
-    .led1_b       (led1_b       ),
-    .led1_g       (led1_g       ),
-    .led1_r       (led1_r       ),
-    .led2_b       (led2_b       ),
-    .led2_g       (led2_g       ),
-    .led2_r       (led2_r       ),
-    .led3_b       (led3_b       ),
-    .led3_g       (led3_g       ),
-    .led3_r       (led3_r       )
+    .led          (             ),
+    .led0_b       (             ),
+    .led0_g       (             ),
+    .led0_r       (             ),
+    .led1_b       (             ),
+    .led1_g       (             ),
+    .led1_r       (             ),
+    .led2_b       (             ),
+    .led2_g       (             ),
+    .led2_r       (             ),
+    .led3_b       (             ),
+    .led3_g       (             ),
+    .led3_r       (             )
   );
+`endif
 
   ///////////////////////////////////////////////////////////////////////////
   // UART Agent
@@ -340,10 +353,10 @@ module tb_fpga_top;
     .UPLOAD_EN_I        (upload_en          ),
     .TB_DONE_I          (tb_done            ),
 
-    .RXD_PIN_I          (uart_dut_txd       ), // from fpga_top.uart_rxd_out
+    .RXD_PIN_I          (uart_dut_txd       ), // from the board TXD pin
     .CTS_PIN_I          (uart_cts           ), // DUT receiver has room
 
-    .TXD_PIN_O          (uart_agt_txd       ), // to   fpga_top.uart_txd_in
+    .TXD_PIN_O          (uart_agt_txd       ), // to   the board RXD pin
     .UPLOAD_DONE_O      (upload_done        )
   );
 
@@ -352,7 +365,7 @@ module tb_fpga_top;
   ///////////////////////////////////////////////////////////////////////////
   // tb_dv_lib.v is included into tb_dv_top's module scope and reaches out for
   // sysclk, seed, model_output_port, `model_error, `tb_mem and `model_mem.
-  // None of those exist in an fpga_top bench, so its waits cannot be reused.
+  // None of those exist in this bench, so its waits cannot be reused.
   task wait_clk_cycles(input integer total);
     integer cnt;
   begin

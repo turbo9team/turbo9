@@ -54,9 +54,9 @@
 //   code_under_test:
 //     lda   #ctrl            ; RTIR 1-2 | RTIF | RTIE | CNTC | CNTE
 //     sta   >rti_cnt_ctrl
-//     lda   >rti_cnt         ; FF04: latches CNT[23:0], A = 0
+//     lda   >rti_cnt         ; FF02: latches CNT[23:0], A = 0
 //     ldx   >rti_cnt+2       ; X = latched CNT[15:0]
-//     cmpx  >rti_cnt+2       ; FF06 must not relatch
+//     cmpx  >rti_cnt+2       ; FF04 must not relatch
 //     bne   *+5
 //     inc   >latch_ok
 //     ldx   #$0000           ; no raw count in a frame
@@ -73,8 +73,8 @@
   `define TEST_RTI_RESET_CYCLES   40    // (16    nominal)
   `define TEST_RTI_START_CYCLES   200   // (20    nominal)
   `define TEST_RTI_FINISH_CYCLES  40000 // (25000 nominal)
-  `define TEST_RTI_CTRL           16'hFF08
-  `define TEST_RTI_CNT            16'hFF04
+  `define TEST_RTI_CTRL           `asm_RTI_CNT_CTRL
+  `define TEST_RTI_CNT            `asm_RTI_CNT
   `define TEST_RTI_LATCH_OK       (`asm_data_block_end - 16'h0080) // off the DP page and below the U frames
 
   ////////////////////////////////////////////////////////////////////////////

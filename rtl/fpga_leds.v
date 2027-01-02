@@ -33,12 +33,14 @@
 // [TURBO9_LICENSE_END]
 //////////////////////////////////////////////////////////////////////////////
 // Engineer: Kevin Phillipson
-// Description: LED interface with PWM dimming
+// Description: Arty A7 LED interface with PWM dimming
 //
 //////////////////////////////////////////////////////////////////////////////
 // History:
 // 07.14.2023 - Kevin Phillipson
 //   File header added
+// 01.01.2027 - Kevin Phillipson
+//   Drive all three colors of the RGB LEDs
 //
 //////////////////////////////////////////////////////////////////////////////
 // [TURBO9_HEADER_END]
@@ -54,9 +56,12 @@ module fpga_leds
   input CLK_I,
   input RST_I,
 
-  // Inputs 
-  input  [7:0] LED_PORT_I,
-  
+  // Inputs
+  input  [3:0] LED_I,
+  input  [3:0] LED_R_I,
+  input  [3:0] LED_G_I,
+  input  [3:0] LED_B_I,
+
   // Outputs
   output [3:0] LED_O,
   output       LED0_B_O,
@@ -82,9 +87,15 @@ module fpga_leds
 //                             INTERNAL SIGNALS
 /////////////////////////////////////////////////////////////////////////////
 
-wire  [7:0] led_pwm;
-reg   [7:0] led_pwm_reg;
-reg   [19:0] cnt_reg;
+reg  [19:0] cnt_reg;
+
+wire        led_on = (cnt_reg[19]    == 1'd0); // plain LEDs: 1/2 brightness
+wire        rgb_on = (cnt_reg[19:12] == 8'd0); // RGB LEDs: 1/256, they are far brighter
+
+reg   [3:0] led_reg;
+reg   [3:0] led_r_reg;
+reg   [3:0] led_g_reg;
+reg   [3:0] led_b_reg;
 
 /////////////////////////////////////////////////////////////////////////////
 
@@ -99,15 +110,19 @@ always @(posedge CLK_I) begin
 always @(posedge CLK_I, posedge RST_I) begin
 `endif
   if (RST_I) begin
-    cnt_reg     <= 20'd0;
-    led_pwm_reg <= 8'd0;
+    cnt_reg   <= 20'd0;
+    led_reg   <= 4'd0;
+    led_r_reg <= 4'd0;
+    led_g_reg <= 4'd0;
+    led_b_reg <= 4'd0;
   end else begin
-    cnt_reg     <= cnt_reg + 20'd1;
-    led_pwm_reg <= led_pwm;
+    cnt_reg   <= cnt_reg + 20'd1;
+    led_reg   <= LED_I   & {4{led_on}};
+    led_r_reg <= LED_R_I & {4{rgb_on}};
+    led_g_reg <= LED_G_I & {4{rgb_on}};
+    led_b_reg <= LED_B_I & {4{rgb_on}};
   end
 end
-assign led_pwm[7:4] = (cnt_reg[19]    == 1'd0) ? LED_PORT_I[7:4] : 4'h0;
-assign led_pwm[3:0] = (cnt_reg[19:12] == 8'd0) ? LED_PORT_I[3:0] : 4'h0;
 
 /////////////////////////////////////////////////////////////////////////////
 
@@ -116,24 +131,22 @@ assign led_pwm[3:0] = (cnt_reg[19:12] == 8'd0) ? LED_PORT_I[3:0] : 4'h0;
 //                             ASSIGN OUTPUTS
 /////////////////////////////////////////////////////////////////////////////
 
-assign LED0_B_O = 1'b0;
-assign LED1_B_O = 1'b0;
-assign LED2_B_O = 1'b0;
-assign LED3_B_O = 1'b0;
+assign LED_O = led_reg;
 
-assign LED0_R_O = 1'b0;
-assign LED1_R_O = 1'b0;
-assign LED2_R_O = 1'b0;
-assign LED3_R_O = 1'b0;
+assign LED0_R_O = led_r_reg[0];
+assign LED1_R_O = led_r_reg[1];
+assign LED2_R_O = led_r_reg[2];
+assign LED3_R_O = led_r_reg[3];
 
-assign LED0_G_O = led_pwm_reg[0];
-assign LED1_G_O = led_pwm_reg[1];
-assign LED2_G_O = led_pwm_reg[2];
-assign LED3_G_O = led_pwm_reg[3];
-assign LED_O[0] = led_pwm_reg[4];
-assign LED_O[1] = led_pwm_reg[5];
-assign LED_O[2] = led_pwm_reg[6];
-assign LED_O[3] = led_pwm_reg[7];
+assign LED0_G_O = led_g_reg[0];
+assign LED1_G_O = led_g_reg[1];
+assign LED2_G_O = led_g_reg[2];
+assign LED3_G_O = led_g_reg[3];
+
+assign LED0_B_O = led_b_reg[0];
+assign LED1_B_O = led_b_reg[1];
+assign LED2_B_O = led_b_reg[2];
+assign LED3_B_O = led_b_reg[3];
 
 /////////////////////////////////////////////////////////////////////////////
 

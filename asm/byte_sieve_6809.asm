@@ -51,48 +51,11 @@
 ; ////////////////////////////////////////////////////////////////////////////
 
 
-; //////////// Memory Map
-;
-;
-; Boot ROM (Vector Table): FFFF - FFF0
-;
-; FFFE : FFFF   RESET_VECTOR
-; FFFC : FFFD   NMI_VECTOR
-; FFFA : FFFB   SWI_VECTOR
-; FFF8 : FFF9   IRQ_VECTOR
-; FFF6 : FFF7   FIRQ_VECTOR
-; FFF4 : FFF5   SWI2_VECTOR
-; FFF2 : FFF3   SWI3_VECTOR
-; FFF0 : FFF1   RESERVED_VECTOR
-;
-;
-; I/O Space: FF09 - FF00
-;
-; FF09          ROM_ENABLE        (read)  /  ROM_ENABLE   (write)
-; FF08          RTI_CNT_CTRL      (read)  /  RTI_CNT_CTRL (write)
-; FF04 : FF07   RTI_CNT[31:0]     (read, FF04 latches FF05-FF07)
-; FF03          ACIA_STATUS       (read)
-; FF02          ACIA_RX_DATA      (read)  /  ACIA_TX_DATA (write)
-; FF01          GPI PORT          (read)
-; FF00          GPO PORT          (read)  /  GPO_PORT    (write)
-;
-;
-; Boot ROM (RAM overlay when enabled): FFEF - FC00
-;
-;
-; General RAM: FBFF - 0000
-;
+  include turbo9_soc_map.asm
 
 
   include turbo9_boot_io_lib.sym
 
-
-clk_cnt_ctrl  equ $ff08
-clk_cnt       equ $ff04
-acia_status   equ $ff03
-acia_data     equ $ff02
-gpi_port      equ $ff01
-gpo_port      equ $ff00
 
 prog_start    equ $8000
 
@@ -113,7 +76,7 @@ code_under_test:
 
   nop                   ; pad so the loops keep the addresses (and 16-bit fetch timing) of the old start
   lda   #$03
-  sta   clk_cnt_ctrl    ; CNTC | CNTE: clear and start the clock counter
+  sta   RTI_CNT_CTRL    ; CNTC | CNTE: clear and start the clock counter
 
 
 ; ////////////////////////////////////////////////////////////////////////////
@@ -229,7 +192,7 @@ interation_loop_done_1
 main_done:
 
 ; //////////////////////// Latch Clock Count
-  ldy   >clk_cnt        ; CNT[31:16], latches CNT[15:0] for the print below (print code leaves Y alone)
+  ldy   >RTI_CNT        ; CNT[31:16], latches CNT[15:0] for the print below (print code leaves Y alone)
 
 ; //////////////////////// Print Primes Found
   ldd   #string_primes_found
@@ -254,7 +217,7 @@ main_done:
   tfr   y,d
   jsr   puthex_16bit
 
-  ldd   >(clk_cnt+2)
+  ldd   >(RTI_CNT+2)
   jsr   puthex_16bit
   
   ldd   #string_linefeed

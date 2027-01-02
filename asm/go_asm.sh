@@ -90,6 +90,9 @@ if [[ "${FILENAME}" == "turbo9_boot" ]]; then
   run_s192hex -i turbo9_boot.s19 -o turbo9_boot_16bit.hex -s fc00 -e fdff -w 16  
   echo "Copying turbo9_boot*.hex to ../rtl/."
   cp turbo9_boot*.hex ../rtl/.
+  ./verihead -i turbo9_boot.sym -o turbo9_boot.vh || exit 1
+  echo "Copying turbo9_boot.vh to ../tb/."
+  cp turbo9_boot.vh ../tb/.
   echo "Creating turbo9_boot_io_lib.sym"
   grep _io_lib "turbo9_boot.sym" | sed 's/_io_lib//g' > "turbo9_boot_io_lib.sym"
 fi

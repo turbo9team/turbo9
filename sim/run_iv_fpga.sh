@@ -36,7 +36,7 @@
 # Engineer: Kevin Phillipson
 # Description: Run simulation script for Icarus Verilog, tb_fpga_top only.
 #
-# The simple one. Builds and runs the FPGA stim bench: fpga_top plus a UART
+# The simple one. Builds and runs the FPGA stim bench: a board top plus a UART
 # agent, booting from the on-chip ROM and optionally uploading an S19 image.
 # If you are new to this design, start here, then graduate to run_iv_dv.sh
 # for real verification.
@@ -79,6 +79,7 @@ abspath() {
 ########################################## Defaults
 #
 DUMP=0
+BOARD="arty_a7"
 DUT="turbo9_s"
 RUN_NAME=""
 SLOW_UART=0
@@ -97,8 +98,10 @@ Examples:
   ${NAME} --dump                       Same, plus a VCD waveform
   ${NAME} --s19=../asm/byte_sieve_6809.s19
   ${NAME} --dut=turbo9_gtr --name=gtr  Same on the Turbo9GTR SoC
+  ${NAME} --board=basys_3              Same on the Basys 3 top level
 
 Options:
+  --board=NAME       Board top level: arty_a7 or basys_3 (default: ${BOARD})
   --dut=NAME         SoC variant: turbo9, turbo9_s, turbo9_r, turbo9_gt,
                      turbo9_gts or turbo9_gtr (default: ${DUT}). Sets
                      TURBO9_FPGA_SOC_<NAME>, see turbo9_rtl_config.vh.
@@ -125,6 +128,7 @@ USAGE
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --dump|-d)        DUMP=1 ;;
+    --board=*)        BOARD="${1#*=}" ;;
     --dut=*)          DUT="${1#*=}" ;;
     --slow-uart)      SLOW_UART=1 ;;
     --s19=*|-s=*)     S19_FILE="${1#*=}" ;;
@@ -138,6 +142,15 @@ while [[ $# -gt 0 ]]; do
   esac
   shift
 done
+
+case "${BOARD}" in
+  arty_a7|basys_3) ;;
+  *)
+    echo "${NAME}: unknown --board '${BOARD}'" >&2
+    usage
+    exit 1
+    ;;
+esac
 
 case "${DUT}" in
   turbo9|turbo9_s|turbo9_r|turbo9_gt|turbo9_gts|turbo9_gtr) ;;
@@ -178,6 +191,7 @@ mkdir -p "${WORKDIR}"
 cd "${WORKDIR}" || exit 1
 
 DEFINE_FLAGS=("-DTURBO9_FPGA_SOC_$(echo "${DUT}" | tr a-z A-Z)")
+DEFINE_FLAGS+=("-DTURBO9_TB_BOARD_$(echo "${BOARD}" | tr a-z A-Z)")
 if [[ "${SLOW_UART}" -eq 0 ]]; then
   DEFINE_FLAGS+=("-DTURBO9_RTL_SIM_T6551_FAST")
 fi

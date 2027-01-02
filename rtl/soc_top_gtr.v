@@ -54,15 +54,33 @@
   // FFF0 : FFF1  RESERVED_VECTOR
   //
   //
-  // I/O Space: FF09 - FF00
+  // I/O Space: FF1F - FF00
   //
-  // FF09         ROM_ENABLE        (read)  /  ROM_ENABLE   (write)
-  // FF08         RTI_CNT_CTRL      (read)  /  RTI_CNT_CTRL (write)
-  // FF04 : FF07  RTI_CNT[31:0]     (read, FF04 latches FF05-FF07)
-  // FF03         ACIA_STATUS       (read)
-  // FF02         ACIA_RX_DATA      (read)  /  ACIA_TX_DATA (write)
-  // FF01         GPI PORT          (read)
-  // FF00         GPO PORT          (read)  /  GPO_PORT    (write)
+  // FF1F         GPI_PORT_0        (read)
+  // FF1E         GPI_PORT_1        (read)
+  // FF1D         GPI_PORT_2        (read)
+  // FF1C         GPI_PORT_3        (read)
+  // FF1B         GPI_PORT_4        (read)
+  // FF1A         GPI_PORT_5        (read)
+  // FF18 : FF19  Reserved          (reads 0)
+  // FF17         GPO_PORT_0        (read)  /  GPO_PORT_0   (write)
+  // FF16         GPO_PORT_1        (read)  /  GPO_PORT_1   (write)
+  // FF15         GPO_PORT_2        (read)  /  GPO_PORT_2   (write)
+  // FF14         GPO_PORT_3        (read)  /  GPO_PORT_3   (write)
+  // FF13         GPO_PORT_4        (read)  /  GPO_PORT_4   (write)
+  // FF12         GPO_PORT_5        (read)  /  GPO_PORT_5   (write)
+  // FF0C : FF11  Reserved          (reads 0)
+  // FF0B         ACIA_STATUS       (read)
+  // FF0A         ACIA_RX_DATA      (read)  /  ACIA_TX_DATA (write)
+  // FF07 : FF09  Reserved          (reads 0)
+  // FF06         RTI_CNT_CTRL      (read)  /  RTI_CNT_CTRL (write)
+  // FF02 : FF05  RTI_CNT[31:0]     (read, FF02 latches FF03-FF05)
+  // FF01         Reserved          (reads 0)
+  // FF00         SOC_CFG           (read)  /  SOC_CFG      (write)
+  //                {7'd0, ROM_EN}
+  //
+  // Every write also goes to the RAM underneath, which I/O reads never see.
+  // That needs the full 64K: a smaller RAM would mirror I/O writes into low RAM.
   //
   //
   // Boot ROM (RAM overlay when enabled): FFEF - FC00
@@ -80,6 +98,8 @@
 // 12.07.2026 - Kevin Phillipson
 //   Rebuilt from soc_top_r: boot ROM, HARD/SOFT reset, syncram_dp/syncrom_dp
 //   lanes
+// 01.01.2027 - Kevin Phillipson
+//   32 byte I/O block, six GPI and six GPO ports, every write goes to RAM
 //
 //////////////////////////////////////////////////////////////////////////////
 // [TURBO9_HEADER_END]
@@ -105,11 +125,21 @@ module soc_top_gtr
 
   // Inputs
   input          RXD_PIN_I,
-  input   [7:0]  GPI_PORT_I,
+  input   [7:0]  GPI_PORT_0_I,
+  input   [7:0]  GPI_PORT_1_I,
+  input   [7:0]  GPI_PORT_2_I,
+  input   [7:0]  GPI_PORT_3_I,
+  input   [7:0]  GPI_PORT_4_I,
+  input   [7:0]  GPI_PORT_5_I,
 
   // Outputs
   output         TXD_PIN_O,
-  output   [7:0] GPO_PORT_O
+  output   [7:0] GPO_PORT_0_O,
+  output   [7:0] GPO_PORT_1_O,
+  output   [7:0] GPO_PORT_2_O,
+  output   [7:0] GPO_PORT_3_O,
+  output   [7:0] GPO_PORT_4_O,
+  output   [7:0] GPO_PORT_5_O
 );
 
 /////////////////////////////////////////////////////////////////////////////
@@ -202,31 +232,49 @@ reg         rti_cnt_ctrl_wr_en;
 reg         rti_cnt_rd_msb;
 wire  [7:0] rti_cnt_ctrl_dat;
 
-reg         rom_enable_we;
-reg         rom_enable_reg;
-localparam  rom_enable_rst = 1'b1;
+reg         soc_cfg_wr_en;
+reg         soc_cfg_rom_en_reg;
+localparam  soc_cfg_rom_en_rst = 1'b1;
+wire  [7:0] soc_cfg_rd_dat = {7'd0, soc_cfg_rom_en_reg};
 
 wire        mem_clk;
 
-reg         even_ram_we;
+wire        even_ram_we = dmem_even_turbo9_we_en; // no decode, every write goes to RAM
 wire  [7:0] dmem_even_ram_rd_dat;
 wire  [7:0] dmem_even_rom_rd_dat;
-wire  [7:0] dmem_even_mem_rd_dat = (rom_enable_reg) ? dmem_even_rom_rd_dat : dmem_even_ram_rd_dat;
+wire  [7:0] dmem_even_mem_rd_dat = (soc_cfg_rom_en_reg) ? dmem_even_rom_rd_dat : dmem_even_ram_rd_dat;
 wire  [7:0] pmem_even_ram_rd_dat;
 wire  [7:0] pmem_even_rom_rd_dat;
-wire  [7:0] pmem_even_mem_rd_dat = (rom_enable_reg) ? pmem_even_rom_rd_dat : pmem_even_ram_rd_dat;
+wire  [7:0] pmem_even_mem_rd_dat = (soc_cfg_rom_en_reg) ? pmem_even_rom_rd_dat : pmem_even_ram_rd_dat;
 
-reg         odd_ram_we;
+wire        odd_ram_we = dmem_odd_turbo9_we_en; // no decode, every write goes to RAM
 wire  [7:0] dmem_odd_ram_rd_dat;
 wire  [7:0] dmem_odd_rom_rd_dat;
-wire  [7:0] dmem_odd_mem_rd_dat  = (rom_enable_reg) ? dmem_odd_rom_rd_dat  : dmem_odd_ram_rd_dat;
+wire  [7:0] dmem_odd_mem_rd_dat  = (soc_cfg_rom_en_reg) ? dmem_odd_rom_rd_dat  : dmem_odd_ram_rd_dat;
 wire  [7:0] pmem_odd_ram_rd_dat;
 wire  [7:0] pmem_odd_rom_rd_dat;
-wire  [7:0] pmem_odd_mem_rd_dat  = (rom_enable_reg) ? pmem_odd_rom_rd_dat  : pmem_odd_ram_rd_dat;
+wire  [7:0] pmem_odd_mem_rd_dat  = (soc_cfg_rom_en_reg) ? pmem_odd_rom_rd_dat  : pmem_odd_ram_rd_dat;
 
-reg         gpo_port_we;
-wire  [7:0] gpo_port_rd_dat;
-wire  [7:0] gpi_port_rd_dat;
+wire  [7:0] gpi_port_0_rd_dat;
+wire  [7:0] gpi_port_1_rd_dat;
+wire  [7:0] gpi_port_2_rd_dat;
+wire  [7:0] gpi_port_3_rd_dat;
+wire  [7:0] gpi_port_4_rd_dat;
+wire  [7:0] gpi_port_5_rd_dat;
+
+reg         gpo_port_0_wr_en;
+reg         gpo_port_1_wr_en;
+reg         gpo_port_2_wr_en;
+reg         gpo_port_3_wr_en;
+reg         gpo_port_4_wr_en;
+reg         gpo_port_5_wr_en;
+
+wire  [7:0] gpo_port_0_rd_dat;
+wire  [7:0] gpo_port_1_rd_dat;
+wire  [7:0] gpo_port_2_rd_dat;
+wire  [7:0] gpo_port_3_rd_dat;
+wire  [7:0] gpo_port_4_rd_dat;
+wire  [7:0] gpo_port_5_rd_dat;
 
 wire [31:0] rti_cnt_rd_dat;
 wire        rti_cnt_irq;
@@ -366,56 +414,38 @@ endgenerate
   // Write Enables (Even Bytes)
   always @* begin
     // Defaults
-    even_ram_we = 1'b0;
-    gpo_port_we = 1'b0;
-    acia_data_wr_en = 1'b0;
+    gpo_port_1_wr_en   = 1'b0;
+    gpo_port_3_wr_en   = 1'b0;
+    gpo_port_5_wr_en   = 1'b0;
+    acia_data_wr_en    = 1'b0;
     rti_cnt_ctrl_wr_en = 1'b0;
+    soc_cfg_wr_en      = 1'b0;
     //
-    case (dmem_even_turbo9_adr[15:8])
-      //
-      8'hFF: begin
-        case (dmem_even_turbo9_adr[7:0])
-          /////////// FFFF - FF0A : RAM
-          default: even_ram_we        = dmem_even_turbo9_we_en;
-          /////////// FF09 - FF00 : I/O Space
-          8'h08:   rti_cnt_ctrl_wr_en = dmem_even_turbo9_we_en;
-          8'h02:   acia_data_wr_en    = dmem_even_turbo9_we_en;
-          8'h00:   gpo_port_we        = dmem_even_turbo9_we_en;
-        endcase
-      end
-      //
-      default: begin
-        /////////// FEFF - 0000 : RAM
-        even_ram_we = dmem_even_turbo9_we_en;
-      end
-      //
+    case (dmem_even_turbo9_adr)
+      /////////// FF1F - FF00 : I/O Space
+      16'hFF16: gpo_port_1_wr_en   = dmem_even_turbo9_we_en;
+      16'hFF14: gpo_port_3_wr_en   = dmem_even_turbo9_we_en;
+      16'hFF12: gpo_port_5_wr_en   = dmem_even_turbo9_we_en;
+      16'hFF0A: acia_data_wr_en    = dmem_even_turbo9_we_en;
+      16'hFF06: rti_cnt_ctrl_wr_en = dmem_even_turbo9_we_en;
+      16'hFF00: soc_cfg_wr_en      = dmem_even_turbo9_we_en;
+      default: ;
     endcase
   end
 
   // Write Enables (Odd Bytes)
   always @* begin
     // Defaults
-    odd_ram_we = 1'b0;
-    rom_enable_we = 1'b0;
+    gpo_port_0_wr_en = 1'b0;
+    gpo_port_2_wr_en = 1'b0;
+    gpo_port_4_wr_en = 1'b0;
     //
-    case (dmem_odd_turbo9_adr[15:8])
-      //
-      8'hFF: begin
-        case (dmem_odd_turbo9_adr[7:0])
-          /////////// FFFF - FF0A : RAM
-          default: odd_ram_we    = dmem_odd_turbo9_we_en;
-          /////////// FF09 - FF00 : I/O Space
-          8'h09:   rom_enable_we = dmem_odd_turbo9_we_en;
-          8'h03,
-          8'h01:   ; // odd half of ACIA / GPO words, dropped like soc_top_s
-        endcase
-      end
-      //
-      default: begin
-        /////////// FEFF - 0000 : RAM
-        odd_ram_we = dmem_odd_turbo9_we_en;
-      end
-      //
+    case (dmem_odd_turbo9_adr)
+      /////////// FF1F - FF00 : I/O Space
+      16'hFF17: gpo_port_0_wr_en = dmem_odd_turbo9_we_en;
+      16'hFF15: gpo_port_2_wr_en = dmem_odd_turbo9_we_en;
+      16'hFF13: gpo_port_4_wr_en = dmem_odd_turbo9_we_en;
+      default: ;
     endcase
   end
 
@@ -500,39 +530,124 @@ endgenerate
   );
 
 
-  //ROM Enable Register
+  // SoC Configuration Register
 `ifdef TURBO9_RTL_SYNC_RESET
   always @(posedge CLK_I) begin
 `else
   always @(posedge CLK_I, posedge HARD_RST_I) begin
 `endif
     if (HARD_RST_I) begin
-      rom_enable_reg <= rom_enable_rst;
-    end else if (rom_enable_we) begin
-      rom_enable_reg <= dmem_odd_turbo9_wr_dat[0];
+      soc_cfg_rom_en_reg <= soc_cfg_rom_en_rst;
+    end else if (soc_cfg_wr_en) begin
+      soc_cfg_rom_en_reg <= dmem_even_turbo9_wr_dat[0];
     end
   end
 
 
-  // Output Port
-  gpo_port I_gpo_port
+  // Input Ports
+  gpi_port I_gpi_port_0
   (
-    .CLK_I      (CLK_I),
-    .RST_I      (SOFT_RST_I),
-    .WE_I       (gpo_port_we        ),
-    .DAT_I      (dmem_even_turbo9_wr_dat ),
-    .DAT_O      (gpo_port_rd_dat    ),
-    .GPO_PORT_O (GPO_PORT_O         )
+    .CLK_I      (CLK_I            ),
+    .GPI_PORT_I (GPI_PORT_0_I     ),
+    .DAT_O      (gpi_port_0_rd_dat)
   );
 
-  // Input Port
-  gpi_port I_gpi_port
+  gpi_port I_gpi_port_1
   (
-    .CLK_I       (CLK_I           ),
-    .GPI_PORT_I  (GPI_PORT_I      ),
-    .DAT_O       (gpi_port_rd_dat )
+    .CLK_I      (CLK_I            ),
+    .GPI_PORT_I (GPI_PORT_1_I     ),
+    .DAT_O      (gpi_port_1_rd_dat)
   );
 
+  gpi_port I_gpi_port_2
+  (
+    .CLK_I      (CLK_I            ),
+    .GPI_PORT_I (GPI_PORT_2_I     ),
+    .DAT_O      (gpi_port_2_rd_dat)
+  );
+
+  gpi_port I_gpi_port_3
+  (
+    .CLK_I      (CLK_I            ),
+    .GPI_PORT_I (GPI_PORT_3_I     ),
+    .DAT_O      (gpi_port_3_rd_dat)
+  );
+
+  gpi_port I_gpi_port_4
+  (
+    .CLK_I      (CLK_I            ),
+    .GPI_PORT_I (GPI_PORT_4_I     ),
+    .DAT_O      (gpi_port_4_rd_dat)
+  );
+
+  gpi_port I_gpi_port_5
+  (
+    .CLK_I      (CLK_I            ),
+    .GPI_PORT_I (GPI_PORT_5_I     ),
+    .DAT_O      (gpi_port_5_rd_dat)
+  );
+
+
+  // Output Ports
+  gpo_port I_gpo_port_0
+  (
+    .CLK_I      (CLK_I                  ),
+    .RST_I      (SOFT_RST_I             ),
+    .WE_I       (gpo_port_0_wr_en       ),
+    .DAT_I      (dmem_odd_turbo9_wr_dat ),
+    .DAT_O      (gpo_port_0_rd_dat      ),
+    .GPO_PORT_O (GPO_PORT_0_O           )
+  );
+
+  gpo_port I_gpo_port_1
+  (
+    .CLK_I      (CLK_I                  ),
+    .RST_I      (SOFT_RST_I             ),
+    .WE_I       (gpo_port_1_wr_en       ),
+    .DAT_I      (dmem_even_turbo9_wr_dat),
+    .DAT_O      (gpo_port_1_rd_dat      ),
+    .GPO_PORT_O (GPO_PORT_1_O           )
+  );
+
+  gpo_port I_gpo_port_2
+  (
+    .CLK_I      (CLK_I                  ),
+    .RST_I      (SOFT_RST_I             ),
+    .WE_I       (gpo_port_2_wr_en       ),
+    .DAT_I      (dmem_odd_turbo9_wr_dat ),
+    .DAT_O      (gpo_port_2_rd_dat      ),
+    .GPO_PORT_O (GPO_PORT_2_O           )
+  );
+
+  gpo_port I_gpo_port_3
+  (
+    .CLK_I      (CLK_I                  ),
+    .RST_I      (SOFT_RST_I             ),
+    .WE_I       (gpo_port_3_wr_en       ),
+    .DAT_I      (dmem_even_turbo9_wr_dat),
+    .DAT_O      (gpo_port_3_rd_dat      ),
+    .GPO_PORT_O (GPO_PORT_3_O           )
+  );
+
+  gpo_port I_gpo_port_4
+  (
+    .CLK_I      (CLK_I                  ),
+    .RST_I      (SOFT_RST_I             ),
+    .WE_I       (gpo_port_4_wr_en       ),
+    .DAT_I      (dmem_odd_turbo9_wr_dat ),
+    .DAT_O      (gpo_port_4_rd_dat      ),
+    .GPO_PORT_O (GPO_PORT_4_O           )
+  );
+
+  gpo_port I_gpo_port_5
+  (
+    .CLK_I      (CLK_I                  ),
+    .RST_I      (SOFT_RST_I             ),
+    .WE_I       (gpo_port_5_wr_en       ),
+    .DAT_I      (dmem_even_turbo9_wr_dat),
+    .DAT_O      (gpo_port_5_rd_dat      ),
+    .GPO_PORT_O (GPO_PORT_5_O           )
+  );
 
 
   // UART
@@ -584,20 +699,31 @@ endgenerate
       //
       8'hFF: begin
         case (dmem_even_turbo9_adr_reg[7:0])
-          /////////// FFFF - FF0A : ROM / RAM
+          /////////// FFFF - FF20 : ROM / RAM
           default: dmem_even_turbo9_rd_dat = dmem_even_mem_rd_dat;
-          /////////// FF09 - FF00 : I/O Space
-          8'h08:   dmem_even_turbo9_rd_dat = rti_cnt_ctrl_dat;
-          8'h06:   dmem_even_turbo9_rd_dat = rti_cnt_rd_dat[15: 8];
-          8'h04: begin
-            dmem_even_turbo9_rd_dat = rti_cnt_rd_dat[31:24];
-            rti_cnt_rd_msb          = dmem_even_turbo9_re_en_reg;
-          end
-          8'h02: begin
+          /////////// FF1F - FF00 : I/O Space
+          8'h1E:   dmem_even_turbo9_rd_dat = gpi_port_1_rd_dat;
+          8'h1C:   dmem_even_turbo9_rd_dat = gpi_port_3_rd_dat;
+          8'h1A:   dmem_even_turbo9_rd_dat = gpi_port_5_rd_dat;
+          8'h18:   dmem_even_turbo9_rd_dat = 8'h00; // Reserved
+          8'h16:   dmem_even_turbo9_rd_dat = gpo_port_1_rd_dat;
+          8'h14:   dmem_even_turbo9_rd_dat = gpo_port_3_rd_dat;
+          8'h12:   dmem_even_turbo9_rd_dat = gpo_port_5_rd_dat;
+          8'h10,
+          8'h0E,
+          8'h0C:   dmem_even_turbo9_rd_dat = 8'h00; // Reserved
+          8'h0A: begin
             dmem_even_turbo9_rd_dat = acia_data_rd_dat;
             acia_data_rd_en         = dmem_even_turbo9_re_en_reg;
           end
-          8'h00:   dmem_even_turbo9_rd_dat = gpo_port_rd_dat;
+          8'h08:   dmem_even_turbo9_rd_dat = 8'h00; // Reserved
+          8'h06:   dmem_even_turbo9_rd_dat = rti_cnt_ctrl_dat;
+          8'h04:   dmem_even_turbo9_rd_dat = rti_cnt_rd_dat[15: 8];
+          8'h02: begin
+            dmem_even_turbo9_rd_dat = rti_cnt_rd_dat[31:24];
+            rti_cnt_rd_msb          = dmem_even_turbo9_re_en_reg;
+          end
+          8'h00:   dmem_even_turbo9_rd_dat = soc_cfg_rd_dat;
         endcase
       end
       //
@@ -625,14 +751,25 @@ endgenerate
       //
       8'hFF: begin
         case (dmem_odd_turbo9_adr_reg[7:0])
-          /////////// FFFF - FF0A : ROM / RAM
+          /////////// FFFF - FF20 : ROM / RAM
           default: dmem_odd_turbo9_rd_dat = dmem_odd_mem_rd_dat;
-          /////////// FF09 - FF00 : I/O Space
-          8'h09:   dmem_odd_turbo9_rd_dat = {7'd0, rom_enable_reg};
-          8'h07:   dmem_odd_turbo9_rd_dat = rti_cnt_rd_dat[ 7: 0];
-          8'h05:   dmem_odd_turbo9_rd_dat = rti_cnt_rd_dat[23:16];
-          8'h03:   dmem_odd_turbo9_rd_dat = acia_status_rd_dat;
-          8'h01:   dmem_odd_turbo9_rd_dat = gpi_port_rd_dat;
+          /////////// FF1F - FF00 : I/O Space
+          8'h1F:   dmem_odd_turbo9_rd_dat = gpi_port_0_rd_dat;
+          8'h1D:   dmem_odd_turbo9_rd_dat = gpi_port_2_rd_dat;
+          8'h1B:   dmem_odd_turbo9_rd_dat = gpi_port_4_rd_dat;
+          8'h19:   dmem_odd_turbo9_rd_dat = 8'h00; // Reserved
+          8'h17:   dmem_odd_turbo9_rd_dat = gpo_port_0_rd_dat;
+          8'h15:   dmem_odd_turbo9_rd_dat = gpo_port_2_rd_dat;
+          8'h13:   dmem_odd_turbo9_rd_dat = gpo_port_4_rd_dat;
+          8'h11,
+          8'h0F,
+          8'h0D:   dmem_odd_turbo9_rd_dat = 8'h00; // Reserved
+          8'h0B:   dmem_odd_turbo9_rd_dat = acia_status_rd_dat;
+          8'h09,
+          8'h07:   dmem_odd_turbo9_rd_dat = 8'h00; // Reserved
+          8'h05:   dmem_odd_turbo9_rd_dat = rti_cnt_rd_dat[ 7: 0];
+          8'h03:   dmem_odd_turbo9_rd_dat = rti_cnt_rd_dat[23:16];
+          8'h01:   dmem_odd_turbo9_rd_dat = 8'h00; // Reserved
         endcase
       end
       //

@@ -48,7 +48,7 @@
 /////////////////////////////////////////////////////////////////////////////
 
   `define RUN_S19_RESET_CYCLES    100
-  `define RUN_S19_START_CYCLES    100_000
+  `define RUN_S19_START_CYCLES    200_000
   `define RUN_S19_FINISH_CYCLES   300_000_000
   `define RUN_S19_IDLE_CYCLES     10_000
 

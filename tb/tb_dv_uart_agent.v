@@ -44,6 +44,9 @@
 // History:
 // 07.14.2023 - Kevin Phillipson
 //   File header added
+// 01.01.2027 - Kevin Phillipson
+//   Drive the UART with nonblocking assignments (bytes were sent twice
+//   with TURBO9_RTL_SYNC_RESET)
 //
 //////////////////////////////////////////////////////////////////////////////
 // [TURBO9_HEADER_END]
@@ -137,7 +140,7 @@ module tb_dv_uart_agent
     $display("[TB: tb_dv_uart_agent] Opening %0s for console output", CONSOLE_FILENAME_I);
 
     while (!TB_DONE_I) begin
-      rx_data_rd_en = 1'b0;
+      rx_data_rd_en <= 1'b0;
       @(posedge CLK_I);
       //
       if (status_data[3] == 1'b1) begin // if (rx_data_reg_full == 1)
@@ -145,7 +148,7 @@ module tb_dv_uart_agent
         if (rx_data != 8'h0d) begin // Drop carriage returns (used for VT-100)
           $fwrite(console_file_ptr, "%c", rx_data);
         end
-        rx_data_rd_en = 1'b1;
+        rx_data_rd_en <= 1'b1;
       end else begin
         if (rx_idle_cnt < RX_IDLE_CNT_MAX) begin
           rx_idle_cnt++;
@@ -157,7 +160,7 @@ module tb_dv_uart_agent
       //
       @(posedge CLK_I);
     end
-    rx_data_rd_en = 1'b0;
+    rx_data_rd_en <= 1'b0;
     $fclose(console_file_ptr);
     //
     @(posedge CLK_I);
@@ -182,18 +185,18 @@ module tb_dv_uart_agent
     read_byte    = $fgetc(upload_file_ptr);
     while ((read_byte > 0) && (!TB_DONE_I)) // ~EOF
     begin
-      tx_data_wr_en = 1'b0;
+      tx_data_wr_en <= 1'b0;
       @(posedge CLK_I);
       //
       if (CTS_PIN_I && (status_data[4] == 1'b1) && (I_t6551_bfm.I_t6551_tx.tx_state_reg == 1'b0))  begin
-        tx_data       = read_byte[7:0];
-        tx_data_wr_en = 1'b1;
+        tx_data       <= read_byte[7:0];
+        tx_data_wr_en <= 1'b1;
         read_byte     = $fgetc(upload_file_ptr);
       end
       //
       @(posedge CLK_I);
     end
-    tx_data_wr_en = 1'b0;
+    tx_data_wr_en <= 1'b0;
     $fclose(upload_file_ptr);
     UPLOAD_DONE_O = 1'b1;
     //

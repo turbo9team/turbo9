@@ -47,6 +47,8 @@
 //   SoC variant picked by TURBO9_FPGA_SOC_* (turbo9_rtl_config.vh)
 // 01.01.2027 - Kevin Phillipson
 //   Board pins moved to fpga_arty_a7.v and fpga_basys_3.v
+//   Reset synchronizers power up in reset
+//   Added TURBO9_FPGA_SOC_WB_PIPELINE_REG (turbo9_rtl_config.vh)
 //
 //////////////////////////////////////////////////////////////////////////////
 // [TURBO9_HEADER_END]
@@ -94,16 +96,24 @@ module fpga_top
 //                             INTERNAL SIGNALS
 /////////////////////////////////////////////////////////////////////////////
 
-reg         clk100_rst_meta;
-reg         clk100_rst_sync;
+`ifdef TURBO9_FPGA_SOC_WB_PIPELINE_REG
+localparam  SOC_WB_PIPELINE_REG = 1;
+`else
+localparam  SOC_WB_PIPELINE_REG = 0;
+`endif
+
+// Initial values of 1 reset the SoC after configuration. yosys / nextpnr
+// power up a flop without one as 0, and the SoC then hangs until a button reset.
+reg         clk100_rst_meta = 1'b1;
+reg         clk100_rst_sync = 1'b1;
 
 wire        clk;
 
-reg         hard_rst_meta;
-reg         hard_rst_sync;
+reg         hard_rst_meta = 1'b1;
+reg         hard_rst_sync = 1'b1;
 
-reg         soft_rst_meta;
-reg         soft_rst_sync;
+reg         soft_rst_meta = 1'b1;
+reg         soft_rst_sync = 1'b1;
 
 /////////////////////////////////////////////////////////////////////////////
 
@@ -179,8 +189,9 @@ soc_top_gtr
 soc_top_s
 `endif
 #(
-  .TURBO9_SOC_RAM_ADDR_WIDTH (16), // SoC RAM Address Width: 16=64KB
-  .TURBO9_SOC_ROM_ADDR_WIDTH ( 9)  // SoC ROM Address Width:   9=512B
+  .TURBO9_SOC_RAM_ADDR_WIDTH  (16                 ), // SoC RAM Address Width: 16=64KB
+  .TURBO9_SOC_ROM_ADDR_WIDTH  ( 9                 ), // SoC ROM Address Width:  9=512B
+  .TURBO9_SOC_WB_PIPELINE_REG (SOC_WB_PIPELINE_REG)  // SoC WB Pipeline Registers: True=1, False=0
 )
 I_soc_top
 (

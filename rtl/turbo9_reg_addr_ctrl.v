@@ -40,6 +40,8 @@
 // History:
 // 07.14.2023 - Kevin Phillipson
 //   File header added
+// 01.01.2027 - Kevin Phillipson
+//   Default for stk_a_sel_nxt, it inferred a latch
 //
 //////////////////////////////////////////////////////////////////////////////
 // [TURBO9_HEADER_END]
@@ -499,8 +501,9 @@ always @* begin
 end                
 
 always @* begin
-  // Defaults
+  // Defaults: hold stk_a_sel_reg on idle cycles and once the postbyte is empty
   stk_postbyte_msk   = 8'b1111_1111;
+  stk_a_sel_nxt      = stk_a_sel_reg;
   //
   if (CV_STACK_OP_I[0]) begin // INFO: Partial Decode STACK_OP_PULL! // TODO maybe seperate this logic
          if (stk_postbyte_nxt[0]) begin stk_postbyte_msk[0] = 1'b0; stk_a_sel_nxt =  CCR;                       end
@@ -520,10 +523,6 @@ always @* begin
     else if (stk_postbyte_nxt[2]) begin stk_postbyte_msk[2] = 1'b0; stk_a_sel_nxt =  B;                         end
     else if (stk_postbyte_nxt[1]) begin stk_postbyte_msk[1] = 1'b0; stk_a_sel_nxt =  A;                         end
     else if (stk_postbyte_nxt[0]) begin stk_postbyte_msk[0] = 1'b0; stk_a_sel_nxt =  CCR;                       end
-  end else begin // STACK_OP_IDLE
-    // Preserve stk_a_sel_reg across idle stack microcycles.
-    stk_postbyte_msk = 8'b1111_1111;
-    stk_a_sel_nxt    = stk_a_sel_reg;
   end
 end
 

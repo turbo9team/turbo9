@@ -42,6 +42,8 @@
 //   File header added
 // 07.25.2026 - Kevin Phillipson
 //   Renamed from turbo9_cpu_config.vh; merged in turbo9_soc_config.vh
+// 01.01.2027 - Kevin Phillipson
+//   Added TURBO9_FPGA_SOC_WB_PIPELINE_REG
 //
 //////////////////////////////////////////////////////////////////////////////
 // [TURBO9_HEADER_END]
@@ -69,5 +71,11 @@
 //`define TURBO9_FPGA_SOC_TURBO9_GT   // soc_top_gt:  8-bit Harvard buses
 //`define TURBO9_FPGA_SOC_TURBO9_GTS  // soc_top_gts: 16-bit aligned Harvard buses
 //`define TURBO9_FPGA_SOC_TURBO9_GTR  // soc_top_gtr: 16-bit non-aligned Harvard buses
+
+///////////////////// FPGA SoC Options
+//
+// RAM and ROM get a full clock instead of half of one, for one more clock per
+// access. The apio projects need it to make 50 MHz.
+//`define TURBO9_FPGA_SOC_WB_PIPELINE_REG
 
 `endif

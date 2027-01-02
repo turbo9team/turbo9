@@ -1,7 +1,8 @@
 # Turbo9 on macOS
 
-How to set up a Mac to simulate the Turbo9 and rebuild its assembly and
-microcode. It works on Apple Silicon and Intel Macs.
+How to set up a Mac to simulate the Turbo9, rebuild its assembly and
+microcode, and build it for an FPGA. Simulation works on Apple Silicon and
+Intel Macs. The FPGA tools need Apple Silicon.
 
 ## What You Need
 
@@ -12,6 +13,7 @@ microcode. It works on Apple Silicon and Intel Macs.
 | [Icarus Verilog](https://github.com/steveicarus/iverilog) | 13.0 (12.0 also works) | simulation |
 | [LWTOOLS](http://www.lwtools.ca/) | 4.x | `lwasm`, the 6809 assembler |
 | A waveform viewer | optional | viewing `.vcd` dumps |
+| [apio](https://github.com/FPGAwars/apio) | 1.7.0, optional | building and loading FPGA bitstreams |
 
 ## Install
 
@@ -105,6 +107,46 @@ directory.
   ```sh
   brew install surfer
   ```
+
+## Optional: FPGA Tools (apio)
+
+apio wraps the open source FPGA tools (yosys, nextpnr and openFPGALoader)
+and picks versions that work together. You don't need Vivado. Its Mac
+installer is for Apple Silicon only.
+
+1. Download the installer and check it:
+
+   ```sh
+   curl -LO https://github.com/FPGAwars/apio/releases/download/2026-12-18/apio-cli-darwin-arm64-20261218-installer.pkg
+   shasum -a 256 apio-cli-darwin-arm64-20261218-installer.pkg
+   # 9e809ed8a7e749c27799ce6f7436009fee917bdde6f5dca58b7e6c00f2574624
+   ```
+
+2. Install it for every user on the Mac. The package is unsigned, so if you
+   downloaded it with a browser, run `xattr -c` on the file first:
+
+   ```sh
+   sudo installer -pkg apio-cli-darwin-arm64-20261218-installer.pkg -target /
+   ```
+
+   It goes in `/Applications/Apio`, and `/etc/paths.d/Apio` adds it to the
+   `PATH`.
+
+3. Open a new terminal and download the tools. Every user does this once.
+   They take 3.5 GB in `~/.apio`:
+
+   ```sh
+   apio --version                 # Apio CLI version 1.7.0 ...
+   apio packages install
+   ```
+
+4. Check that apio knows the boards:
+
+   ```sh
+   apio boards | grep -E "basys3|arty-a7"
+   ```
+
+To uninstall, delete `/Applications/Apio`, `/etc/paths.d/Apio` and `~/.apio`.
 
 ## Optional: 6809 C Compilers
 

@@ -167,8 +167,6 @@ We addressed this challenge by developing uRTL, a novel toolset for systematical
 |                               | [hello_world_src/](c_code/hello_world_src/) | Hello World source                    |
 |                               | [lib_gcc/](c_code/lib_gcc/)                 | Library for GCC                       |
 |                               | [lib_vbcc/](c_code/lib_vbcc/)               | Library for VBCC                      |
-| [fpga/](fpga/)                |                                             | FPGA project directory                |
-|                               | [bit_files/](fpga/bit_files/)               | .bit files for Arty A7-100T           |
 | [regress/](regress/)          |                                             | Nightly regression run directory      |
 | [rtl/](rtl/)                  |                                             | Verilog RTL for micro-architecture    |
 |                               | [urtl/](rtl/urtl/)                          | uRTL microcode for micro-architecture |
